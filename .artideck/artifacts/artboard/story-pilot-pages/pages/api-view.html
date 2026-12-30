@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>API 实现节点视图</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>全部项目</a><span class="sep">/</span><a>panda-claw-web</a><span class="sep">/</span><span>#712374811 · 商品筛选与 SKU 弹窗</span></div>
+<div class="workbench-head"><div><div class="tagline">04B · API 接口实现</div><h1>商品筛选与 SKU 弹窗</h1><div class="meta-line"><span class="path">#712374811</span><span class="chip chip-neutral">云效</span><span class="chip chip-brand">Codex</span><span class="chip chip-outline"><ryugi-icon name="git-branch" size="11"></ryugi-icon>feature/712374811-product-filter</span></div><div class="caption mt6">点击顶部流程图「API 实现」进入本视图；查看生成文件，结果不符合预期时填写修改说明</div></div><div class="head-actions"><button class="btn"><ryugi-icon name="external-link" size="13"></ryugi-icon>飞书需求</button></div></div>
+<section class="panel flow-board" aria-label="阶段导航">
+      <div class="flow-caption"><span><b>流程导航</b> · 点击节点切换阶段视图，不改变流程状态</span><span>当前步骤：<b>API 实现</b></span></div>
+      <div class="flow-track">
+        <div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>1</span></div><div class="fn-label">需求澄清</div><div class="fn-meta">已通过</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-parallel"><div class="flow-node is-running"><div class="fn-top"><span class="fn-step">…</span><span>2A</span></div><div class="fn-label">页面设计</div><div class="fn-meta">后台运行中</div></div><div class="flow-node is-active"><div class="fn-top"><span class="fn-step">2B</span><span>2B</span></div><div class="fn-label">API 实现</div><div class="fn-meta">待确认</div></div></div>
+        <div class="flow-merge"><i></i><span></span><b>›</b></div>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">3</span><span>3</span></div><div class="fn-label">需求实现</div><div class="fn-meta">未开始</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">4</span><span>4</span></div><div class="fn-label">实现验收</div><div class="fn-meta">未开始</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">5</span><span>5</span></div><div class="fn-label">自检与合入</div><div class="fn-meta">未开始</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">6</span><span>6</span></div><div class="fn-label">Mock 回收</div><div class="fn-meta">可选</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">7</span><span>7</span></div><div class="fn-label">完成提测</div><div class="fn-meta">未开始</div></div>
+      </div>
+    </section><div class="simple-summary"><div class="ss-main"><div class="ss-kicker">API 实现</div><h2>已生成 12 个接口与统一函数</h2><p>来源：Apifox MCP · 商品中心　|　模式：Mock · /mock/</p></div><div class="ss-metrics"><div class="ss-metric ok"><b>12/12</b><span>接口</span></div><div class="ss-metric"><b>3</b><span>文件</span></div></div></div>
+<section class="panel mt14"><div class="panel-head"><div><div class="panel-title"><ryugi-icon name="file-text" size="15"></ryugi-icon> 生成 / 修改的文件</div><div class="panel-sub">可逐个查看生成结果；点击「查看」打开文件内容或 diff。</div></div><span class="quiet-link">打开完整 diff →</span></div><div class="panel-body" style="padding-top:2px;padding-bottom:2px"><div class="diff-row add"><span class="sign">+</span><div><b class="mono" style="font-size:10.5px">packages/panel/src/api/commodity.ts</b><div class="caption">新增统一接口函数</div></div><span class="quiet-link is-primary">查看</span></div><div class="diff-row add"><span class="sign">+</span><div><b class="mono" style="font-size:10.5px">packages/panel/src/api/types/commodity.d.ts</b><div class="caption">新增请求 / 响应类型</div></div><span class="quiet-link is-primary">查看</span></div><div class="diff-row mod"><span class="sign">M</span><div><b class="mono" style="font-size:10.5px">packages/panel/src/api/index.ts</b><div class="caption">导出新增接口函数</div></div><span class="quiet-link is-primary">查看</span></div></div></section>
+<section class="panel mt14"><div class="panel-head"><div><div class="panel-title"><ryugi-icon name="message-square" size="15"></ryugi-icon> 结果不符合预期？</div></div><span class="caption">告诉 Agent 怎么改</span></div><div class="panel-body"><div class="feedback-box"><textarea aria-label="API 结果修改说明" placeholder="例如：分页类型应该复用 PageResult；库存错误码沿用旧接口的 error.code……" style="width:100%;height:88px;resize:none;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--fsp-glass-input);padding:12px 13px;font-size:12px"></textarea></div><div class="row between mt12"><span class="caption">提交后在当前 API 阶段会话重新生成，不新建任务线。</span><button class="btn primary btn-sm"><ryugi-icon name="send" size="13"></ryugi-icon>让 Agent 修改</button></div></div></section></main></div>
+</body>
+</html>

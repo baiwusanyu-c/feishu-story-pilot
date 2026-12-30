@@ -1,0 +1,7 @@
+{
+  "type": "server-started",
+  "url": "http://localhost:27320/",
+  "port": 27320,
+  "boardPort": 27329,
+  "root": "D:\\chapanda-project\\feishu-story-pilot\\.artideck\\artifacts"
+}

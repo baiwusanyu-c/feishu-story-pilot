@@ -1,0 +1,187 @@
+{
+  "checkedAt": "2026-12-29T03:51:49.098Z",
+  "warnings": [],
+  "errors": [],
+  "pending": [],
+  "ran": false,
+  "browserPending": [
+    "browser_not_run:foundation-light",
+    "browser_not_run:foundation-dark",
+    "browser_not_run:projects-light",
+    "browser_not_run:projects-dark",
+    "browser_not_run:project-detail-light",
+    "browser_not_run:project-detail-dark",
+    "browser_not_run:wizard-light",
+    "browser_not_run:wizard-dark",
+    "browser_not_run:clarify-light",
+    "browser_not_run:clarify-dark",
+    "browser_not_run:parallel-light",
+    "browser_not_run:parallel-dark",
+    "browser_not_run:implement-light",
+    "browser_not_run:implement-dark",
+    "browser_not_run:accept-light",
+    "browser_not_run:accept-dark",
+    "browser_not_run:selfcheck-light",
+    "browser_not_run:selfcheck-dark",
+    "browser_not_run:recovery-light",
+    "browser_not_run:recovery-dark",
+    "browser_not_run:submit-light",
+    "browser_not_run:submit-dark",
+    "browser_not_run:task-drawer-light",
+    "browser_not_run:task-drawer-dark",
+    "browser_not_run:reminder-dark",
+    "browser_not_run:settings-light",
+    "browser_not_run:settings-dark",
+    "browser_not_run:states-light",
+    "browser_not_run:states-dark",
+    "browser_not_run:settings-skills-light",
+    "browser_not_run:settings-skills-dark",
+    "browser_not_run:settings-rules-light",
+    "browser_not_run:settings-rules-dark",
+    "browser_not_run:api-view-light",
+    "browser_not_run:api-view-dark",
+    "browser_not_run:wizard-step1-light",
+    "browser_not_run:wizard-step1-dark",
+    "browser_not_run:wizard-step2-light",
+    "browser_not_run:wizard-step2-dark",
+    "browser_not_run:wizard-step4-light",
+    "browser_not_run:wizard-step4-dark",
+    "browser_not_run:clarify-detail-light",
+    "browser_not_run:clarify-detail-dark",
+    "browser_not_run:clarify-edit-light",
+    "browser_not_run:clarify-edit-dark",
+    "browser_not_run:implement-drawer-light",
+    "browser_not_run:implement-drawer-dark",
+    "browser_not_run:selfcheck-drawer-light",
+    "browser_not_run:selfcheck-drawer-dark",
+    "browser_not_run:clarify-approve-light",
+    "browser_not_run:clarify-approve-dark",
+    "browser_not_run:selfcheck-settings-light",
+    "browser_not_run:selfcheck-settings-dark",
+    "browser_not_run:recovery-config-light",
+    "browser_not_run:recovery-config-dark"
+  ],
+  "diagnostics": [],
+  "unvisited": [
+    {
+      "page": "foundation",
+      "boards": [
+        "foundation-light",
+        "foundation-dark"
+      ]
+    },
+    {
+      "page": "projects",
+      "boards": [
+        "projects-light",
+        "projects-dark",
+        "project-detail-light",
+        "project-detail-dark"
+      ]
+    },
+    {
+      "page": "wizard",
+      "boards": [
+        "wizard-light",
+        "wizard-dark",
+        "wizard-step1-light",
+        "wizard-step1-dark",
+        "wizard-step2-light",
+        "wizard-step2-dark",
+        "wizard-step4-light",
+        "wizard-step4-dark"
+      ]
+    },
+    {
+      "page": "clarify",
+      "boards": [
+        "clarify-light",
+        "clarify-dark",
+        "clarify-detail-light",
+        "clarify-detail-dark",
+        "clarify-edit-light",
+        "clarify-edit-dark",
+        "clarify-approve-light",
+        "clarify-approve-dark"
+      ]
+    },
+    {
+      "page": "parallel",
+      "boards": [
+        "parallel-light",
+        "parallel-dark",
+        "api-view-light",
+        "api-view-dark"
+      ]
+    },
+    {
+      "page": "implement",
+      "boards": [
+        "implement-light",
+        "implement-dark"
+      ]
+    },
+    {
+      "page": "accept",
+      "boards": [
+        "accept-light",
+        "accept-dark"
+      ]
+    },
+    {
+      "page": "selfcheck",
+      "boards": [
+        "selfcheck-light",
+        "selfcheck-dark",
+        "selfcheck-drawer-light",
+        "selfcheck-drawer-dark",
+        "selfcheck-settings-light",
+        "selfcheck-settings-dark"
+      ]
+    },
+    {
+      "page": "recovery",
+      "boards": [
+        "recovery-light",
+        "recovery-dark",
+        "recovery-config-light",
+        "recovery-config-dark"
+      ]
+    },
+    {
+      "page": "submit",
+      "boards": [
+        "submit-light",
+        "submit-dark"
+      ]
+    },
+    {
+      "page": "overlays",
+      "boards": [
+        "task-drawer-light",
+        "task-drawer-dark",
+        "reminder-dark",
+        "implement-drawer-light",
+        "implement-drawer-dark"
+      ]
+    },
+    {
+      "page": "settings",
+      "boards": [
+        "settings-light",
+        "settings-dark",
+        "settings-skills-light",
+        "settings-skills-dark",
+        "settings-rules-light",
+        "settings-rules-dark"
+      ]
+    },
+    {
+      "page": "states",
+      "boards": [
+        "states-light",
+        "states-dark"
+      ]
+    }
+  ]
+}

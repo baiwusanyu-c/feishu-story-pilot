@@ -1,0 +1,649 @@
+/* feishu-story-pilot · plugin-only glue on top of the artboard styles.
+   Everything here is scoped under .fsp-root so the shared DSH page keeps its own tokens. */
+
+.fsp-root .content {
+  padding-bottom: 24px;
+}
+
+/* ---- interactive elements that reuse artboard visual classes ---- */
+.fsp-root button.flow-node {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fsp-root button.flow-node:hover {
+  border-color: var(--dsw-alias-border-l2);
+}
+.fsp-root button.flow-node.is-active:hover {
+  border-color: var(--fsp-accent);
+}
+.fsp-root button.flow-node:focus-visible,
+.fsp-root button.source-card:focus-visible,
+.fsp-root button.task-title:focus-visible,
+.fsp-root button.project-title:focus-visible,
+.fsp-root button.nc-btn:focus-visible,
+.fsp-root button.wizard-story:focus-visible,
+.fsp-root button.agent-card:focus-visible {
+  outline: 2px solid var(--fsp-accent);
+  outline-offset: 2px;
+}
+.fsp-root button.source-card {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fsp-root button.source-card:hover {
+  border-color: var(--fsp-accent-border);
+}
+.fsp-root button.agent-card {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+.fsp-root button.agent-card.is-selected {
+  border-color: var(--fsp-accent);
+  background: color-mix(in srgb, var(--fsp-accent-soft) 82%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--fsp-accent) 16%, transparent);
+}
+.fsp-root button.wizard-story {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.fsp-root button.wizard-story:last-child {
+  border-bottom: 0;
+}
+.fsp-root button.wizard-story[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.fsp-root button.task-title {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.fsp-root button.task-title:hover {
+  color: var(--dsw-alias-brand-primary);
+}
+.fsp-root button.project-title {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: block;
+}
+.fsp-root button.project-title:hover {
+  color: var(--dsw-alias-brand-primary);
+}
+.fsp-root button.wizard-review {
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.fsp-root button.wizard-review:hover {
+  border-color: var(--fsp-accent-border);
+}
+.fsp-root button.nc-btn {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.fsp-root button.nc-btn:last-child {
+  border-bottom: 0;
+}
+.fsp-root button.nc-btn:hover {
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 50%, transparent);
+}
+
+/* ---- text inputs / selects / textareas (plain fields, not glass chrome) ---- */
+.fsp-root .fsp-text-input,
+.fsp-root .fsp-textarea,
+.fsp-root .fsp-select {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 11px;
+  background: var(--fsp-glass-input);
+  box-shadow: var(--fsp-glass-inset);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-primary);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.fsp-root .fsp-textarea {
+  resize: vertical;
+  min-height: 76px;
+  display: block;
+}
+.fsp-root .fsp-textarea.mono {
+  font-family: var(--fsp-mono);
+  font-size: 11px;
+  line-height: 1.65;
+}
+.fsp-root .fsp-select {
+  appearance: none;
+  padding-right: 28px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--dsw-alias-label-caption) 50%),
+    linear-gradient(135deg, var(--dsw-alias-label-caption) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 15px,
+    calc(100% - 10px) 15px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+.fsp-root .fsp-text-input::placeholder,
+.fsp-root .fsp-textarea::placeholder {
+  color: var(--dsw-alias-label-caption);
+}
+.fsp-root .fsp-text-input:hover:not(:disabled),
+.fsp-root .fsp-textarea:hover:not(:disabled),
+.fsp-root .fsp-select:hover:not(:disabled) {
+  border-color: var(--dsw-alias-border-l2);
+}
+.fsp-root .fsp-text-input:focus-visible,
+.fsp-root .fsp-textarea:focus-visible,
+.fsp-root .fsp-select:focus-visible {
+  outline: none;
+  border-color: var(--fsp-accent);
+  box-shadow: var(--fsp-focus-ring);
+}
+.fsp-root .fsp-text-input:disabled,
+.fsp-root .fsp-textarea:disabled,
+.fsp-root .fsp-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---- radio: native inputs, visually behind the artboard pill ---- */
+.fsp-root .radio {
+  position: relative;
+  cursor: pointer;
+}
+.fsp-root .radio .fsp-radio-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.fsp-root .radio:focus-within {
+  outline: 2px solid var(--fsp-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---- pending / active flow nodes ---- */
+.fsp-root .flow-node.is-waiting .fn-step,
+.fsp-root .flow-node.is-blocked .fn-step {
+  font-weight: 800;
+}
+
+/* ---- modal shell: fixed header/footer, body-only scrolling ---- */
+.fsp-root .fsp-modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 16px;
+}
+.fsp-root .fsp-modal-overlay .modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.fsp-root .fsp-modal-overlay .modal-panel {
+  position: relative;
+  inset: auto;
+  transform: none;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100%);
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+.fsp-root .fsp-modal-overlay .modal-panel > .modal-head,
+.fsp-root .fsp-modal-overlay .modal-panel > .modal-foot {
+  flex: 0 0 auto;
+}
+.fsp-root .fsp-modal-overlay .modal-panel > .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.fsp-root .fsp-drawer-overlay {
+  min-height: 0;
+}
+.fsp-root .fsp-drawer-overlay > .drawer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.fsp-root .fsp-drawer-overlay > .drawer > .drawer-head {
+  flex: 0 0 auto;
+}
+.fsp-root .fsp-drawer-overlay > .drawer > .drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.fsp-root .fsp-drawer-overlay > .drawer.drawer-wide {
+  width: min(690px, 100%);
+}
+.fsp-root .drawer .panel.inset {
+  box-shadow: none;
+}
+
+/* ---- misc artboard helpers used by React markup ---- */
+.fsp-root .button-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.fsp-root .mb10 {
+  margin-bottom: 10px;
+}
+.fsp-root .mb12 {
+  margin-bottom: 12px;
+}
+.fsp-root .gap12 {
+  gap: 12px;
+}
+.fsp-root .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.fsp-root .icon-btn:hover {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+.fsp-root .right {
+  margin-left: auto;
+}
+.fsp-root .caption {
+  font-size: 11px;
+  color: var(--dsw-alias-label-caption);
+  line-height: 1.55;
+}
+.fsp-root .mono {
+  font-family: var(--fsp-mono);
+}
+.fsp-root .fsp-empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--dsw-alias-label-secondary);
+}
+.fsp-root .fsp-empty-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 10px;
+  background: var(--fsp-accent-soft);
+  color: var(--dsw-alias-brand-primary);
+  border: 1px solid var(--fsp-accent-border);
+}
+.fsp-root .fsp-empty-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+.fsp-root .fsp-empty-desc {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.fsp-root .fsp-empty-action {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+.fsp-root .fsp-skeleton {
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    var(--dsw-alias-bg-layer-2) 25%,
+    var(--dsw-alias-bg-layer-1) 37%,
+    var(--dsw-alias-bg-layer-2) 63%
+  );
+  background-size: 400% 100%;
+  animation: fsp-shimmer 1.4s ease infinite;
+}
+@keyframes fsp-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+.fsp-root .fsp-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--fsp-error-bg);
+  border: 1px solid var(--fsp-error-border);
+  margin-bottom: 14px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.fsp-root .fsp-banner-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fsp-root .fsp-banner-text strong {
+  color: var(--fsp-fg-error);
+}
+.fsp-root .task-title-line .chip {
+  flex: none;
+}
+
+/* ---- reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .fsp-root *,
+  .fsp-root *::before,
+  .fsp-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* The host's sidebar badge icon uses the same palette as the reminder toast. */
+.fsp-nav-icon {
+  color: var(--dsw-alias-brand-primary);
+}
+
+/* ---- 2026-12 follow-up: use wider canvas, readable actions and dedicated Feishu setup dialogs ---- */
+.fsp-root .main {
+  padding: 24px 24px 44px;
+}
+.fsp-root .content {
+  max-width: 1400px;
+}
+.fsp-root .fsp-text-btn {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 4px;
+}
+.fsp-root .quiet-link {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.fsp-root .setting-nav a {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.fsp-root .setting-nav .sn-note {
+  font-size: 11.5px;
+}
+.fsp-root .connector {
+  padding: 13px 14px;
+}
+.fsp-root .connector h4 {
+  font-size: 13px;
+}
+.fsp-root .connector p {
+  font-size: 11.5px;
+}
+.fsp-root .connector .conn-foot {
+  font-size: 11.5px;
+  gap: 8px;
+}
+.fsp-root .connector .conn-foot .quiet-link,
+.fsp-root .connector .conn-foot .fsp-plain-btn {
+  font-size: 12.5px;
+  padding: 3px 4px;
+}
+
+.fsp-root .fsp-cred-callout {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--fsp-accent-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fsp-accent-soft) 70%, transparent);
+}
+.fsp-root .fsp-cred-callout-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+.fsp-root .fsp-cred-callout p,
+.fsp-root .fsp-cred-section p {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+}
+.fsp-root .fsp-cred-section {
+  padding: 12px 14px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 56%, transparent);
+}
+.fsp-root .fsp-cred-section-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+.fsp-root .fsp-cred-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.fsp-root .fsp-cred-code {
+  padding: 4px 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.fsp-root .fsp-cred-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.fsp-root .fsp-cred-or::before,
+.fsp-root .fsp-cred-or::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--dsw-alias-border-l1);
+}
+.fsp-root .fsp-cred-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.fsp-root .fsp-cred-steps {
+  margin: 10px 0 0 18px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+.fsp-root .fsp-cred-steps code,
+.fsp-root .fsp-cred-callout code,
+.fsp-root .fsp-cred-section code:not(.fsp-cred-code) {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.fsp-root .fsp-doc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+.fsp-root .fsp-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsw-alias-brand-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.fsp-root .fsp-doc-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fsp-root .fsp-cred-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.fsp-root .fsp-cred-section-head > div:first-child {
+  min-width: 0;
+}
+.fsp-root .fsp-cred-import-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.fsp-root .fsp-cred-config-box {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.fsp-root .fsp-cred-config-box > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.fsp-root .fsp-cred-config-box span {
+  flex: 0 0 86px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+}
+.fsp-root .fsp-cred-config-box code {
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  word-break: break-all;
+}
+.fsp-root .fsp-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+body[data-ds-dark-theme] .fsp-root .fsp-cred-section p,
+body[data-ds-dark-theme] .fsp-root .fsp-cred-steps,
+body[data-ds-dark-theme] .fsp-root .fsp-cred-section .form-field label,
+body[data-ds-dark-theme] .fsp-root .fsp-cred-config-box span,
+body[data-ds-dark-theme] .fsp-root .fsp-modal-overlay .modal-foot .caption,
+.fsp-root[data-appearance='dark'] .fsp-cred-section p,
+.fsp-root[data-appearance='dark'] .fsp-cred-steps,
+.fsp-root[data-appearance='dark'] .fsp-cred-section .form-field label,
+.fsp-root[data-appearance='dark'] .fsp-cred-config-box span,
+.fsp-root[data-appearance='dark'] .fsp-modal-overlay .modal-foot .caption {
+  color: var(--dsw-alias-label-secondary);
+}
+body[data-ds-dark-theme] .fsp-root .fsp-cred-section code,
+body[data-ds-dark-theme] .fsp-root .fsp-cred-config-box code,
+.fsp-root[data-appearance='dark'] .fsp-cred-section code,
+.fsp-root[data-appearance='dark'] .fsp-cred-config-box code {
+  color: #e7fff5;
+}
+body[data-ds-dark-theme] .fsp-root .fsp-doc-link,
+.fsp-root[data-appearance='dark'] .fsp-doc-link {
+  color: #7ee3b8;
+}
+@media (max-width: 700px) {
+  .fsp-root .fsp-cred-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fsp-root .fsp-cred-config-box > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fsp-root .fsp-cred-config-box span {
+    flex: none;
+  }
+}
+@media (max-width: 900px) {
+  .fsp-root .fsp-cred-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

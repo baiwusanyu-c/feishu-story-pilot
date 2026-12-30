@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>页面设计节点视图</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>全部项目</a><span class="sep">/</span><a>panda-claw-web</a><span class="sep">/</span><span>#712374811 · 商品筛选与 SKU 弹窗</span></div>
+<div class="workbench-head"><div><div class="tagline">04A · 页面设计</div><h1>商品筛选与 SKU 弹窗</h1><div class="meta-line"><span class="path">#712374811</span><span class="chip chip-neutral">云效</span><span class="chip chip-brand">Codex</span><span class="chip chip-outline"><ryugi-icon name="git-branch" size="11"></ryugi-icon>feature/712374811-product-filter</span></div><div class="caption mt6">点击顶部流程图「页面设计」进入本视图；在 Artideck 中标注，再用文字告诉 Agent 怎么改</div></div><div class="head-actions"><button class="btn"><ryugi-icon name="external-link" size="13"></ryugi-icon>飞书需求</button></div></div>
+<section class="panel flow-board" aria-label="阶段导航">
+      <div class="flow-caption"><span><b>流程导航</b> · 点击节点切换阶段视图，不改变流程状态</span><span>当前步骤：<b>页面设计</b></span></div>
+      <div class="flow-track">
+        <div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>1</span></div><div class="fn-label">需求澄清</div><div class="fn-meta">已通过</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-parallel"><div class="flow-node is-active"><div class="fn-top"><span class="fn-step">2A</span><span>2A</span></div><div class="fn-label">页面设计</div><div class="fn-meta">等待你的标注</div></div><div class="flow-node is-running"><div class="fn-top"><span class="fn-step">…</span><span>2B</span></div><div class="fn-label">API 实现</div><div class="fn-meta">后台运行中</div></div></div>
+        <div class="flow-merge"><i></i><span></span><b>›</b></div>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">3</span><span>3</span></div><div class="fn-label">需求实现</div><div class="fn-meta">未开始</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">4</span><span>4</span></div><div class="fn-label">实现验收</div><div class="fn-meta">未开始</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">5</span><span>5</span></div><div class="fn-label">自检与合入</div><div class="fn-meta">未开始</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">6</span><span>6</span></div><div class="fn-label">Mock 回收</div><div class="fn-meta">可选</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">7</span><span>7</span></div><div class="fn-label">完成提测</div><div class="fn-meta">未开始</div></div>
+      </div>
+    </section><div class="simple-summary"><div class="ss-main"><div class="ss-kicker">页面设计</div><h2>在 Artideck 中查看并标注</h2><p>插件不读取批注内容；Agent 会读取最新 Artideck 工程与你填写的修改说明。</p></div><div class="ss-metrics"><div class="ss-metric wait"><b>3</b><span>设计待审批</span></div></div></div>
+<section class="panel mt14"><div class="panel-head"><div><div class="panel-title"><ryugi-icon name="sparkles" size="15"></ryugi-icon> Artideck 设计稿</div></div><span class="chip chip-neutral">版本 v3</span></div><div class="panel-body"><div class="row between"><div class="row"><div class="icon-tile info"><ryugi-icon name="layers" size="15"></ryugi-icon></div><div><div class="strong">商品筛选与 SKU 弹窗 · 3 个页面</div><div class="caption">最新标注：用户刚刚在 Artideck 中完成</div></div></div><button class="btn primary btn-sm"><ryugi-icon name="external-link" size="13"></ryugi-icon>打开 Artideck</button></div><div class="divider-title mt16"><span>告诉 Agent 如何修改</span><span class="caption">可选；也可以只在 Artideck 中标注</span></div><div class="feedback-box"><textarea aria-label="修改说明" placeholder="例如：筛选区太重，只保留关键字与状态筛选；SKU 弹窗减少一行说明……" style="width:100%;height:92px;resize:none;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--fsp-glass-input);padding:12px 13px;font-size:12px"></textarea></div><div class="row between mt12"><span class="caption">提交后复用同一阶段会话，重新读取 Artideck 最新版本并迭代设计。</span><button class="btn primary btn-sm"><ryugi-icon name="send" size="13"></ryugi-icon>提交给 Agent 修改</button></div></div></section></main></div>
+</body>
+</html>

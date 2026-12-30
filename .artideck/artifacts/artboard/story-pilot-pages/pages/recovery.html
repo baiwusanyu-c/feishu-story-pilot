@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>迭代工作台 · Mock 回收</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>全部项目</a><span class="sep">/</span><a>panda-claw-web</a><span class="sep">/</span><span>#712374811 · 商品筛选与 SKU 弹窗</span></div>
+<div class="workbench-head"><div><div class="tagline">08 · Mock 回收（可选）</div><h1>商品筛选与 SKU 弹窗</h1><div class="meta-line"><span class="path">#712374811</span><span class="chip chip-neutral">云效</span><span class="chip chip-brand">Codex</span><span class="chip chip-outline"><ryugi-icon name="git-branch" size="11"></ryugi-icon>feature/712374811-product-filter</span></div><div class="caption mt6">本阶段只有两个动作：直接切真实前缀，或配置真实 API 文档后重跑 API 实现并同步改代码</div></div><div class="head-actions"><button class="btn"><ryugi-icon name="external-link" size="13"></ryugi-icon>飞书需求</button></div></div>
+<section class="panel flow-board" aria-label="阶段导航">
+      <div class="flow-caption"><span><b>流程导航</b> · 点击节点切换阶段视图，不改变流程状态</span><span>当前步骤：<b>Mock 回收（可选）</b></span></div>
+      <div class="flow-track">
+        <div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>1</span></div><div class="fn-label">需求澄清</div><div class="fn-meta">已通过</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-parallel"><div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>2A</span></div><div class="fn-label">页面设计</div><div class="fn-meta">已通过</div></div><div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>2B</span></div><div class="fn-label">API 实现</div><div class="fn-meta">已通过</div></div></div>
+        <div class="flow-merge"><i></i><span></span><b>›</b></div>
+        <div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>3</span></div><div class="fn-label">需求实现</div><div class="fn-meta">6/6</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>4</span></div><div class="fn-label">实现验收</div><div class="fn-meta">6/6</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-done"><div class="fn-top"><span class="fn-step">✓</span><span>5</span></div><div class="fn-label">自检与合入</div><div class="fn-meta">6/6</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-active"><div class="fn-top"><span class="fn-step">6</span><span>6</span></div><div class="fn-label">Mock 回收</div><div class="fn-meta">待处理 / 可跳过</div></div>
+        <span class="flow-arrow">›</span>
+        <div class="flow-node is-future"><div class="fn-top"><span class="fn-step">7</span><span>7</span></div><div class="fn-label">完成提测</div><div class="fn-meta">未开始</div></div>
+      </div>
+    </section><div class="simple-summary"><div class="ss-main"><div class="ss-kicker">可选阶段 · 当前：Mock 模式 + PRD / 代码推导来源</div><h2>本阶段只处理两件事</h2><p>按当前情况选择对应动作；也可以直接跳过，不影响进入提测。</p></div><div class="ss-metrics"><div class="ss-metric"><b>2</b><span>个场景</span></div><div class="ss-metric"><b>可跳过</b><span>可选阶段</span></div></div></div>
+<div class="recovery-grid mt14">
+<section class="card recovery-card"><div class="row between"><div class="rc-icon"><ryugi-icon name="refresh-cw" size="17"></ryugi-icon></div><span class="chip chip-brand">场景 1</span></div><h3>接口是 Mock：直接把前缀改为真实前缀</h3><p>点击后直接把 <span class="mono-code">/mock/</span> 改成项目配置的真实前缀，默认 <span class="mono-code">/api/</span>；统一接口函数不再走 Mock。</p><div class="rc-foot"><span class="branch-code">/mock/ → /api/</span><button class="btn primary btn-sm"><ryugi-icon name="refresh-cw" size="13"></ryugi-icon>直接修改前缀</button></div></section>
+<section class="card recovery-card"><div class="row between"><div class="rc-icon info"><ryugi-icon name="file-text" size="17"></ryugi-icon></div><span class="chip chip-blue">场景 2</span></div><h3>提供真实 API 文档，重跑并修改项目代码</h3><p>打开弹窗后，粘贴飞书云文档链接，或选择 Apifox / 云效 / 本地 Markdown 获取方式；保存后先重跑 API 实现，再根据重跑结果对项目代码做一次完整修改，而不只改 API 文件。</p><div class="rc-foot"><span class="quiet-link">打开配置弹窗 ↗</span><button class="btn primary btn-sm"><ryugi-icon name="blocks" size="13"></ryugi-icon>配置文档并更新代码</button></div></section>
+</div>
+<section class="panel mt14"><div class="panel-head no-border"><div><div class="panel-title"><ryugi-icon name="send" size="15"></ryugi-icon> 完成后</div></div></div><div class="panel-body"><div class="row between"><div><div class="strong">处理完成后，审批通过进入「完成提测」</div><div class="caption mt4">也可以跳过本阶段；跳过状态会写入日志与 MR 描述。</div></div><div class="row"><button class="btn btn-sm">跳过本阶段</button><button class="btn primary btn-sm"><ryugi-icon name="circle-check" size="13"></ryugi-icon>审批通过，进入提测</button></div></div></div></section></main></div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<verify title="设置页云效连接与 Codex 可用性修复验证">
+  <p>验证环境：运行中的 DSH 桌面宿主（DeepSeek Harness，进程 34412）+ 工作区 feishu-story-pilot 源码；修复后已通过插件管理器重载宿主，并重新挂载「需求领航员」设置页。例行检查：<code>pnpm test</code> 43 个文件 1247 个用例全部通过；<code>pnpm run typecheck</code> 退出码 0；改动文件的 eslint 与 prettier 检查通过。</p>
+  <claim id="yunxiao-connected" judge="agent" from="运行中的 DSH 桌面窗口（进程 34412）+ feishu-story-pilot 工作区源码（2026-12-30 修改后重载）" capturedAt="2026-12-30T04:06:59Z">
+    <title>设置页云效连接测试成功，状态为已连接</title>
+    <result>云效 Codeup 已连接：<code>panda-claw-web · 仓库与 MR 权限正常</code>，registry 状态 <code>connected</code></result>
+    <p>在设置 → 连接器与凭证点击云效「测试」后，重新挂载页面读取到已连接状态；registry.json 中 credentialMeta.yunxiao 的 verifiedAt 为 2026-12-30T04:03:14.791Z。</p>
+    <output src="evidence/yunxiao-live.txt"/>
+  </claim>
+  <claim id="codex-available" judge="agent" from="运行中的 DSH 桌面窗口（进程 34412）+ feishu-story-pilot 工作区源码（2026-12-30 修改后重载）" capturedAt="2026-12-30T04:06:50Z">
+    <title>设置页 Code Agent 状态识别到本机 Codex CLI</title>
+    <result>Codex 显示可用，版本 <code>0.174.0</code>；与 DSH 合计 <code>2 个可用</code></result>
+    <p>在设置 → Agent 状态读取到 Codex 可用及本机版本；同时 Claude Code 不可用、DSH 会话服务可用。</p>
+    <output src="evidence/agent-status-live.txt"/>
+  </claim>
+</verify>

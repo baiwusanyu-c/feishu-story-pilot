@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>设置 · 全局默认与提醒</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item is-active"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>需求领航员</a><span class="sep">/</span><span>设置</span></div><header class="page-head"><div><div class="tagline">SETTINGS · DEFAULTS</div><h1 class="page-title">全局默认与提醒</h1><p class="page-sub">全局只维护默认值和一个阶段提醒总开关。</p></div></header>
+<div class="settings-layout"><nav class="setting-nav"><a>连接器与凭证</a><a>内置技能</a><a class="is-active">全局默认与提醒</a><a>Agent 状态</a><div class="sn-note">项目级自检在「项目设置」中配置；<br>任务级自检在「自检与合入」阶段设置。</div></nav><div class="settings-col"><section class="card settings-card lean"><div class="sh"><div><h3><ryugi-icon name="layers" size="16"></ryugi-icon> 全局自检默认</h3><p>仅在项目没有覆盖时使用；留空则回退内置模板。</p></div><span class="chip chip-neutral">可恢复内置默认</span></div><div class="feedback-box"><textarea aria-label="全局自检默认提示词" placeholder="填写全局默认自检提示词；留空使用内置模板" style="width:100%;height:96px;resize:none;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--fsp-glass-input);padding:11px 12px">检查需求边界、验证点、组件与类型规范；不新增过度设计，必要时补充文档与测试。</textarea></div><div class="side-actions"><button class="btn primary btn-sm"><ryugi-icon name="circle-check" size="13"></ryugi-icon>保存全局默认</button><span class="quiet-link">恢复内置默认</span></div><div class="subtle-note mt12"><ryugi-icon name="info" size="13"></ryugi-icon> 项目级自检在项目设置中维护；任务级覆盖在「自检与合入」时设置。</div></section><section class="card settings-card lean"><div class="sh"><div><h3><ryugi-icon name="bell" size="16"></ryugi-icon> 阶段强提醒</h3><p>只保留一个总开关。</p></div><span class="chip chip-green">已开启</span></div><div class="row between" style="padding:4px 0"><div><div class="strong">每个阶段的强提醒</div><div class="caption mt4">开启后，所有项目、所有需求、每个阶段完成时都会提醒。</div></div><span class="switch is-on"></span></div></section></div></div></main></div>
+</body>
+</html>

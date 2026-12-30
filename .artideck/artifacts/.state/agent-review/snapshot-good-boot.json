@@ -1,0 +1,1806 @@
+{
+  "items": [
+    {
+      "id": "sirBeiEs2dXfXsaWGrjyL",
+      "anchor": {
+        "page": "projects",
+        "x": 408,
+        "y": 446,
+        "board": "projects-light",
+        "nodes": [
+          {
+            "board": "projects-light",
+            "path": "body > div > main > section > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.135,
+          "y": 0.643
+        },
+        "hashes": {
+          "projects-light": "7d891fe3c1ce"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:53.332Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "2V0cItcRQ5",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "整个待我处理块应该在项目卡片上端",
+          "at": "2026-12-29T02:12:34.946Z"
+        },
+        {
+          "id": "3tGPGx_IWO",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已将整个「待我处理」区域移到项目卡片上方，先处理待办，再看项目列表。",
+          "at": "2026-12-29T03:10:39.297Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "projects-light": "pages/projects.html"
+      },
+      "props": {
+        "projects-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "esOuJUis3MQopWfrkyWqG",
+      "anchor": {
+        "page": "projects",
+        "x": 780,
+        "y": 199,
+        "board": "project-detail-light",
+        "nodes": [
+          {
+            "board": "project-detail-light",
+            "path": "body > div > main > div:nth-of-type(2)"
+          }
+        ],
+        "offset": {
+          "x": 0.458,
+          "y": 0.445
+        },
+        "hashes": {
+          "project-detail-light": "a05f86b37ad3"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:53.966Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "8PQyo3Ydoy",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这是什么？下面不是有一个需求与迭代了吗？",
+          "at": "2026-12-29T02:14:23.643Z"
+        },
+        {
+          "id": "trCaj2E-4p",
+          "author": "agent",
+          "name": "Codex",
+          "text": "这是我上一版放的飞书绑定 / 项目默认 / 前置体检摘要，确实和下方「需求与迭代」重复。已移除；项目级配置统一收到底部「项目设置」普通区块。",
+          "at": "2026-12-29T03:10:39.940Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "project-detail-light": "pages/project-detail.html"
+      },
+      "props": {
+        "project-detail-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "XdJ4Wy0v1JvVbprQaqqyb",
+      "anchor": {
+        "page": "projects",
+        "x": 1221,
+        "y": 80,
+        "board": "projects-light",
+        "nodes": [
+          {
+            "board": "projects-light",
+            "path": "body > div > main > header > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.619,
+          "y": 0.636
+        },
+        "hashes": {
+          "projects-light": "7d891fe3c1ce"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:54.573Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "D7cXKVwosv",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这是导入什么配置？",
+          "at": "2026-12-29T02:17:30.663Z"
+        },
+        {
+          "id": "lTWhm-W21A",
+          "author": "agent",
+          "name": "Codex",
+          "text": "这里原本指“从全局 MCP / 已有凭据导入配置”，放在项目列表里容易误解。已删除该按钮，凭据导入统一留在「设置 → 连接器与凭证」。",
+          "at": "2026-12-29T03:10:40.562Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "projects-light": "pages/projects.html"
+      },
+      "props": {
+        "projects-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "6JsmrxMv6QS-1TpF0VseI",
+      "anchor": {
+        "page": "projects",
+        "x": 1256,
+        "y": 78,
+        "board": "project-detail-light",
+        "nodes": [
+          {
+            "board": "project-detail-light",
+            "path": "body > div > main > header > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.705,
+          "y": 0.595
+        },
+        "hashes": {
+          "project-detail-light": "a05f86b37ad3"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:55.180Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "JSmjxrV4m1",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这里面是什么？",
+          "at": "2026-12-29T02:17:40.582Z"
+        },
+        {
+          "id": "27wYXldhfI",
+          "author": "agent",
+          "name": "Codex",
+          "text": "项目设置包含：飞书空间 / 账号与开发联调节点、默认 Agent、API 前缀、提测目标分支、项目级自检文件。按钮文案已改为「项目设置」。",
+          "at": "2026-12-29T03:10:41.193Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "project-detail-light": "pages/project-detail.html"
+      },
+      "props": {
+        "project-detail-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "zwnlXNrSnHRkF7uzy-5Ln",
+      "anchor": {
+        "page": "wizard",
+        "x": 1316,
+        "y": 78,
+        "board": "wizard-light",
+        "nodes": [
+          {
+            "board": "wizard-light",
+            "path": "body > div > main > header > div:nth-of-type(2) > span",
+            "name": "草稿已保存"
+          }
+        ],
+        "offset": {
+          "x": 0.793,
+          "y": 0.693
+        },
+        "hashes": {
+          "wizard-light": "94fc5cad404a"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:55.795Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "k-ejVxJTNG",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "我们设计了草稿功能吗？有必要吗",
+          "at": "2026-12-29T02:19:03.779Z"
+        },
+        {
+          "id": "SBKk9WjABJ",
+          "author": "agent",
+          "name": "Codex",
+          "text": "没有把它作为正式功能设计，之前只是多余的示例文案。已移除「草稿已保存」，新建迭代按一次性向导处理，不需要草稿。",
+          "at": "2026-12-29T03:10:41.828Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "wizard-light": "pages/wizard.html"
+      },
+      "props": {
+        "wizard-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "6JFPMy-G3k_hHJ0Gm1uxq",
+      "anchor": {
+        "page": "wizard",
+        "x": 388,
+        "y": 414,
+        "board": "wizard-light",
+        "nodes": [
+          {
+            "board": "wizard-light",
+            "path": "body > div > main > div:nth-of-type(3) > nav > div:nth-of-type(3)"
+          }
+        ],
+        "offset": {
+          "x": 0.752,
+          "y": 0.523
+        },
+        "hashes": {
+          "wizard-light": "94fc5cad404a"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:56.421Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "e_f7pdluX-",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "只展示了 API接口配置的表单设计，其他三个呢？",
+          "at": "2026-12-29T02:19:55.219Z"
+        },
+        {
+          "id": "c4rIC3TT83",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已补齐完整四步设计：需求与 PRD、Agent 与分支、API 配置、确认并启动，并分别提供 Light / Dark 画板。",
+          "at": "2026-12-29T03:10:42.471Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "wizard-light": "pages/wizard.html"
+      },
+      "props": {
+        "wizard-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "y-toME_F3scIq76-uS3vb",
+      "anchor": {
+        "page": "clarify",
+        "x": 362,
+        "y": 296,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > section > div:nth-of-type(2) > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.719,
+          "y": 0.956
+        },
+        "hashes": {
+          "clarify-light": "36cb2e9262c5"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:57.025Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "_xgXPy7K1G",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "没必要用这么大的卡片",
+          "at": "2026-12-29T02:20:22.179Z"
+        },
+        {
+          "id": "j2s3MAlUoY",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已去掉大摘要卡，改成单行紧凑摘要条，只保留当前进度、关键数字和一句下一步。",
+          "at": "2026-12-29T03:10:43.128Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "NoW6Su4yWPKb72rMFA8iI",
+      "anchor": {
+        "page": "clarify",
+        "x": 1032,
+        "y": 559,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > div:nth-of-type(4) > div > section > div:nth-of-type(2) > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.964,
+          "y": 0.47
+        },
+        "hashes": {
+          "clarify-light": "36cb2e9262c5"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:57.633Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "PioOnBQ7yc",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "详情设计呢？",
+          "at": "2026-12-29T02:21:19.122Z"
+        },
+        {
+          "id": "1ZiTJyfys3",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已补「任务详情抽屉」画板。任务列表点「查看」打开抽屉，展示任务范围、验证点、工时、依赖和基础提示词。",
+          "at": "2026-12-29T03:10:43.798Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "EOMZ6gpAU1kVAAssZgJkC",
+      "anchor": {
+        "page": "clarify",
+        "x": 1036,
+        "y": 628,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > div:nth-of-type(4) > div > section > div:nth-of-type(2) > div:nth-of-type(2) > span",
+            "name": "修改"
+          }
+        ],
+        "offset": {
+          "x": 0.529,
+          "y": 0.819
+        },
+        "hashes": {
+          "clarify-light": "36cb2e9262c5"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:58.240Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "BK2djt0Y5k",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "修改设计呢？",
+          "at": "2026-12-29T02:21:26.443Z"
+        },
+        {
+          "id": "CkwaRbU04N",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已补「修改任务抽屉」画板，支持编辑标题、工时、是否需页面设计、任务说明、验证点和基础提示词。",
+          "at": "2026-12-29T03:10:44.415Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "3EqRFPxHrZY7Lz7hMNPlD",
+      "anchor": {
+        "page": "clarify",
+        "x": 1236,
+        "y": 477,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > div:nth-of-type(4) > aside > section"
+          }
+        ],
+        "offset": {
+          "x": 0.485,
+          "y": 0.022
+        },
+        "hashes": {
+          "clarify-light": "36cb2e9262c5"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:58.848Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "dPzNFgmaWh",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个卡片作用是什么？检查点应该在查看/修改抽屉中",
+          "at": "2026-12-29T02:22:03.394Z"
+        },
+        {
+          "id": "hqNEeifyQf",
+          "author": "agent",
+          "name": "Codex",
+          "text": "这张侧边卡已删除；验证点改到任务查看 / 修改抽屉中展示，主页面只保留任务列表。",
+          "at": "2026-12-29T03:10:45.051Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "GCYy_AP0SmigVTr7w8-HR",
+      "anchor": {
+        "page": "parallel",
+        "x": 533,
+        "y": 475,
+        "board": "parallel-light",
+        "nodes": [
+          {
+            "board": "parallel-light",
+            "path": "body > div > main > div:nth-of-type(4) > section:nth-of-type(1) > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.494,
+          "y": 0.071
+        },
+        "hashes": {
+          "parallel-light": "ccc379aaa746"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:10:59.472Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "f89GJ0EK_k",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "页面设计应该只有一个多行文本输入和打开 artideck的链接，我们会在 artideck 中标注修改意见，然后在这个多行文本输入提示词，告诉agent可以修改了",
+          "at": "2026-12-29T02:24:11.635Z"
+        },
+        {
+          "id": "yMunsdTfAB",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已调整为页面设计节点视图：只保留「打开 Artideck」与一个多行修改说明输入框。提交后通知 Agent 读取最新 Artideck 批注并修改。",
+          "at": "2026-12-29T03:10:45.687Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "parallel-light": "pages/design-view.html"
+      },
+      "props": {
+        "parallel-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "K2vWEEqQbHFSfjllysRHn",
+      "anchor": {
+        "page": "parallel",
+        "x": 1081,
+        "y": 912,
+        "board": "parallel-light",
+        "nodes": [
+          {
+            "board": "parallel-light",
+            "path": "body > div > main > div:nth-of-type(4) > section:nth-of-type(2)"
+          }
+        ],
+        "offset": {
+          "x": 0.432,
+          "y": 0.979
+        },
+        "hashes": {
+          "parallel-light": "ccc379aaa746"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:00.105Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "1lvYNaYdGi",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个应该是在上端流程图节点点击后展示，记住我们是流程图节点点击选中，渲染对应的视图",
+          "at": "2026-12-29T02:25:12.413Z"
+        },
+        {
+          "id": "uyv4SpswhZ",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已按流程图节点拆分视图：页面设计节点和 API 实现节点分别渲染，不再把两条泳道堆在同一页。",
+          "at": "2026-12-29T03:10:46.277Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "parallel-light": "pages/design-view.html"
+      },
+      "props": {
+        "parallel-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "Nx2yzMp3M22B8o-3rAqhX",
+      "anchor": {
+        "page": "parallel",
+        "x": 1043,
+        "y": 801,
+        "board": "parallel-light",
+        "nodes": [
+          {
+            "board": "parallel-light",
+            "path": "body > div > main > div:nth-of-type(4) > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)"
+          }
+        ],
+        "offset": {
+          "x": 0.357,
+          "y": 0.691
+        },
+        "hashes": {
+          "parallel-light": "ccc379aaa746"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:00.721Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "56iV79_mBK",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这些是什么？我认为应该提供一个修改的文件列表，让我们可以查看，修改或生成的文件，同时一样有一个多行文本输入，让我们告诉 agent在生成结果不符合预期时， 可以怎么修改",
+          "at": "2026-12-29T02:26:49.200Z"
+        },
+        {
+          "id": "YUObb7OZBl",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已改为「生成 / 修改的文件」列表（可逐项查看）＋多行修改说明输入框，用于告诉 Agent 哪些结果不符合预期以及如何修改。",
+          "at": "2026-12-29T03:10:46.889Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "parallel-light": "pages/design-view.html"
+      },
+      "props": {
+        "parallel-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "veQaDzgxtSo1OPzMkGFhi",
+      "anchor": {
+        "page": "accept",
+        "x": 1192,
+        "y": 514,
+        "board": "accept-light",
+        "nodes": [
+          {
+            "board": "accept-light",
+            "path": "body > div > main > div:nth-of-type(4) > aside > section"
+          }
+        ],
+        "offset": {
+          "x": 0.351,
+          "y": 0.022
+        },
+        "hashes": {
+          "accept-light": "344dbc4bd738"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:01.343Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "6T4f_bfLZQ",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "应该也能够抽屉的形式",
+          "at": "2026-12-29T02:40:24.672Z"
+        },
+        {
+          "id": "SoCeiwWuB9",
+          "author": "agent",
+          "name": "Codex",
+          "text": "验收详情已改成抽屉形式：验收页只保留任务列表，点「验收」打开抽屉完成验证点确认、通过 / 不通过与反馈。",
+          "at": "2026-12-29T03:10:47.556Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "accept-light": "pages/accept.html"
+      },
+      "props": {
+        "accept-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "v0Gnupm_C0yBYyRQ9l9Ub",
+      "anchor": {
+        "page": "implement",
+        "x": 1207,
+        "y": 478,
+        "board": "implement-light",
+        "nodes": [
+          {
+            "board": "implement-light",
+            "path": "body > div > main > div:nth-of-type(4) > aside > section"
+          }
+        ],
+        "offset": {
+          "x": 0.396,
+          "y": 0.031
+        },
+        "hashes": {
+          "implement-light": "492bfc968de8"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:01.950Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "FREbZEXo7z",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "应该用抽屉形式",
+          "at": "2026-12-29T02:40:48.024Z"
+        },
+        {
+          "id": "IotwGb-8IB",
+          "author": "agent",
+          "name": "Codex",
+          "text": "需求实现的右侧卡已移除，并新增「需求实现抽屉」，展示 worktree、会话、最终提示词与运行记录。",
+          "at": "2026-12-29T03:10:48.234Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "implement-light": "pages/implement.html"
+      },
+      "props": {
+        "implement-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "UIKRI8Ca_qObnZuWmWlGV",
+      "anchor": {
+        "page": "projects",
+        "x": 1376,
+        "y": 494,
+        "board": "project-detail-light",
+        "nodes": [
+          {
+            "board": "project-detail-light",
+            "path": "body > div > main > div:nth-of-type(3) > aside > section"
+          }
+        ],
+        "offset": {
+          "x": 0.914,
+          "y": 0.999
+        },
+        "hashes": {
+          "project-detail-light": "a05f86b37ad3"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:02.561Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "hxwUj_EuRZ",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "项目级别设置不要用卡片",
+          "at": "2026-12-29T02:15:09.206Z",
+          "editedAt": "2026-12-29T02:41:53.604Z"
+        },
+        {
+          "id": "nLy77ggL1v",
+          "author": "agent",
+          "name": "Codex",
+          "text": "项目级设置已去掉卡片，改为页面底部的普通「项目设置」区块，只保留一行概览与编辑入口。",
+          "at": "2026-12-29T03:10:48.917Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "project-detail-light": "pages/project-detail.html"
+      },
+      "props": {
+        "project-detail-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "nqXMHRvZg5o_hGfralvSg",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 890,
+        "y": 511,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > div:nth-of-type(4) > div > section:nth-of-type(1) > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.788,
+          "y": 0.817
+        },
+        "hashes": {
+          "selfcheck-light": "61ea784c88f3"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:03.173Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "k9ZQgsmfwr",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个自检应该在项目设置中体现，任务级应该在‘自检与合入’时可以再次设置，‘自检与合入’应该是用户在配置完任务级别自检后，手动触发，支持一键批量出发，也支持单个触发，同时如果自检不通过，agent 自己修改",
+          "at": "2026-12-29T02:46:47.367Z"
+        },
+        {
+          "id": "1YmDKyrpWW",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已按此调整：项目级自检放到项目设置；自检与合入阶段只看任务级覆盖，并改为手动触发，支持顶部「批量开始自检」与每个任务「开始自检」；不通过由 Agent 自动修复重检。",
+          "at": "2026-12-29T03:10:49.573Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "o67_cLTuuz9H03gsTJwS1",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1237,
+        "y": 481,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > div:nth-of-type(4) > aside > section"
+          }
+        ],
+        "offset": {
+          "x": 0.488,
+          "y": 0.034
+        },
+        "hashes": {
+          "selfcheck-light": "61ea784c88f3"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:03.774Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "uBtlQIBkC-",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "用抽屉",
+          "at": "2026-12-29T02:46:59.151Z"
+        },
+        {
+          "id": "rPWnRs9vZ_",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已增加「自检与合入抽屉」，用于设置任务级自检提示词、查看轮次和触发单个任务自检。",
+          "at": "2026-12-29T03:10:50.221Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "b6ZKt-Weo-1XcGfuXZzvh",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1025,
+        "y": 947,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > div:nth-of-type(4) > div > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)"
+          }
+        ],
+        "offset": {
+          "x": 0.955,
+          "y": 0.817
+        },
+        "hashes": {
+          "selfcheck-light": "61ea784c88f3"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:04.392Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "5lROIws8R5",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这种异常是不常见的，因为都是agent在处理，异常基本会被 agent 处理掉",
+          "at": "2026-12-29T02:47:54.573Z"
+        },
+        {
+          "id": "nAslb6Qer5",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已移除这种不常见的阻塞异常展示。正常流程只保留未开始 / 自检中 / 已通过，失败由 Agent 自动修改并重检。",
+          "at": "2026-12-29T03:10:50.858Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "hJb8dTBWuCgKqJpl3CIWC",
+      "anchor": {
+        "page": "settings",
+        "x": 1257,
+        "y": 226,
+        "board": "settings-rules-light",
+        "nodes": [
+          {
+            "board": "settings-rules-light",
+            "path": "body > div > main > div:nth-of-type(2) > div > section:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)"
+          }
+        ],
+        "offset": {
+          "x": 0.564,
+          "y": 0.056
+        },
+        "hashes": {
+          "settings-rules-light": "1e386c08010b"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:05.009Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "FVQinKkILm",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个在任务自检里设置不在这里体现",
+          "at": "2026-12-29T02:56:54.239Z"
+        },
+        {
+          "id": "sdDsbXnLmQ",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已从设置中移除任务级自检，只留在「自检与合入」的任务抽屉中设置。",
+          "at": "2026-12-29T03:10:51.481Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "settings-rules-light": "pages/settings-rules.html"
+      },
+      "props": {
+        "settings-rules-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "hEX4UB31lUpfU7_ncijc4",
+      "anchor": {
+        "page": "settings",
+        "x": 904,
+        "y": 292,
+        "board": "settings-rules-light",
+        "nodes": [
+          {
+            "board": "settings-rules-light",
+            "path": "body > div > main > div:nth-of-type(2) > div > section:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)"
+          }
+        ],
+        "offset": {
+          "x": 0.392,
+          "y": 0.768
+        },
+        "hashes": {
+          "settings-rules-light": "1e386c08010b"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:05.625Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "6tIV8dQiQf",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个在项目配置里设置吧，不在这里体现",
+          "at": "2026-12-29T02:56:26.850Z",
+          "editedAt": "2026-12-29T02:57:03.474Z"
+        },
+        {
+          "id": "mIaixoejn4",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已从设置中移除项目级自检，移到项目详情底部的「项目设置」普通区块。",
+          "at": "2026-12-29T03:10:52.096Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "settings-rules-light": "pages/settings-rules.html"
+      },
+      "props": {
+        "settings-rules-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "sLo0DXHJA791TY4GlKNXO",
+      "anchor": {
+        "page": "settings",
+        "x": 1079,
+        "y": 384,
+        "board": "settings-rules-light",
+        "nodes": [
+          {
+            "board": "settings-rules-light",
+            "path": "body > div > main > div:nth-of-type(2) > div > section:nth-of-type(2)"
+          }
+        ],
+        "offset": {
+          "x": 0.653,
+          "y": 0.061
+        },
+        "hashes": {
+          "settings-rules-light": "1e386c08010b"
+        }
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-29T03:11:06.228Z",
+      "statusBy": "agent",
+      "statusName": "Codex",
+      "messages": [
+        {
+          "id": "ux82j2sfEd",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个和10中的阶段强提醒有什么区别？我认为0中的阶段强提醒应该在设置模块中，没必要作细粒度，就一个开关，是否每个阶段作强提醒，开启后每每个项目，每个需求，每个阶段都会提醒",
+          "at": "2026-12-29T02:59:38.595Z"
+        },
+        {
+          "id": "hmm3uyCGxi",
+          "author": "agent",
+          "name": "Codex",
+          "text": "已简化为设置模块里的一个总开关：开启后所有项目、所有需求、每个阶段都提醒；移除了细粒度设置，提醒页也同步为一个开关。",
+          "at": "2026-12-29T03:10:52.711Z"
+        }
+      ],
+      "stale": true,
+      "waitingOn": null,
+      "files": {
+        "settings-rules-light": "pages/settings-rules.html"
+      },
+      "props": {
+        "settings-rules-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "6qwhkeuk3BnTUvfaRiFK9",
+      "anchor": {
+        "page": "projects",
+        "x": 559,
+        "y": 477,
+        "board": "project-detail-light",
+        "nodes": [
+          {
+            "board": "project-detail-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+            "name": "项目设置"
+          }
+        ],
+        "hashes": {
+          "project-detail-light": "a6ed98fbb5b5"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:15:25.552Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "C8lsgVrWl9",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "放到需求与迭代上方，卡片背景色使用白色吧，现在视觉不明显，删除编辑项目设置按钮，应为左上角已经有项目设置了",
+          "at": "2026-12-29T03:15:25.552Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "project-detail-light": "pages/project-detail.html"
+      },
+      "props": {
+        "project-detail-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "w4CvHO4riJE5hMeiKPina",
+      "anchor": {
+        "page": "wizard",
+        "x": 777,
+        "y": 336,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(2)"
+          }
+        ],
+        "offset": {
+          "x": 0.331,
+          "y": 0.244
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:17:17.908Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "oMdBPf3TkB",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "支持 飞书项目接口获取，列表选择",
+          "at": "2026-12-29T03:17:17.908Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "Jjz48457fnnkUQYoR5kgP",
+      "anchor": {
+        "page": "wizard",
+        "x": 647,
+        "y": 534,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(5)"
+          }
+        ],
+        "offset": {
+          "x": 0.187,
+          "y": 0.436
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:17:34.894Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "vvGadIWA1A",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "用户应该粘贴一个飞书云文档链接",
+          "at": "2026-12-29T03:17:34.894Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "epeVJzz80JCyErISgloOm",
+      "anchor": {
+        "page": "wizard",
+        "x": 779,
+        "y": 378,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)",
+            "name": "进行中"
+          }
+        ],
+        "offset": {
+          "x": 0.734,
+          "y": 0.327
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:18:02.245Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "F5IttdQvh2",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个状态我们应该自己维护",
+          "at": "2026-12-29T03:18:02.245Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "dRXcKJJJKN9CZrBGKAfbg",
+      "anchor": {
+        "page": "wizard",
+        "x": 556,
+        "y": 468,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "name": "负责人：陈志辉 · 最近更新 11:42"
+          }
+        ],
+        "offset": {
+          "x": 0.033,
+          "y": 0.582
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:18:11.329Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "00QDpu0G_5",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "不要这个",
+          "at": "2026-12-29T03:18:11.329Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "vbTXWhRNtZ-9UnysnBXgw",
+      "anchor": {
+        "page": "wizard",
+        "x": 1207,
+        "y": 459,
+        "board": "wizard-step4-light",
+        "nodes": [
+          {
+            "board": "wizard-step4-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(2) > div:nth-of-type(4)"
+          }
+        ],
+        "offset": {
+          "x": 0.605,
+          "y": 0.125
+        },
+        "hashes": {
+          "wizard-step4-light": "7601ad8d2da8"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:19:28.369Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "oahdmoNWrN",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个不包含技能吧，应该是项目级别的自检提示词，设计在哪儿？",
+          "at": "2026-12-29T03:19:28.369Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step4-light": "pages/wizard-step4.html"
+      },
+      "props": {
+        "wizard-step4-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "xOLJ4dEuA3oQQs8NQf7OZ",
+      "anchor": {
+        "page": "clarify",
+        "x": 1351,
+        "y": 545,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "name": "查看"
+          }
+        ],
+        "offset": {
+          "x": 0.704,
+          "y": 0.836
+        },
+        "hashes": {
+          "clarify-light": "f817b9042992"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:20:13.182Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "0a4VioNAIl",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "任务详情、审批、修改的抽屉设计呢？",
+          "at": "2026-12-29T03:20:13.182Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "sF7y8DRaaxDtLwc2j7kSb",
+      "anchor": {
+        "page": "clarify",
+        "x": 1340,
+        "y": 499,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1) > span",
+            "name": "查看全部 6 项 →"
+          }
+        ],
+        "offset": {
+          "x": 0.446,
+          "y": 0.802
+        },
+        "hashes": {
+          "clarify-light": "f817b9042992"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:20:19.325Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "bR2Lm3xGir",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "不要这个",
+          "at": "2026-12-29T03:20:19.325Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "LY7PXJxRVwoh8Jubfy7s_",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1365,
+        "y": 502,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > span",
+            "name": "查看全部 6 项 →"
+          }
+        ],
+        "offset": {
+          "x": 0.752,
+          "y": 0.527
+        },
+        "hashes": {
+          "selfcheck-light": "d1177c6f42fd"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:22:02.822Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "w2QVV0nenE",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "不要",
+          "at": "2026-12-29T03:22:02.822Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "wnw6MWc0RjzxaN_PRLokI",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1319,
+        "y": 685,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "name": "自检设置"
+          }
+        ],
+        "offset": {
+          "x": 0.643,
+          "y": 0.919
+        },
+        "hashes": {
+          "selfcheck-light": "d1177c6f42fd"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:22:28.870Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "Ewoa-WVvEH",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "自检设置的设计呢？应该是个抽屉或者弹窗",
+          "at": "2026-12-29T03:22:28.870Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "Uac-56kbNsLSFKGnsdBps",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1372,
+        "y": 676,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(3) > span:nth-of-type(2)",
+            "name": "查看进度"
+          }
+        ],
+        "offset": {
+          "x": 0.641,
+          "y": 0.378
+        },
+        "hashes": {
+          "selfcheck-light": "d1177c6f42fd"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:22:41.222Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "v_I-TZ6Vi2",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "自检进度详情的设计呢？应该是个抽屉",
+          "at": "2026-12-29T03:22:41.222Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "VLfFuvf6GZ9rki_2le7L1",
+      "anchor": {
+        "page": "recovery",
+        "x": 849,
+        "y": 504,
+        "board": "recovery-light",
+        "nodes": [
+          {
+            "board": "recovery-light",
+            "path": "body > div > main > div:nth-of-type(4) > div > section > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.737,
+          "y": 0.683
+        },
+        "hashes": {
+          "recovery-light": "b40fed3896fc"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:29:42.996Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "z3XNoS_pC8",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个设计不对，围绕我们的需求设计：\n本阶段是可选的，可以选择跳过\n‘api 接口实现’可能是mock的，也可能是基于项目现状和需求推导的，本阶段实现三件事\n1.如果接口是 mock 的，则将mock前缀修改为‘/api/’前缀（项目级可配置，默认值是‘/api/’）\n2.如果项目是基于项目现状和需求推导的，则本阶段提供真实的接口文档配置重新运行‘api 接口实现’阶段\n3.如果2不符合，则复验接口文档，看看1修改后，‘api 接口实现’的结果是否符合文档，不符合的请修改\n上述修改后，用户可以审批通过，进入完成（提测）",
+          "at": "2026-12-29T03:29:42.996Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "recovery-light": "pages/recovery.html"
+      },
+      "props": {
+        "recovery-light": {
+          "appearance": "light"
+        }
+      }
+    }
+  ],
+  "tokens": {
+    "sirBeiEs2dXfXsaWGrjyL": [
+      "5e1b1c7db001731810749b6a00e8f4604d702f7ebfb8e265fdc40711c7ce0a4b"
+    ],
+    "esOuJUis3MQopWfrkyWqG": [
+      "f96a65237c9411a4b17bb3cdcd493dc818f3567c92b2276442673f8592171138"
+    ],
+    "XdJ4Wy0v1JvVbprQaqqyb": [
+      "fca2512bc532beca38c4de2ecce480375881f30252fe8f2ec7520bfa064dc8b2"
+    ],
+    "6JsmrxMv6QS-1TpF0VseI": [
+      "46fb2ef0c58cd724e1d428da8f4f3667ab7a53b29e812d1c3ad6e9c036c900cc"
+    ],
+    "zwnlXNrSnHRkF7uzy-5Ln": [
+      "2e40f9d315de3c956527244953b5561254418c49268eea4e7ab5e9f07eea96ec"
+    ],
+    "6JFPMy-G3k_hHJ0Gm1uxq": [
+      "2ef4707fb53227ae02dca6b9e3bb01f086fa658930d228e5f2ed2794e52be48b"
+    ],
+    "y-toME_F3scIq76-uS3vb": [
+      "ea2728b8f18ad7c68e28980a1e503d137bbb7059e11c8456b7bbb46d14b04ee0"
+    ],
+    "NoW6Su4yWPKb72rMFA8iI": [
+      "5f1e4fb5576bf1e21beab25e7e48bc710041ae0cd7f5a2f075dbafac93f3c279"
+    ],
+    "EOMZ6gpAU1kVAAssZgJkC": [
+      "363023b6a626f77b34b0cf12f8490aa4e502d94d4e5ea4224e3b34ca125b49c5"
+    ],
+    "3EqRFPxHrZY7Lz7hMNPlD": [
+      "41737c60ba282453aa566ddcc7d291efc7785f8bc690cd6d9fe4f3af822a1177"
+    ],
+    "GCYy_AP0SmigVTr7w8-HR": [
+      "2b5f66c175a8cdb02b70fdb3b3d1891c8b96f800d5de1467583f320644a8dae3"
+    ],
+    "K2vWEEqQbHFSfjllysRHn": [
+      "a297563a821069fbd2dd021979c7ae0d7e9c17d5eff573f9d898ce41bbe15661"
+    ],
+    "Nx2yzMp3M22B8o-3rAqhX": [
+      "f63568b216eb742a34e425bb319fe210f8357699d967b6ab03c820a91af406a3"
+    ],
+    "veQaDzgxtSo1OPzMkGFhi": [
+      "1726312516dfd14a2f7728e6461f47854c28cdbb35fc56e7a22826e48748b94d"
+    ],
+    "v0Gnupm_C0yBYyRQ9l9Ub": [
+      "810b0fc6d7ca0001a3c299846b260f6ebda5a5739379b86da7cee9178ffdd9b4"
+    ],
+    "UIKRI8Ca_qObnZuWmWlGV": [
+      "fbee69660565d99c77bbaca4219feade76637d4b7433f2f1b446e26e8f2e05e6"
+    ],
+    "nqXMHRvZg5o_hGfralvSg": [
+      "768e022c7b7fe4a14d2e6651e2e505b90750559ba16ef102a72970372b24b460"
+    ],
+    "o67_cLTuuz9H03gsTJwS1": [
+      "5d297746d392f18d946eeeeea4a103eb7887abbc0b3fd92531079d697233e301"
+    ],
+    "b6ZKt-Weo-1XcGfuXZzvh": [
+      "b493bb9fef18be0813194acdc9b549783798c3366a3b6c3819b82c2a33426c0a"
+    ],
+    "hJb8dTBWuCgKqJpl3CIWC": [
+      "de1faf0a2a68e57d183882d1391b3a112909c0a752db99c0a05e80e1f435b841"
+    ],
+    "hEX4UB31lUpfU7_ncijc4": [
+      "c72c693febc52f1dc772b8494ca256e36a352934927491f1257d490a7d3e71d5"
+    ],
+    "sLo0DXHJA791TY4GlKNXO": [
+      "4fa1c6007ae99fbe261c5178ba725898a38d1c4b5a7c7c3f2ab5d37ba47fcd36"
+    ],
+    "6qwhkeuk3BnTUvfaRiFK9": [
+      "941ee1acaf12c3af333a2a637518950b1b6c4f9fd9027cd310c168b58a4170ef",
+      "5b00597649a72f426e827e9c9e49e35ad7aaab8fb4323a1b2bcff0af3021da15"
+    ],
+    "w4CvHO4riJE5hMeiKPina": [
+      "6f2076d316192c3cc1c95e736cc3a57839c825fa16e323c42ba8450e0c2a9a49",
+      "41ef5d4c0d4d8e46d305ee9213f1deda152388c010dfc88238e3d46ac6ccb808"
+    ],
+    "Jjz48457fnnkUQYoR5kgP": [
+      "d012aa2c60f87017e88d64944af2b168a6c3fcc85033c6f340cbfe1c72ec3333",
+      "08ca0f78f4b771d7912caad3a8196a6a2a6448f014b94f1db75674e490d5b315"
+    ],
+    "epeVJzz80JCyErISgloOm": [
+      "8e653649f6dab69051bdb449ee70bea1aa59877aa8f7a74214973c95542c197e",
+      "331d516b4cf19798ce9d385184d2b42dd4d36b88540655abf126c89705d18895"
+    ],
+    "dRXcKJJJKN9CZrBGKAfbg": [
+      "4ac1cd94dd0cccb5e9663eaee5ac27dd0f0516091581494582f99db48944fcb3",
+      "394785233fb81c8397ab4ffc34a2f10c3a5687a8eba0b7940c206e470adf4360"
+    ],
+    "vbTXWhRNtZ-9UnysnBXgw": [
+      "933edb022b33bd5aeac75504ff009c1c9bffcd5114b5e681b79f55fe08dea64d",
+      "35e9c539859ec221fdeee155138c96b09933f62381e39fda09d919070cf0ed27"
+    ],
+    "xOLJ4dEuA3oQQs8NQf7OZ": [
+      "e428f381c22da32738973c847c1e94a86a2e5004d0acc6b3dc4b6f5b391c84ba",
+      "159b36bd0514e2cb8fd73aa6b7d96bc1d16f9d645b8d00af941816ff9173c8f1"
+    ],
+    "sF7y8DRaaxDtLwc2j7kSb": [
+      "ac4ff69a991f04db25db04bfdbbc69f91ed798e8f2354b084b0548c9ea78317c",
+      "8b5d9903c84b5436ce83444c80f55d8aead736192cd41a8daddd0eb022f50082"
+    ],
+    "LY7PXJxRVwoh8Jubfy7s_": [
+      "760f7a48845f990b62bcec60bd773c1b06938e224dae59abdcec871f1770e53f",
+      "ac8b5ebad9dd41a98fb1295506bbd261e0fc82c536710f4abeac83a56d932fcc"
+    ],
+    "wnw6MWc0RjzxaN_PRLokI": [
+      "b6f4b5d1b90e6a9129ece6a42d35ee6d2709253a981a571206fcb0d178c4ce40",
+      "51cc701858774aabd705bf4af96e2cc2504a286cfd19ca5e0714f2c2c6726fd6"
+    ],
+    "Uac-56kbNsLSFKGnsdBps": [
+      "b9dda70a0276b2513fa681fcda976a4e00d11d4242686ecb1893644ba98028de",
+      "19ce6ecbbff4d8cbb62a04cfe456942b8d3d5558c01891ff9ec2a610ebf8ccbc"
+    ],
+    "VLfFuvf6GZ9rki_2le7L1": [
+      "ac0c62e6cc33cea7b0a92e220d5823d6955cf55cbd11ffdc68499e45e91703f3",
+      "8c0fb06170f89984f8d2d724469e3f72c1468e34eb26b70e5ee6ac1e557a1574"
+    ]
+  },
+  "kind": "threads",
+  "descriptor": "605d01c1e76c5b4bad9246488d0bbea65c72c6cfe5f2e849a0c957f6fb0959f7",
+  "all": true,
+  "artifact": "artboard/story-pilot-pages",
+  "agent": "Codex",
+  "expires": 1798601410119
+}

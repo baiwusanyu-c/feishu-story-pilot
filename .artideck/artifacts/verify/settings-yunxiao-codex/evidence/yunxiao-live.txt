@@ -1,0 +1,27 @@
+抓取时间: 2026-12-30T04:06:59.014Z
+来源: 运行中的 DSH 桌面窗口（DeepSeek Harness，进程 34412）→ 需求领航员 → 设置 → 连接器与凭证（点击云效「测试」后重新挂载页面）
+
+界面片段:
+om）
+测试
+配置
+云效 Codeup
+已连接
+校验代码库与合并请求权限，用于创建 MR。
+panda-claw-web · 仓库与 MR 权限正常 · Git push 未验证
+测试
+配置
+
+registry.json credentialMeta.yunxiao:
+{
+  "tail": "c632",
+  "storageMode": "dsh",
+  "filePath": null,
+  "accountLabel": null,
+  "verifiedAt": "2026-12-30T04:03:14.791Z",
+  "status": "connected",
+  "message": "连接正常",
+  "apiOk": true,
+  "gitPushOk": null,
+  "detail": "panda-claw-web · 仓库与 MR 权限正常"
+}

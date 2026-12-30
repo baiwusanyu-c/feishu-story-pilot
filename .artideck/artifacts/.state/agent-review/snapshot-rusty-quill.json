@@ -1,0 +1,592 @@
+{
+  "items": [
+    {
+      "id": "6qwhkeuk3BnTUvfaRiFK9",
+      "anchor": {
+        "page": "projects",
+        "x": 559,
+        "y": 477,
+        "board": "project-detail-light",
+        "nodes": [
+          {
+            "board": "project-detail-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+            "name": "项目设置"
+          }
+        ],
+        "hashes": {
+          "project-detail-light": "a6ed98fbb5b5"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:15:25.552Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "C8lsgVrWl9",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "放到需求与迭代上方，卡片背景色使用白色吧，现在视觉不明显，删除编辑项目设置按钮，应为左上角已经有项目设置了",
+          "at": "2026-12-29T03:15:25.552Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "project-detail-light": "pages/project-detail.html"
+      },
+      "props": {
+        "project-detail-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "w4CvHO4riJE5hMeiKPina",
+      "anchor": {
+        "page": "wizard",
+        "x": 777,
+        "y": 336,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(2)"
+          }
+        ],
+        "offset": {
+          "x": 0.331,
+          "y": 0.244
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:17:17.908Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "oMdBPf3TkB",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "支持 飞书项目接口获取，列表选择",
+          "at": "2026-12-29T03:17:17.908Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "Jjz48457fnnkUQYoR5kgP",
+      "anchor": {
+        "page": "wizard",
+        "x": 647,
+        "y": 534,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(5)"
+          }
+        ],
+        "offset": {
+          "x": 0.187,
+          "y": 0.436
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:17:34.894Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "vvGadIWA1A",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "用户应该粘贴一个飞书云文档链接",
+          "at": "2026-12-29T03:17:34.894Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "epeVJzz80JCyErISgloOm",
+      "anchor": {
+        "page": "wizard",
+        "x": 779,
+        "y": 378,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)",
+            "name": "进行中"
+          }
+        ],
+        "offset": {
+          "x": 0.734,
+          "y": 0.327
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:18:02.245Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "F5IttdQvh2",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个状态我们应该自己维护",
+          "at": "2026-12-29T03:18:02.245Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "dRXcKJJJKN9CZrBGKAfbg",
+      "anchor": {
+        "page": "wizard",
+        "x": 556,
+        "y": 468,
+        "board": "wizard-step1-light",
+        "nodes": [
+          {
+            "board": "wizard-step1-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "name": "负责人：陈志辉 · 最近更新 11:42"
+          }
+        ],
+        "offset": {
+          "x": 0.033,
+          "y": 0.582
+        },
+        "hashes": {
+          "wizard-step1-light": "4155501e4c5e"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:18:11.329Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "00QDpu0G_5",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "不要这个",
+          "at": "2026-12-29T03:18:11.329Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step1-light": "pages/wizard-step1.html"
+      },
+      "props": {
+        "wizard-step1-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "vbTXWhRNtZ-9UnysnBXgw",
+      "anchor": {
+        "page": "wizard",
+        "x": 1207,
+        "y": 459,
+        "board": "wizard-step4-light",
+        "nodes": [
+          {
+            "board": "wizard-step4-light",
+            "path": "body > div > main > div:nth-of-type(3) > section > div:nth-of-type(2) > div:nth-of-type(4)"
+          }
+        ],
+        "offset": {
+          "x": 0.605,
+          "y": 0.125
+        },
+        "hashes": {
+          "wizard-step4-light": "7601ad8d2da8"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:19:28.369Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "oahdmoNWrN",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个不包含技能吧，应该是项目级别的自检提示词，设计在哪儿？",
+          "at": "2026-12-29T03:19:28.369Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "wizard-step4-light": "pages/wizard-step4.html"
+      },
+      "props": {
+        "wizard-step4-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "xOLJ4dEuA3oQQs8NQf7OZ",
+      "anchor": {
+        "page": "clarify",
+        "x": 1351,
+        "y": 545,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "name": "查看"
+          }
+        ],
+        "offset": {
+          "x": 0.704,
+          "y": 0.836
+        },
+        "hashes": {
+          "clarify-light": "f817b9042992"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:20:13.182Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "0a4VioNAIl",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "任务详情、审批、修改的抽屉设计呢？",
+          "at": "2026-12-29T03:20:13.182Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "sF7y8DRaaxDtLwc2j7kSb",
+      "anchor": {
+        "page": "clarify",
+        "x": 1340,
+        "y": 499,
+        "board": "clarify-light",
+        "nodes": [
+          {
+            "board": "clarify-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1) > span",
+            "name": "查看全部 6 项 →"
+          }
+        ],
+        "offset": {
+          "x": 0.446,
+          "y": 0.802
+        },
+        "hashes": {
+          "clarify-light": "f817b9042992"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:20:19.325Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "bR2Lm3xGir",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "不要这个",
+          "at": "2026-12-29T03:20:19.325Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "clarify-light": "pages/clarify.html"
+      },
+      "props": {
+        "clarify-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "LY7PXJxRVwoh8Jubfy7s_",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1365,
+        "y": 502,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > span",
+            "name": "查看全部 6 项 →"
+          }
+        ],
+        "offset": {
+          "x": 0.752,
+          "y": 0.527
+        },
+        "hashes": {
+          "selfcheck-light": "d1177c6f42fd"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:22:02.822Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "w2QVV0nenE",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "不要",
+          "at": "2026-12-29T03:22:02.822Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "wnw6MWc0RjzxaN_PRLokI",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1319,
+        "y": 685,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "name": "自检设置"
+          }
+        ],
+        "offset": {
+          "x": 0.643,
+          "y": 0.919
+        },
+        "hashes": {
+          "selfcheck-light": "d1177c6f42fd"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:22:28.870Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "Ewoa-WVvEH",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "自检设置的设计呢？应该是个抽屉或者弹窗",
+          "at": "2026-12-29T03:22:28.870Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "Uac-56kbNsLSFKGnsdBps",
+      "anchor": {
+        "page": "selfcheck",
+        "x": 1372,
+        "y": 676,
+        "board": "selfcheck-light",
+        "nodes": [
+          {
+            "board": "selfcheck-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(3) > span:nth-of-type(2)",
+            "name": "查看进度"
+          }
+        ],
+        "offset": {
+          "x": 0.641,
+          "y": 0.378
+        },
+        "hashes": {
+          "selfcheck-light": "d1177c6f42fd"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:22:41.222Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "v_I-TZ6Vi2",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "自检进度详情的设计呢？应该是个抽屉",
+          "at": "2026-12-29T03:22:41.222Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "selfcheck-light": "pages/selfcheck.html"
+      },
+      "props": {
+        "selfcheck-light": {
+          "appearance": "light"
+        }
+      }
+    },
+    {
+      "id": "VLfFuvf6GZ9rki_2le7L1",
+      "anchor": {
+        "page": "recovery",
+        "x": 849,
+        "y": 504,
+        "board": "recovery-light",
+        "nodes": [
+          {
+            "board": "recovery-light",
+            "path": "body > div > main > div:nth-of-type(4) > div > section > div:nth-of-type(1)"
+          }
+        ],
+        "offset": {
+          "x": 0.737,
+          "y": 0.683
+        },
+        "hashes": {
+          "recovery-light": "b40fed3896fc"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:29:42.996Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "z3XNoS_pC8",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "这个设计不对，围绕我们的需求设计：\n本阶段是可选的，可以选择跳过\n‘api 接口实现’可能是mock的，也可能是基于项目现状和需求推导的，本阶段实现三件事\n1.如果接口是 mock 的，则将mock前缀修改为‘/api/’前缀（项目级可配置，默认值是‘/api/’）\n2.如果项目是基于项目现状和需求推导的，则本阶段提供真实的接口文档配置重新运行‘api 接口实现’阶段\n3.如果2不符合，则复验接口文档，看看1修改后，‘api 接口实现’的结果是否符合文档，不符合的请修改\n上述修改后，用户可以审批通过，进入完成（提测）",
+          "at": "2026-12-29T03:29:42.996Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "recovery-light": "pages/recovery.html"
+      },
+      "props": {
+        "recovery-light": {
+          "appearance": "light"
+        }
+      }
+    }
+  ],
+  "tokens": {
+    "6qwhkeuk3BnTUvfaRiFK9": [
+      "941ee1acaf12c3af333a2a637518950b1b6c4f9fd9027cd310c168b58a4170ef",
+      "5b00597649a72f426e827e9c9e49e35ad7aaab8fb4323a1b2bcff0af3021da15"
+    ],
+    "w4CvHO4riJE5hMeiKPina": [
+      "6f2076d316192c3cc1c95e736cc3a57839c825fa16e323c42ba8450e0c2a9a49",
+      "41ef5d4c0d4d8e46d305ee9213f1deda152388c010dfc88238e3d46ac6ccb808"
+    ],
+    "Jjz48457fnnkUQYoR5kgP": [
+      "d012aa2c60f87017e88d64944af2b168a6c3fcc85033c6f340cbfe1c72ec3333",
+      "08ca0f78f4b771d7912caad3a8196a6a2a6448f014b94f1db75674e490d5b315"
+    ],
+    "epeVJzz80JCyErISgloOm": [
+      "8e653649f6dab69051bdb449ee70bea1aa59877aa8f7a74214973c95542c197e",
+      "331d516b4cf19798ce9d385184d2b42dd4d36b88540655abf126c89705d18895"
+    ],
+    "dRXcKJJJKN9CZrBGKAfbg": [
+      "4ac1cd94dd0cccb5e9663eaee5ac27dd0f0516091581494582f99db48944fcb3",
+      "394785233fb81c8397ab4ffc34a2f10c3a5687a8eba0b7940c206e470adf4360"
+    ],
+    "vbTXWhRNtZ-9UnysnBXgw": [
+      "933edb022b33bd5aeac75504ff009c1c9bffcd5114b5e681b79f55fe08dea64d",
+      "35e9c539859ec221fdeee155138c96b09933f62381e39fda09d919070cf0ed27"
+    ],
+    "xOLJ4dEuA3oQQs8NQf7OZ": [
+      "e428f381c22da32738973c847c1e94a86a2e5004d0acc6b3dc4b6f5b391c84ba",
+      "159b36bd0514e2cb8fd73aa6b7d96bc1d16f9d645b8d00af941816ff9173c8f1"
+    ],
+    "sF7y8DRaaxDtLwc2j7kSb": [
+      "ac4ff69a991f04db25db04bfdbbc69f91ed798e8f2354b084b0548c9ea78317c",
+      "8b5d9903c84b5436ce83444c80f55d8aead736192cd41a8daddd0eb022f50082"
+    ],
+    "LY7PXJxRVwoh8Jubfy7s_": [
+      "760f7a48845f990b62bcec60bd773c1b06938e224dae59abdcec871f1770e53f",
+      "ac8b5ebad9dd41a98fb1295506bbd261e0fc82c536710f4abeac83a56d932fcc"
+    ],
+    "wnw6MWc0RjzxaN_PRLokI": [
+      "b6f4b5d1b90e6a9129ece6a42d35ee6d2709253a981a571206fcb0d178c4ce40",
+      "51cc701858774aabd705bf4af96e2cc2504a286cfd19ca5e0714f2c2c6726fd6"
+    ],
+    "Uac-56kbNsLSFKGnsdBps": [
+      "b9dda70a0276b2513fa681fcda976a4e00d11d4242686ecb1893644ba98028de",
+      "19ce6ecbbff4d8cbb62a04cfe456942b8d3d5558c01891ff9ec2a610ebf8ccbc"
+    ],
+    "VLfFuvf6GZ9rki_2le7L1": [
+      "ac0c62e6cc33cea7b0a92e220d5823d6955cf55cbd11ffdc68499e45e91703f3",
+      "8c0fb06170f89984f8d2d724469e3f72c1468e34eb26b70e5ee6ac1e557a1574"
+    ]
+  },
+  "kind": "threads",
+  "descriptor": "46dcc1308eb164ae43b865a232b1f5e91f9cc4696c0f8374f5c42a2d22afd280",
+  "all": false,
+  "artifact": "artboard/story-pilot-pages",
+  "agent": "Codex",
+  "expires": 1798601401590
+}

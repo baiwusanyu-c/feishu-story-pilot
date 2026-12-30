@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>Liquid Glass 设计基础</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>需求领航员</a><span class="sep">/</span><span>设计基础</span></div>
+<section class="hero-compact"><div class="tagline">feishu-story-pilot · liquid glass</div><h1>把一条需求，从 PRD 领到可提测</h1><p>沿用 feishu-bug-doctor 的材质纪律：控件是玻璃，内容保持平实。主题色 <b>#42b883</b>；Light 通透，Dark 用墨绿底与高亮绿色边缘增强层次。</p><div class="hero-meta"><span class="chip chip-brand"><ryugi-icon name="sparkles" size="11"></ryugi-icon>Liquid Glass</span><span class="chip chip-green">#42b883</span><span class="chip chip-neutral">Light + Dark</span><span class="chip chip-outline"><ryugi-icon name="shield-check" size="11"></ryugi-icon>WCAG AA</span></div></section>
+<div class="split-2 mt16">
+<section class="panel"><div class="panel-head"><div><div class="panel-title"><ryugi-icon name="palette" size="15"></ryugi-icon> 颜色与字体</div></div></div><div class="panel-body"><div class="swatch-grid" style="grid-template-columns:repeat(4,1fr)"><div class="swatch"><div class="sw-color" style="background:#42b883"></div><div class="sw-meta"><div class="sw-name">Accent</div><div class="sw-val">#42B883</div></div></div><div class="swatch"><div class="sw-color" style="background:#96f4ce"></div><div class="sw-meta"><div class="sw-name">Bright</div><div class="sw-val">#96F4CE</div></div></div><div class="swatch"><div class="sw-color" style="background:#177656"></div><div class="sw-meta"><div class="sw-name">Brand ink</div><div class="sw-val">#177656</div></div></div><div class="swatch"><div class="sw-color" style="background:var(--fsp-fg-warn)"></div><div class="sw-meta"><div class="sw-name">Warning</div><div class="sw-val">语义色</div></div></div></div><div class="type-scale mt16"><div class="type-row"><div class="type-meta">Display · 28 / 680</div><div class="type-sample display">从需求，到提测</div></div><div class="type-row"><div class="type-meta">H1 · 22 / 660</div><div class="type-sample h1">商品筛选与 SKU 弹窗</div></div><div class="type-row"><div class="type-meta">Body · 12.5 / 1.55</div><div class="type-sample body">列表、表格与时间线保持平实，便于长时间阅读。</div></div></div></div></section>
+<section class="panel"><div class="panel-head"><div><div class="panel-title"><ryugi-icon name="sparkles" size="15"></ryugi-icon> 玻璃与组件</div></div></div><div class="panel-body"><div class="state-line"><button class="btn primary btn-sm"><ryugi-icon name="send" size="13"></ryugi-icon>创建 MR</button><button class="btn btn-sm"><ryugi-icon name="external-link" size="13"></ryugi-icon>打开 Artideck</button><button class="btn ghost btn-sm"><ryugi-icon name="rotate-ccw-clock" size="13"></ryugi-icon>恢复默认</button></div><div class="state-line mt12"><span class="chip chip-amber"><ryugi-icon name="clock" size="11"></ryugi-icon>等待人工</span><span class="chip chip-blue"><ryugi-icon name="refresh-cw" size="11"></ryugi-icon>运行中</span><span class="chip chip-green"><ryugi-icon name="circle-check" size="11"></ryugi-icon>已通过</span><span class="chip chip-red"><ryugi-icon name="triangle-exclamation-point" size="11"></ryugi-icon>已阻塞</span></div><div class="tabs mt14" style="margin-bottom:10px"><span class="tab is-active">任务清单</span><span class="tab">页面设计</span><span class="tab">运行记录</span></div><div class="row wrap"><span class="switch is-on"></span><span class="caption">强提醒</span><span class="chip chip-brand">Mock · /mock/</span><span class="chip chip-green">真实 · /api/</span></div><div class="subtle-note mt14"><ryugi-icon name="shield-check" size="13"></ryugi-icon> 玻璃只用于可交互控件；卡片、列表、日志、表格保持平实。状态同时使用文字或图标，不只靠颜色。</div></div></section>
+</div>
+<div class="split-3 mt16"><div class="panel" style="padding:13px 15px"><div class="caption">间距</div><div class="strong mt6">4 / 8 / 12 / 16 / 24</div></div><div class="panel" style="padding:13px 15px"><div class="caption">圆角</div><div class="strong mt6">12 / 16 / 20 / pill</div></div><div class="panel" style="padding:13px 15px"><div class="caption">降级</div><div class="strong mt6">WebGL fallback · reduced-motion</div></div></div></main></div>
+</body>
+</html>

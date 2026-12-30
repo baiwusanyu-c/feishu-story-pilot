@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>新建迭代向导</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>panda-claw-web</a><span class="sep">/</span><span>新建迭代</span></div>
+<header class="page-head"><div><div class="tagline">NEW ITERATION</div><h1 class="page-title">新建迭代</h1><p class="page-sub">一条飞书需求 = 一个迭代；配置一次，启动后冻结。</p></div><div class="head-actions"><button class="btn">取消</button></div></header>
+<div class="simple-summary"><div class="ss-main"><div class="ss-kicker">当前步骤 · 3 / 4</div><h2>API 接口配置</h2><p>#712374811 商品筛选与 SKU 弹窗 · Codex · feature/712374811-product-filter</p></div><div class="ss-metrics"><div class="ss-metric"><b>5</b><span>数据来源</span></div><div class="ss-metric"><b>3</b><span>参考文件</span></div><div class="ss-metric ok"><b>通过</b><span>启动门禁</span></div></div></div>
+<div class="wizard-layout mt14" style="grid-template-columns:188px minmax(0,1fr)">
+<nav class="panel wizard-rail"><div class="wizard-step is-done"><div class="ws-num">✓</div><div><div class="ws-name">需求与 PRD</div><div class="ws-sub">#712374811</div></div></div><div class="wizard-step is-done"><div class="ws-num">✓</div><div><div class="ws-name">Agent 与分支</div><div class="ws-sub">Codex</div></div></div><div class="wizard-step is-active"><div class="ws-num">3</div><div><div class="ws-name">API 配置</div><div class="ws-sub">来源 / 模式 / 前缀</div></div></div><div class="wizard-step"><div class="ws-num">4</div><div><div class="ws-name">确认并启动</div><div class="ws-sub">写入快照</div></div></div></nav>
+<section class="panel wizard-form"><div class="row between"><div><h2>API 接口配置</h2><div class="wf-sub">任务清单批准后，页面设计与 API 实现并行启动。</div></div><span class="chip chip-brand">步骤 3 / 4</span></div><div class="divider-title mt16"><span>主数据来源</span></div><div class="source-grid"><div class="source-card is-on"><span class="sc-check">✓</span><div class="sc-name">Apifox MCP</div><div class="sc-sub">商品中心 · 12 接口</div></div><div class="source-card"><div class="sc-name">云效文件</div><div class="sc-sub">文档链接</div></div><div class="source-card"><div class="sc-name">本地 Markdown</div><div class="sc-sub">上传 .md</div></div><div class="source-card"><div class="sc-name">飞书云文档</div><div class="sc-sub">文档链接</div></div><div class="source-card"><div class="sc-name">PRD + 代码推导</div><div class="sc-sub">无文档时使用</div></div></div><div class="form-grid"><div class="form-field"><label>连接器与范围</label><div class="form-value"><span>Apifox · 商品中心 / 商品 / SKU / 库存</span><ryugi-icon name="chevron-down" size="13"></ryugi-icon></div></div><div class="form-field"><label>模式</label><div class="segment"><span class="is-on">Mock</span><span>真实接口</span></div></div><div class="form-field"><label>Mock 前缀</label><div class="form-value"><span class="mono">/mock/</span></div></div><div class="form-field"><label>真实前缀</label><div class="form-value"><span class="mono">/api/</span></div></div></div><div class="divider-title mt16"><span>参考文件</span><span class="quiet-link">添加文件</span></div><div class="panel flat" style="border-radius:12px"><div class="diff-row"><span class="sign">M</span><div><b class="mono" style="font-size:10.5px">packages/panel/src/api/commodity.ts</b><div class="caption">统一函数与命名风格</div></div><span class="chip chip-green">已校验</span></div><div class="diff-row"><span class="sign">M</span><div><b class="mono" style="font-size:10.5px">…/api/types/commodity.d.ts</b><div class="caption">响应类型与分页约定</div></div><span class="chip chip-green">已校验</span></div></div><div class="wizard-foot"><span class="caption">PRD、Agent、分支、技能版本和本页 API 配置都会进入不可变快照。</span><div class="row"><button class="btn btn-sm"><ryugi-icon name="arrow-left" size="13"></ryugi-icon>上一步</button><button class="btn primary btn-sm"><ryugi-icon name="arrow-right" size="13"></ryugi-icon>下一步：确认配置</button></div></div></section></div></main></div>
+</body>
+</html>

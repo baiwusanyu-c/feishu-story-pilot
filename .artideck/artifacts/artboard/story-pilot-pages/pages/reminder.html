@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="dark">
+<head>
+<meta charset="utf-8">
+<title>阶段强提醒 · 深色桌面</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'dark';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>需求领航员</a><span class="sep">/</span><span>提醒中心</span></div>
+<header class="page-head"><div><div class="tagline">STRONG REMINDER</div><h1 class="page-title">阶段强提醒</h1><p class="page-sub">阶段完成、等待人工、阻塞或提测时，在桌面左下角弹出系统级通知窗，并写入通知中心。</p></div><div class="head-actions"><span class="chip chip-green"><ryugi-icon name="bell" size="11"></ryugi-icon>强提醒已开启</span><button class="btn soft"><ryugi-icon name="send" size="13"></ryugi-icon>发送测试通知</button></div></header>
+<div class="split-3">
+  <section class="panel"><div class="panel-body"><div class="caption">触发策略</div><div class="strong mt6" style="font-size:17px">每轮次 1 次</div><div class="task-desc">同阶段同 round 不重复弹；任务级完成不单独强提醒。</div></div></section>
+  <section class="panel"><div class="panel-body"><div class="caption">交互</div><div class="strong mt6" style="font-size:17px">点击直达节点</div><div class="task-desc">激活应用 → 打开对应迭代 → 选中对应流程节点。</div></div></section>
+  <section class="panel"><div class="panel-body"><div class="caption">桌面位置</div><div class="strong mt6" style="font-size:17px">左下角 · 不抢焦点</div><div class="task-desc">按到达顺序向上堆叠；尊重系统免打扰。</div></div></section>
+</div>
+<div class="workbench-grid mt16" style="grid-template-columns:minmax(0,1fr) 360px">
+  <section class="panel"><div class="panel-head"><div><div class="panel-title"><ryugi-icon name="bell" size="15"></ryugi-icon> 应用内提醒中心</div><div class="panel-sub">关闭桌面弹窗但未处理时，这里与流程节点仍保留待办。</div></div><span class="link">全部标为已读 →</span></div><div class="panel-body" style="padding-top:2px">
+    <div class="nc-row"><span class="nc-dot"></span><div class="grow"><div class="row wrap"><b>页面设计已完成，等待你审批</b><span class="chip chip-brand">未读</span></div><div class="task-desc">panda-claw-web · #712374811 商品筛选与 SKU 弹窗 · 3 个 Artideck 设计</div></div><span class="caption">刚刚</span></div>
+    <div class="nc-row"><span class="nc-dot"></span><div class="grow"><div class="row wrap"><b>需求澄清已完成</b><span class="chip chip-brand">未读</span></div><div class="task-desc">6 个任务 · 4 已通过 · 2 待审批</div></div><span class="caption">18 分钟前</span></div>
+    <div class="nc-row"><span class="nc-dot warn"></span><div class="grow"><div class="row wrap"><b>API 实现需要补充</b><span class="chip chip-neutral">已读</span></div><div class="task-desc">2 个未决问题 · 点击回到 API 节点</div></div><span class="caption">41 分钟前</span></div>
+    <div class="nc-row"><span class="nc-dot"></span><div class="grow"><div class="row wrap"><b>实现验收已就绪</b></div><div class="task-desc">6 个任务 · verify/2026-12-28_id_712374811</div></div><span class="caption">1 小时前</span></div>
+  </div></section>
+  <div class="stack gap14"><section class="panel"><div class="panel-head no-border"><div><div class="panel-title"><ryugi-icon name="bell" size="15"></ryugi-icon> 阶段强提醒</div></div><span class="switch is-on"></span></div><div class="panel-body" style="padding-top:2px"><div class="strong">所有项目、所有需求、每个阶段</div><div class="caption mt6">开启后，阶段完成、等待人工、阻塞与提测结果都会触发强提醒；不再提供细粒度开关。</div></div></section><div class="banner warn"><div class="icon-tile warn"><ryugi-icon name="info" size="14"></ryugi-icon></div><div><b>运行条件</b><br>宿主需后台常驻或最小化到托盘；完全退出后不承诺继续弹窗。</div></div></div>
+</div></main><aside class="strong-toast" role="alert"><div class="toast-head"><div class="toast-logo"><ryugi-icon name="sparkles" size="14"></ryugi-icon></div><div class="toast-app">需求领航员</div><span class="toast-time">刚刚</span><span class="right" style="color:var(--dsw-alias-label-caption)"><ryugi-icon name="x" size="13"></ryugi-icon></span></div><div class="toast-title">页面设计已完成，等待你审批</div><div class="toast-body">panda-claw-web / #712374811 商品筛选与 SKU 弹窗<br>3 个 Artideck 设计已就绪，点击回到页面设计节点。</div><div class="toast-actions"><button class="btn primary btn-sm"><ryugi-icon name="external-link" size="13"></ryugi-icon>查看设计</button><button class="btn btn-sm">稍后处理</button></div></aside></div>
+</body>
+</html>

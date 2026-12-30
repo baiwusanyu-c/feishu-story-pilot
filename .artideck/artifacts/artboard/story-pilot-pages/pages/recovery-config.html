@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>配置 API 文档弹窗</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app" style="min-height:980px"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>全部项目</a><span class="sep">/</span><a>panda-claw-web</a><span class="sep">/</span><span>#712374811</span></div><div class="workbench-head"><div><div class="tagline">08 · Mock 回收（可选）</div><h1>商品筛选与 SKU 弹窗</h1></div></div><div class="simple-summary mt14"><div class="ss-main"><div class="ss-kicker">可选阶段</div><h2>本阶段只处理两件事</h2></div></div><div class="recovery-grid mt14"><section class="panel recovery-card"><h3>接口是 Mock</h3></section><section class="panel recovery-card"><h3>提供真实 API 文档并重跑</h3></section></div></main><div class="modal-backdrop"></div><section class="modal-panel" role="dialog" aria-label="配置 API 文档"><div class="modal-head"><div><h2>配置 API 文档并重跑 API 实现</h2><p>选择一种接口文档来源，提供链接或定位；保存后先重跑 API 实现，再根据重跑结果修改一遍项目代码：调用点、页面 / 业务适配、相关实现与类型都要同步更新。</p></div><button class="icon-btn"><ryugi-icon name="x" size="16"></ryugi-icon></button></div><div class="modal-body"><div class="divider-title" style="margin-top:0"><span>API 文档来源</span></div><div class="source-grid"><div class="source-card"><div class="sc-ico"><ryugi-icon name="blocks" size="13"></ryugi-icon></div><div class="sc-name">Apifox MCP</div><div class="sc-sub">选择连接器 / 项目</div></div><div class="source-card"><div class="sc-ico"><ryugi-icon name="folder" size="13"></ryugi-icon></div><div class="sc-name">云效文件</div><div class="sc-sub">粘贴文件链接</div></div><div class="source-card"><div class="sc-ico"><ryugi-icon name="cloud-upload" size="13"></ryugi-icon></div><div class="sc-name">本地 Markdown</div><div class="sc-sub">选择一个或多个文件</div></div><div class="source-card is-on"><span class="sc-check">✓</span><div class="sc-ico"><ryugi-icon name="message-square" size="13"></ryugi-icon></div><div class="sc-name">飞书云文档</div><div class="sc-sub">粘贴文档链接</div></div></div><div class="form-field mt16"><label>飞书云文档链接</label><div class="form-value"><span class="mono" style="font-size:10.5px">https://chapanda.feishu.cn/docx/CommodityApiSpec</span><ryugi-icon name="link-horizontal" size="13"></ryugi-icon></div></div><div class="row between mt12"><span class="caption">将读取文档并作为本次 API 实现的真实接口文档来源。</span><span class="quiet-link">测试读取</span></div><div class="panel flat mt16" style="padding:13px 14px"><div class="strong">保存后自动执行</div><div class="split-2 mt10"><div class="check-item"><i>1</i><span>重跑 API 实现，生成新的接口结果</span></div><div class="check-item"><i>2</i><span>更新 API 类型与统一接口函数</span></div><div class="check-item"><i>3</i><span><b>按重跑结果修改项目代码</b>：调用点、页面 / 业务适配、相关实现</span></div><div class="check-item"><i>4</i><span>执行类型 / 构建校验，展示修改文件</span></div></div></div></div><div class="modal-foot"><span class="caption">本次配置只用于当前迭代的 Mock 回收阶段。</span><div class="row"><button class="btn btn-sm">取消</button><button class="btn primary btn-sm"><ryugi-icon name="play" size="13"></ryugi-icon>保存、重跑并更新代码</button></div></div></section></div>
+</body>
+</html>

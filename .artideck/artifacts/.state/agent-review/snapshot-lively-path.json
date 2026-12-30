@@ -1,0 +1,57 @@
+{
+  "items": [
+    {
+      "id": "CiZJoGbaDHdNqv1xpAErP",
+      "anchor": {
+        "page": "recovery",
+        "x": 1403,
+        "y": 471,
+        "board": "recovery-light",
+        "nodes": [
+          {
+            "board": "recovery-light",
+            "path": "body > div > main > section:nth-of-type(2) > div:nth-of-type(1)"
+          }
+        ],
+        "hashes": {
+          "recovery-light": "fc13224d3309"
+        }
+      },
+      "status": "open",
+      "statusAt": "2026-12-29T03:40:11.383Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "uPZoNwCj-g",
+          "author": "human",
+          "name": "白雾三语",
+          "text": "还是没修改对，对于需求这个阶段就两个事情\n1.有一个按钮，适配场景1，直接修改前缀\n2.适配场景2，我提供一个链接或选择 api 接口文档方式（参考项目配置中的 api 接口配置逻辑和页面,以弹窗形式提供给用户），重跑 ‘API 实现’，并把代码全部根据新的 api 实现结果修改",
+          "at": "2026-12-29T03:40:11.383Z",
+          "editedAt": "2026-12-29T03:42:07.895Z"
+        }
+      ],
+      "stale": false,
+      "waitingOn": "agent",
+      "files": {
+        "recovery-light": "pages/recovery.html"
+      },
+      "props": {
+        "recovery-light": {
+          "appearance": "light"
+        }
+      }
+    }
+  ],
+  "tokens": {
+    "CiZJoGbaDHdNqv1xpAErP": [
+      "9abd03a5b8c79177da43cbbe9194afd78b03c20b6ae23565b4460fb60549a8c0",
+      "c7703aaa7e35edc97cffc037c11429b64fc578b3904731b29a54d4128a2806fa"
+    ]
+  },
+  "kind": "threads",
+  "descriptor": "46dcc1308eb164ae43b865a232b1f5e91f9cc4696c0f8374f5c42a2d22afd280",
+  "all": false,
+  "artifact": "artboard/story-pilot-pages",
+  "agent": "Codex",
+  "expires": 1798602160687
+}

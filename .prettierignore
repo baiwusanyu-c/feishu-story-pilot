@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-tmp-client
+dist-preview
+storybook-static
+playwright-report
+test-results
+coverage
+.artideck
+.openidea
+.worktrees
+pnpm-lock.yaml
+src/client/components/liquid-glass
+src/client/styles/artideck-app.css
+src/client/styles/artideck-tokens.css
+src/client/styles/story-extra.css
+dist/client.js

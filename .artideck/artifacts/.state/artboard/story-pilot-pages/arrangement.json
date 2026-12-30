@@ -1,0 +1,509 @@
+{
+  "items": {},
+  "notices": [],
+  "seen": "46236855aaa0b7b9d0469442e840e6700cf76e96",
+  "placed": {
+    "board:settings-skills-light": {
+      "x": 3060,
+      "y": 416,
+      "group": "g-settings"
+    },
+    "board:settings-skills-dark": {
+      "x": 4580,
+      "y": 416,
+      "group": "g-settings"
+    },
+    "board:settings-rules-light": {
+      "x": 6100,
+      "y": 416,
+      "group": "g-settings"
+    },
+    "board:settings-rules-dark": {
+      "x": 7620,
+      "y": 416,
+      "group": "g-settings"
+    },
+    "board:wizard-step1-light": {
+      "x": 3060,
+      "y": 473,
+      "group": "g-wizard"
+    },
+    "board:wizard-step1-dark": {
+      "x": 4580,
+      "y": 473,
+      "group": "g-wizard"
+    },
+    "board:wizard-step2-light": {
+      "x": 6100,
+      "y": 473,
+      "group": "g-wizard"
+    },
+    "board:wizard-step2-dark": {
+      "x": 7620,
+      "y": 473,
+      "group": "g-wizard"
+    },
+    "board:wizard-step4-light": {
+      "x": 9140,
+      "y": 473,
+      "group": "g-wizard"
+    },
+    "board:wizard-step4-dark": {
+      "x": 10660,
+      "y": 473,
+      "group": "g-wizard"
+    },
+    "board:api-view-light": {
+      "x": 3060,
+      "y": 473,
+      "group": "g-parallel"
+    },
+    "board:api-view-dark": {
+      "x": 4580,
+      "y": 473,
+      "group": "g-parallel"
+    },
+    "board:clarify-approve-light": {
+      "x": 7600,
+      "y": 1562,
+      "group": "g-clarify"
+    },
+    "board:clarify-approve-dark": {
+      "x": 9120,
+      "y": 1562,
+      "group": "g-clarify"
+    },
+    "board:selfcheck-settings-light": {
+      "x": 13680,
+      "y": 1562,
+      "group": "g-selfcheck"
+    },
+    "board:selfcheck-settings-dark": {
+      "x": 15200,
+      "y": 1562,
+      "group": "g-selfcheck"
+    },
+    "board:recovery-config-light": {
+      "x": 3060,
+      "y": 473,
+      "group": "g-recovery"
+    },
+    "board:recovery-config-dark": {
+      "x": 4580,
+      "y": 473,
+      "group": "g-recovery"
+    }
+  },
+  "rounds": {},
+  "snapshot": {
+    "board:foundation-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:foundation-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:projects-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:projects-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:project-detail-light": [
+      0,
+      1469,
+      1440,
+      900
+    ],
+    "board:project-detail-dark": [
+      1540,
+      1469,
+      1440,
+      900
+    ],
+    "board:wizard-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:wizard-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:clarify-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:clarify-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:parallel-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:parallel-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:implement-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:implement-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:accept-light": [
+      0,
+      473,
+      1440,
+      910
+    ],
+    "board:accept-dark": [
+      1540,
+      473,
+      1440,
+      910
+    ],
+    "board:selfcheck-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:selfcheck-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:recovery-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:recovery-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:submit-light": [
+      0,
+      473,
+      1440,
+      900
+    ],
+    "board:submit-dark": [
+      1540,
+      473,
+      1440,
+      900
+    ],
+    "board:task-drawer-light": [
+      0,
+      416,
+      1440,
+      1050
+    ],
+    "board:task-drawer-dark": [
+      1540,
+      416,
+      1440,
+      1050
+    ],
+    "board:reminder-dark": [
+      0,
+      1562,
+      1440,
+      900
+    ],
+    "board:settings-light": [
+      0,
+      416,
+      1440,
+      900
+    ],
+    "board:settings-dark": [
+      1540,
+      416,
+      1440,
+      900
+    ],
+    "board:states-light": [
+      0,
+      473,
+      1440,
+      994
+    ],
+    "board:states-dark": [
+      1540,
+      473,
+      1440,
+      994
+    ],
+    "board:settings-skills-light": [
+      3060,
+      416,
+      1440,
+      900
+    ],
+    "board:settings-skills-dark": [
+      4580,
+      416,
+      1440,
+      900
+    ],
+    "board:settings-rules-light": [
+      6100,
+      416,
+      1440,
+      900
+    ],
+    "board:settings-rules-dark": [
+      7620,
+      416,
+      1440,
+      900
+    ],
+    "board:api-view-light": [
+      3060,
+      473,
+      1440,
+      986
+    ],
+    "board:api-view-dark": [
+      4580,
+      473,
+      1440,
+      986
+    ],
+    "board:wizard-step1-light": [
+      3060,
+      473,
+      1440,
+      900
+    ],
+    "board:wizard-step1-dark": [
+      4580,
+      473,
+      1440,
+      900
+    ],
+    "board:wizard-step2-light": [
+      6100,
+      473,
+      1440,
+      900
+    ],
+    "board:wizard-step2-dark": [
+      7620,
+      473,
+      1440,
+      900
+    ],
+    "board:wizard-step4-light": [
+      9140,
+      473,
+      1440,
+      900
+    ],
+    "board:wizard-step4-dark": [
+      10660,
+      473,
+      1440,
+      900
+    ],
+    "board:clarify-detail-light": [
+      1520,
+      1562,
+      1440,
+      1000
+    ],
+    "board:clarify-detail-dark": [
+      3040,
+      1562,
+      1440,
+      1000
+    ],
+    "board:clarify-edit-light": [
+      4560,
+      1562,
+      1440,
+      1000
+    ],
+    "board:clarify-edit-dark": [
+      6080,
+      1562,
+      1440,
+      1000
+    ],
+    "board:implement-drawer-light": [
+      7600,
+      1562,
+      1440,
+      1050
+    ],
+    "board:implement-drawer-dark": [
+      9120,
+      1562,
+      1440,
+      1050
+    ],
+    "board:selfcheck-drawer-light": [
+      10640,
+      1562,
+      1440,
+      1000
+    ],
+    "board:selfcheck-drawer-dark": [
+      12160,
+      1562,
+      1440,
+      1000
+    ],
+    "board:clarify-approve-light": [
+      7600,
+      1562,
+      1440,
+      1000
+    ],
+    "board:clarify-approve-dark": [
+      9120,
+      1562,
+      1440,
+      1000
+    ],
+    "board:selfcheck-settings-light": [
+      13680,
+      1562,
+      1440,
+      1000
+    ],
+    "board:selfcheck-settings-dark": [
+      15200,
+      1562,
+      1440,
+      1000
+    ],
+    "board:recovery-config-light": [
+      3060,
+      473,
+      1440,
+      980
+    ],
+    "board:recovery-config-dark": [
+      4580,
+      473,
+      1440,
+      980
+    ],
+    "note:note-foundation": [
+      0,
+      0,
+      1447.6799999999998,
+      191.39999999999998
+    ],
+    "note:note-projects": [
+      0,
+      0,
+      1520,
+      248.39999999999998
+    ],
+    "note:note-wizard": [
+      0,
+      0,
+      1368,
+      191.39999999999998
+    ],
+    "note:note-clarify": [
+      0,
+      0,
+      1294.08,
+      191.39999999999998
+    ],
+    "note:note-parallel": [
+      0,
+      0,
+      1616.6399999999999,
+      248.39999999999998
+    ],
+    "note:note-implement": [
+      0,
+      0,
+      1386.2399999999998,
+      191.39999999999998
+    ],
+    "note:note-accept": [
+      0,
+      0,
+      1368,
+      191.39999999999998
+    ],
+    "note:note-selfcheck": [
+      0,
+      0,
+      1390.08,
+      191.39999999999998
+    ],
+    "note:note-recovery": [
+      0,
+      0,
+      1520,
+      248.39999999999998
+    ],
+    "note:note-submit": [
+      0,
+      0,
+      1294.08,
+      191.39999999999998
+    ],
+    "note:note-overlays": [
+      0,
+      0,
+      1228.8,
+      191.39999999999998
+    ],
+    "note:note-settings": [
+      0,
+      0,
+      1520,
+      248.39999999999998
+    ],
+    "note:note-states": [
+      0,
+      0,
+      1228.8,
+      191.39999999999998
+    ]
+  },
+  "moved": []
+}

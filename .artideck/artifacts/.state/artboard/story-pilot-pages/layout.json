@@ -1,0 +1,317 @@
+{
+  "checkedAt": "2026-12-29T03:51:49.098Z",
+  "pages": {
+    "foundation": {
+      "groups": {
+        "g-foundation": {
+          "x": -48,
+          "y": 329,
+          "w": 3076,
+          "h": 1092
+        }
+      },
+      "notes": {
+        "note-foundation": {
+          "x": 0,
+          "y": 0,
+          "w": 1447.6799999999998,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 3028,
+        "maxY": 1421
+      }
+    },
+    "projects": {
+      "groups": {
+        "g-projects": {
+          "x": -48,
+          "y": 329,
+          "w": 3076,
+          "h": 2088
+        }
+      },
+      "notes": {
+        "note-projects": {
+          "x": 0,
+          "y": 0,
+          "w": 1520,
+          "h": 248.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 3028,
+        "maxY": 2417
+      }
+    },
+    "wizard": {
+      "groups": {
+        "g-wizard": {
+          "x": -48,
+          "y": 329,
+          "w": 12196,
+          "h": 1092
+        }
+      },
+      "notes": {
+        "note-wizard": {
+          "x": 0,
+          "y": 0,
+          "w": 1368,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 12148,
+        "maxY": 1421
+      }
+    },
+    "clarify": {
+      "groups": {
+        "g-clarify": {
+          "x": -48,
+          "y": 329,
+          "w": 10656,
+          "h": 2281
+        }
+      },
+      "notes": {
+        "note-clarify": {
+          "x": 0,
+          "y": 0,
+          "w": 1294.08,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 10608,
+        "maxY": 2610
+      }
+    },
+    "parallel": {
+      "groups": {
+        "g-parallel": {
+          "x": -48,
+          "y": 329,
+          "w": 6116,
+          "h": 1178
+        }
+      },
+      "notes": {
+        "note-parallel": {
+          "x": 0,
+          "y": 0,
+          "w": 1616.6399999999999,
+          "h": 248.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 6068,
+        "maxY": 1507
+      }
+    },
+    "implement": {
+      "groups": {
+        "g-implement": {
+          "x": -48,
+          "y": 329,
+          "w": 3076,
+          "h": 1092
+        }
+      },
+      "notes": {
+        "note-implement": {
+          "x": 0,
+          "y": 0,
+          "w": 1386.2399999999998,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 3028,
+        "maxY": 1421
+      }
+    },
+    "accept": {
+      "groups": {
+        "g-accept": {
+          "x": -48,
+          "y": 329,
+          "w": 3076,
+          "h": 1102
+        }
+      },
+      "notes": {
+        "note-accept": {
+          "x": 0,
+          "y": 0,
+          "w": 1368,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 3028,
+        "maxY": 1431
+      }
+    },
+    "selfcheck": {
+      "groups": {
+        "g-selfcheck": {
+          "x": -48,
+          "y": 329,
+          "w": 16736,
+          "h": 2281
+        }
+      },
+      "notes": {
+        "note-selfcheck": {
+          "x": 0,
+          "y": 0,
+          "w": 1390.08,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 16688,
+        "maxY": 2610
+      }
+    },
+    "recovery": {
+      "groups": {
+        "g-recovery": {
+          "x": -48,
+          "y": 329,
+          "w": 6116,
+          "h": 1172
+        }
+      },
+      "notes": {
+        "note-recovery": {
+          "x": 0,
+          "y": 0,
+          "w": 1520,
+          "h": 248.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 6068,
+        "maxY": 1501
+      }
+    },
+    "submit": {
+      "groups": {
+        "g-submit": {
+          "x": -48,
+          "y": 329,
+          "w": 3076,
+          "h": 1092
+        }
+      },
+      "notes": {
+        "note-submit": {
+          "x": 0,
+          "y": 0,
+          "w": 1294.08,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 3028,
+        "maxY": 1421
+      }
+    },
+    "overlays": {
+      "groups": {
+        "g-overlays": {
+          "x": -48,
+          "y": 272,
+          "w": 10656,
+          "h": 2388
+        }
+      },
+      "notes": {
+        "note-overlays": {
+          "x": 0,
+          "y": 0,
+          "w": 1228.8,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 10608,
+        "maxY": 2660
+      }
+    },
+    "settings": {
+      "groups": {
+        "g-settings": {
+          "x": -48,
+          "y": 272,
+          "w": 9156,
+          "h": 1092
+        }
+      },
+      "notes": {
+        "note-settings": {
+          "x": 0,
+          "y": 0,
+          "w": 1520,
+          "h": 248.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 9108,
+        "maxY": 1364
+      }
+    },
+    "states": {
+      "groups": {
+        "g-states": {
+          "x": -48,
+          "y": 329,
+          "w": 3076,
+          "h": 1186
+        }
+      },
+      "notes": {
+        "note-states": {
+          "x": 0,
+          "y": 0,
+          "w": 1228.8,
+          "h": 191.39999999999998
+        }
+      },
+      "bounds": {
+        "minX": -48,
+        "minY": 0,
+        "maxX": 3028,
+        "maxY": 1515
+      }
+    }
+  }
+}

@@ -1,0 +1,226 @@
+/* feishu-story-pilot — DSH host alias tokens + Liquid Glass surface tokens.
+   Values mirror the Artideck design tokens (green accent #42b883); names follow the DSH client
+   theme (--dsw-alias-*) and the plugin's --fsp-* semantic roles. Scoped to the plugin root so the
+   shared DSH page never inherits the board palette. */
+
+.fsp-root,
+.fsp-scope,
+[data-appearance='light'] .fsp-root,
+[data-appearance='light'] .fsp-scope {
+  color-scheme: light;
+  --dsw-alias-bg-base: #edf7f2;
+  --dsw-alias-bg-layer-1: #ffffff;
+  --dsw-alias-bg-layer-2: #e7f5ee;
+  --dsw-alias-bg-overlay: #f8fffc;
+  --dsw-alias-border-l1: #d2e8dd;
+  --dsw-alias-border-l2: #aad1bf;
+  --dsw-alias-brand-primary: #177656;
+  --dsw-alias-label-primary: #0d271d;
+  --dsw-alias-label-secondary: #3f6355;
+  --dsw-alias-label-caption: #688a7c;
+  --dsw-alias-state-error-primary: #c0354f;
+  --dsw-alias-state-idle-primary: #8fa99d;
+  --dsw-alias-state-success-primary: #07865f;
+  --dsw-alias-state-warn-primary: #ad5b00;
+  --dsw-specific-sidebar-fill: #e7f4ed;
+
+  --fsp-accent: #42b883;
+  --fsp-accent-strong: #1e956b;
+  --fsp-accent-bright: #76e6b7;
+  --fsp-accent-soft: #e4f8ef;
+  --fsp-accent-border: #9de2c4;
+  --fsp-accent-contrast: #042f21;
+  --fsp-ink-inverse: #f3fff9;
+
+  --fsp-success-bg: #e6f9f0;
+  --fsp-success-border: #9ee0c1;
+  --fsp-warn-bg: #fff7e7;
+  --fsp-warn-border: #efd08a;
+  --fsp-error-bg: #fff0f2;
+  --fsp-error-border: #f2bcc5;
+  --fsp-info-bg: #ebf8ff;
+  --fsp-info-border: #b5def4;
+  --fsp-neutral-bg: #eef5f1;
+  --fsp-neutral-border: #d8e7df;
+  --fsp-brand-bg: #e3f8ee;
+  --fsp-brand-border: #9de2c4;
+  --fsp-fg-success: #057a57;
+  --fsp-fg-warn: #9d5200;
+  --fsp-fg-error: #b4233e;
+  --fsp-fg-info: #0b6f99;
+  --fsp-fg-neutral: #4c685b;
+  --fsp-code-bg: #e8f5ee;
+  --fsp-code-fg: #164b3a;
+  --fsp-scrim: rgba(8, 34, 25, 0.4);
+  --fsp-shadow: 0 20px 52px rgba(24, 83, 62, 0.12), 0 2px 4px rgba(10, 48, 34, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --fsp-shadow-pop: 0 34px 80px rgba(14, 68, 49, 0.25);
+  --fsp-focus-ring: 0 0 0 3px rgba(66, 184, 131, 0.3);
+  --fsp-switch-off: #c2d8cd;
+  --fsp-btn-primary-bg: #1d7f5d;
+  --fsp-btn-primary-bg-hover: #176b4f;
+  --fsp-btn-primary-fg: #ffffff;
+  --fsp-btn-primary-grad: linear-gradient(180deg, #1f7f5e 0%, #1b7656 52%, #155f45 100%);
+  --fsp-timeline-line: #cfe5da;
+  --fsp-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+
+  --fsp-ambient-1: rgba(66, 184, 131, 0.48);
+  --fsp-ambient-2: rgba(34, 201, 184, 0.25);
+  --fsp-ambient-3: rgba(115, 134, 255, 0.22);
+  --fsp-glass-panel: rgba(255, 255, 255, 0.62);
+  --fsp-glass-panel-strong: rgba(255, 255, 255, 0.86);
+  --fsp-glass-border: rgba(255, 255, 255, 0.86);
+  --fsp-glass-edge: rgba(72, 154, 122, 0.3);
+  --fsp-glass-hi: rgba(255, 255, 255, 0.96);
+  --fsp-glass-btn: rgba(255, 255, 255, 0.48);
+  --fsp-glass-btn-hover: rgba(255, 255, 255, 0.72);
+  --fsp-glass-btn-border: rgba(255, 255, 255, 0.78);
+  --fsp-glass-btn-shadow: 0 9px 26px rgba(20, 104, 76, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -5px 10px rgba(255, 255, 255, 0.22);
+  --fsp-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --fsp-glass-drawer: rgba(247, 255, 251, 0.88);
+  --fsp-glass-input: rgba(255, 255, 255, 0.58);
+  --fsp-glass-switch-thumb: #ffffff;
+
+  /* extra semantic roles used by the shared component overrides */
+  --fsp-focus-line: rgba(66, 184, 131, 0.72);
+  --fsp-focus-halo: rgba(66, 184, 131, 0.14);
+  --fsp-focus-hover: rgba(66, 184, 131, 0.36);
+  --fsp-focus-soft: rgba(66, 184, 131, 0.18);
+  --fsp-focus-lift: rgba(66, 184, 131, 0.2);
+  --fsp-focus-weak: rgba(66, 184, 131, 0.12);
+  --fsp-focus-glow: rgba(66, 184, 131, 0.3);
+  --fsp-link-hover: color-mix(in srgb, var(--dsw-alias-brand-primary) 78%, #06301f);
+  --fsp-chip-orange-fg: #b85a00;
+  --fsp-chip-orange-bg: #fff0dc;
+  --fsp-chip-orange-border: #f6c98e;
+  --fsp-progress-from: #76e6b7;
+  --fsp-danger-solid: #c0354f;
+  --fsp-choice-bg: rgba(255, 255, 255, 0.72);
+  --fsp-choice-border: #b9d9ca;
+  --fsp-choice-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --fsp-choice-check-shadow: inset 0 1px 2px rgba(14, 31, 60, 0.1);
+  --fsp-home-surface:
+    radial-gradient(520px 250px at 91% -38%, rgba(66, 184, 131, 0.3), transparent 72%),
+    linear-gradient(132deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 255, 251, 0.8) 56%, rgba(226, 248, 237, 0.68) 100%);
+  --fsp-home-border: rgba(255, 255, 255, 0.9);
+  --fsp-home-shadow: 0 22px 54px rgba(24, 83, 62, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.97);
+  --fsp-home-halo: rgba(255, 255, 255, 0.44);
+  --fsp-home-divider: rgba(80, 140, 112, 0.2);
+  --fsp-crumb-bg: rgba(255, 255, 255, 0.6);
+  --fsp-crumb-border: rgba(255, 255, 255, 0.96);
+  --fsp-crumb-shadow: 0 6px 18px rgba(24, 83, 62, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --fsp-crumb-hover-bg: rgba(255, 255, 255, 0.97);
+  --fsp-crumb-hover-shadow: 0 10px 24px rgba(66, 184, 131, 0.16), inset 0 1px 0 #ffffff;
+  --fsp-awaiting-bg: rgba(255, 247, 230, 0.82);
+}
+
+body[data-ds-dark-theme] .fsp-root,
+body[data-ds-dark-theme] .fsp-scope,
+.fsp-root[data-appearance='dark'],
+.fsp-scope[data-appearance='dark'],
+[data-appearance='dark'] .fsp-root,
+[data-appearance='dark'] .fsp-scope {
+  color-scheme: dark;
+  --dsw-alias-bg-base: #061611;
+  --dsw-alias-bg-layer-1: #0c211a;
+  --dsw-alias-bg-layer-2: #113128;
+  --dsw-alias-bg-overlay: #0f281f;
+  --dsw-alias-border-l1: #1c4938;
+  --dsw-alias-border-l2: #2f6d56;
+  --dsw-alias-brand-primary: #6fe2b3;
+  --dsw-alias-label-primary: #f0fff9;
+  --dsw-alias-label-secondary: #b6dacb;
+  --dsw-alias-label-caption: #7fa798;
+  --dsw-alias-state-error-primary: #ff8fa3;
+  --dsw-alias-state-idle-primary: #5f8274;
+  --dsw-alias-state-success-primary: #67e6ad;
+  --dsw-alias-state-warn-primary: #ffd166;
+  --dsw-specific-sidebar-fill: #071b15;
+
+  --fsp-accent: #42b883;
+  --fsp-accent-strong: #6fe2b3;
+  --fsp-accent-bright: #96f4ce;
+  --fsp-accent-soft: rgba(66, 184, 131, 0.16);
+  --fsp-accent-border: rgba(94, 224, 174, 0.48);
+  --fsp-accent-contrast: #03281d;
+  --fsp-ink-inverse: #effff9;
+
+  --fsp-success-bg: rgba(33, 199, 132, 0.15);
+  --fsp-success-border: rgba(78, 224, 169, 0.38);
+  --fsp-warn-bg: rgba(247, 164, 40, 0.15);
+  --fsp-warn-border: rgba(255, 202, 92, 0.38);
+  --fsp-error-bg: rgba(244, 63, 94, 0.16);
+  --fsp-error-border: rgba(255, 129, 151, 0.4);
+  --fsp-info-bg: rgba(34, 183, 230, 0.15);
+  --fsp-info-border: rgba(89, 207, 245, 0.38);
+  --fsp-neutral-bg: rgba(151, 180, 167, 0.13);
+  --fsp-neutral-border: rgba(151, 180, 167, 0.23);
+  --fsp-brand-bg: rgba(66, 184, 131, 0.16);
+  --fsp-brand-border: rgba(93, 224, 173, 0.44);
+  --fsp-fg-success: #72e9b6;
+  --fsp-fg-warn: #ffd166;
+  --fsp-fg-error: #ff9aac;
+  --fsp-fg-info: #8cdcf7;
+  --fsp-fg-neutral: #a7c7b9;
+  --fsp-code-bg: rgba(66, 184, 131, 0.13);
+  --fsp-code-fg: #c9f7e1;
+  --fsp-scrim: rgba(0, 10, 7, 0.68);
+  --fsp-shadow: 0 24px 62px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(198, 255, 229, 0.1);
+  --fsp-shadow-pop: 0 28px 72px rgba(0, 0, 0, 0.62);
+  --fsp-focus-ring: 0 0 0 3px rgba(66, 184, 131, 0.34);
+  --fsp-switch-off: #274b3e;
+  --fsp-btn-primary-bg: #1d7f5d;
+  --fsp-btn-primary-bg-hover: #24916b;
+  --fsp-btn-primary-fg: #ffffff;
+  --fsp-btn-primary-grad: linear-gradient(180deg, #1f7f5e 0%, #1b7656 52%, #155f45 100%);
+  --fsp-timeline-line: #1d4838;
+
+  --fsp-ambient-1: rgba(66, 184, 131, 0.45);
+  --fsp-ambient-2: rgba(24, 188, 190, 0.24);
+  --fsp-ambient-3: rgba(122, 92, 255, 0.24);
+  --fsp-glass-panel: rgba(15, 43, 34, 0.66);
+  --fsp-glass-panel-strong: rgba(18, 52, 40, 0.88);
+  --fsp-glass-border: rgba(117, 229, 184, 0.27);
+  --fsp-glass-edge: rgba(72, 191, 143, 0.3);
+  --fsp-glass-hi: rgba(218, 255, 237, 0.22);
+  --fsp-glass-btn: rgba(18, 52, 40, 0.62);
+  --fsp-glass-btn-hover: rgba(28, 72, 56, 0.84);
+  --fsp-glass-btn-border: rgba(121, 229, 185, 0.3);
+  --fsp-glass-btn-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(210, 255, 233, 0.16), inset 0 -5px 12px rgba(0, 0, 0, 0.18);
+  --fsp-glass-inset: inset 0 1px 0 rgba(220, 255, 238, 0.13);
+  --fsp-glass-drawer: rgba(8, 27, 21, 0.92);
+  --fsp-glass-input: rgba(13, 42, 33, 0.76);
+  --fsp-glass-switch-thumb: #dffcef;
+
+  --fsp-focus-line: rgba(111, 226, 179, 0.78);
+  --fsp-focus-halo: rgba(66, 184, 131, 0.22);
+  --fsp-focus-hover: rgba(111, 226, 179, 0.42);
+  --fsp-focus-soft: rgba(66, 184, 131, 0.24);
+  --fsp-focus-lift: rgba(66, 184, 131, 0.26);
+  --fsp-focus-weak: rgba(66, 184, 131, 0.16);
+  --fsp-focus-glow: rgba(66, 184, 131, 0.42);
+  --fsp-link-hover: color-mix(in srgb, var(--dsw-alias-brand-primary) 88%, #ffffff);
+  --fsp-chip-orange-fg: #ffc078;
+  --fsp-chip-orange-bg: #362917;
+  --fsp-chip-orange-border: #8e6a26;
+  --fsp-progress-from: #6fe2b3;
+  --fsp-danger-solid: #d0516a;
+  --fsp-choice-bg: #113128;
+  --fsp-choice-border: #2f6d56;
+  --fsp-choice-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --fsp-choice-check-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  --fsp-home-surface:
+    radial-gradient(520px 250px at 91% -38%, rgba(66, 184, 131, 0.24), transparent 72%),
+    linear-gradient(132deg, rgba(7, 28, 22, 0.98) 0%, rgba(10, 36, 28, 0.96) 56%, rgba(13, 44, 33, 0.94) 100%);
+  --fsp-home-border: #1e4d3a;
+  --fsp-home-shadow: 0 24px 58px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --fsp-home-halo: rgba(66, 184, 131, 0.22);
+  --fsp-home-divider: #1d4838;
+  --fsp-crumb-bg: #0d261e;
+  --fsp-crumb-border: #245640;
+  --fsp-crumb-shadow: 0 7px 20px rgba(0, 0, 0, 0.27), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --fsp-crumb-hover-bg: #123428;
+  --fsp-crumb-hover-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --fsp-awaiting-bg: #352a17;
+  --fsp-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  --glass-tint: #1b3a2e;
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "artifacts": {
+    "artboard/story-pilot-pages": {
+      "purpose": "design",
+      "disciplines": [
+        "ui",
+        "ai"
+      ],
+      "visibility": "private",
+      "cloud": {
+        "identitySynced": true,
+        "labelsSynced": "{\"purpose\":\"design\",\"disciplines\":[\"ui\",\"ai\"],\"verifyGroups\":false}",
+        "id": "H4RXccHd0dg5i3bev4XPq",
+        "url": "https://artideck.dev/a/H4RXccHd0dg5i3bev4XPq",
+        "publishedAt": "2026-12-29T04:09:05.929Z",
+        "visibility": "private",
+        "fingerprint": "e1c2a43d199092ffc8356bc974e35ba7342f10e6af7ef645f277b7585bf2f7e2",
+        "sourceHash": "4f7ef74fe47eeb251fe9124368cb01670121ffef9e86fe1bb40be487931f2d8a",
+        "onProfile": false
+      }
+    },
+    "verify/settings-yunxiao-codex": {
+      "disciplines": [
+        "backend",
+        "devx"
+      ],
+      "visibility": "private",
+      "cloud": {
+        "identitySynced": true,
+        "labelsSynced": "{\"disciplines\":[\"backend\",\"devx\"]}",
+        "id": "aY24NAsWWxqvjpEbzNfbQ",
+        "url": "https://artideck.dev/a/aY24NAsWWxqvjpEbzNfbQ",
+        "publishedAt": "2026-12-30T04:09:41.427Z",
+        "visibility": "private",
+        "fingerprint": "b9e28ee3b67e1a6ddb6f358640988387e55dac14a3bc446651402a0882bd1613",
+        "sourceHash": "574d16ed1fee7b1d8b3ceb4c77f9416c286b5460848487c5f17906c2c7eb1d83",
+        "onProfile": false
+      }
+    }
+  }
+}

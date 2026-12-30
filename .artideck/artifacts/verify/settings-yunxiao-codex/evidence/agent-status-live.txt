@@ -1,0 +1,21 @@
+抓取时间: 2026-12-30T04:06:50.600Z
+来源: 运行中的 DSH 桌面窗口（DeepSeek Harness，进程 34412）→ 需求领航员 → 设置 → Agent 状态
+
+Code Agent 状态
+只读探测安装与可执行状态；登录由各 Agent / DSH 自行管理。
+2 个可用
+Codex
+可用
+默认 Agent · 本机可用
+版本：0.174.0
+只读探测
+Claude Code
+不可用
+Command failed: C:\\Windows\\system32\\cmd.exe /d /s /c claude --version
+版本：—
+只读探测
+DSH
+可用
+DSH 会话服务可用（本机 CLI 未探测到）
+版本：—
+只读探测

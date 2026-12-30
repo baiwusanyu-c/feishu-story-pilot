@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Story pilot",
+    "description": "Pilot a Feishu story from PRD to a reviewable MR/PR. Open Story pilot from the sidebar, associate a local Git project with a Feishu space, then create an iteration with the four-step wizard: clarify tasks one by one, run page design and API implementation in parallel, implement each task in its own worktree and session, accept the validation branch, self-check and optionally recover mocks, then open the MR/PR. Credentials stay on this machine; the pnpm dev preview uses demo data only for design and interaction review."
+  },
+  "panel": "Story pilot"
+}

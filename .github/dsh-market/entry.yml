@@ -1,0 +1,11 @@
+# Source of truth for the awesome-dsh-plugin / dsh-market listing.
+# `pnpm run dsh:market:submit` copies this file to
+# data/plugins/baiwusanyu-c__feishu-story-pilot.yml in awesome-dsh-plugin/awesome-dsh-plugin.
+# Only these keys are allowed there: url, name, category, description, icon, tarball.
+url: https://github.com/baiwusanyu-c/feishu-story-pilot
+name: baiwusanyu-c/feishu-story-pilot
+category: workflow
+icon: https://raw.githubusercontent.com/baiwusanyu-c/feishu-story-pilot/main/icon.svg
+description:
+  en: 'Story pilot for Feishu Project: drives one story from PRD to a reviewable MR/PR with task approval, parallel design/API gates, per-task worktrees, validation branch, self-check and MR/PR submission.'
+  zh: '飞书需求领航员：把一条飞书需求从 PRD 推进到可提测的 MR/PR——任务逐条审批、页面设计与 API 并行、任务独立 worktree、本地验证分支验收、三级自检与提测。'

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>验收抽屉</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app" style="min-height:1050px"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>全部项目</a><span class="sep">/</span><a>panda-claw-web</a><span class="sep">/</span><span>#712374811</span></div><div class="workbench-head"><div><div class="tagline">06 · 实现验收</div><h1>商品筛选与 SKU 弹窗</h1></div></div><div class="simple-summary mt14"><div class="ss-main"><div class="ss-kicker">验证分支已更新</div><h2>4 个任务展示，1 个返工中</h2></div></div><section class="panel mt14"><div class="panel-head"><div class="panel-title">验收清单</div></div><div class="task-list"><div class="task-row compact"><div class="task-orb done">✓</div><div class="task-main"><div class="task-title">页面骨架与路由接入</div><div class="task-desc">已通过</div></div></div><div class="task-row compact is-selected"><div class="task-orb wait">2</div><div class="task-main"><div class="task-title">商品列表筛选与分页</div><div class="task-desc">待验收</div></div></div><div class="task-row compact"><div class="task-orb error">!</div><div class="task-main"><div class="task-title">统一商品 API 类型与函数</div><div class="task-desc">返工中</div></div></div></div></section></main><div class="drawer-backdrop"></div><aside class="drawer drawer-wide"><div class="drawer-head"><div class="row between"><div class="row"><span class="task-id">T-02</span><span class="chip chip-amber">待验收</span></div><button class="btn ghost btn-sm"><ryugi-icon name="x" size="13"></ryugi-icon>关闭</button></div><div class="drawer-title">商品列表筛选与分页</div><div class="caption mt6">验证分支 verify/2026-12-28_id_712374811 · commit c3189f4</div></div><div class="drawer-body"><section class="panel inset"><div class="panel-head no-border"><div><div class="panel-title">验证点</div></div><span class="quiet-link">查看 diff</span></div><div class="panel-body"><div class="checklist"><div class="check-item"><i>1</i><span>筛选条件同步到 URL，刷新后可恢复。</span></div><div class="check-item"><i>2</i><span>切换分页不清空筛选，参数与 Mock 一致。</span></div><div class="check-item"><i>3</i><span>无数据与请求失败显示不同空态。</span></div></div><div class="row wrap mt10"><span class="chip chip-brand">Artideck v3</span><span class="chip chip-blue">API list/detail</span><span class="chip chip-neutral">改动 4 文件</span></div></div></section><section class="panel inset"><div class="panel-head no-border"><div><div class="panel-title">你的验收</div></div><span class="chip chip-amber">待提交</span></div><div class="panel-body"><div class="radio-row" style="margin-top:2px"><span class="radio is-on">验证通过</span><span class="radio">验证不通过</span></div><div class="feedback-box mt10"><textarea aria-label="验收反馈" placeholder="不通过时填写复现步骤或未满足的验证点" style="width:100%;height:76px;resize:none;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--fsp-glass-input);padding:10px 11px"></textarea></div><div class="side-actions"><button class="btn primary btn-sm"><ryugi-icon name="circle-check" size="13"></ryugi-icon>提交验收</button><span class="quiet-link">查看会话</span><span class="quiet-link">查看日志</span></div></div></section><div class="subtle-note"><ryugi-icon name="git-merge" size="13"></ryugi-icon> 验证对象是本地 Git 分支，不是 worktree；不通过会回到原 worktree 与会话返工。</div></div></aside></div>
+</body>
+</html>

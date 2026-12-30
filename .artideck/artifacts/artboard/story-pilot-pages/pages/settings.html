@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>设置 · 连接器与凭证</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item is-active"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><ryugi-icon name="arrow-left" size="13"></ryugi-icon><a>需求领航员</a><span class="sep">/</span><span>设置</span></div><header class="page-head"><div><div class="tagline">SETTINGS · CONNECTIONS</div><h1 class="page-title">连接器与凭证</h1><p class="page-sub">导入已有 MCP / 宿主凭据或手动粘贴；保存前测试连接。</p></div><span class="chip chip-green">5 / 5 已连接</span></header>
+<div class="settings-layout"><nav class="setting-nav"><a class="is-active">连接器与凭证</a><a>内置技能</a><a>全局默认与提醒</a><a>Agent 状态</a><div class="sn-note">原始凭证只存宿主凭据库或外部文件引用。<br><br>Git push 与平台 API 凭据分开检查。</div></nav><section class="card settings-card lean"><div class="sh"><div><h3><ryugi-icon name="key-round" size="16"></ryugi-icon> 外部连接器</h3><p>Registry 只保存 connectorId、脱敏尾号、账号标签与健康状态。</p></div><button class="btn soft btn-sm"><ryugi-icon name="plus" size="13"></ryugi-icon>添加连接器</button></div><div class="connector-grid">
+<div class="connector"><h4><span>飞书项目</span><span class="chip chip-green">已连接</span></h4><p>读取参与需求、创建【前端】开发联调任务。</p><div class="conn-foot"><span>尾号 ab12 · 全局 MCP 导入</span><span class="right quiet-link">测试</span></div></div>
+<div class="connector"><h4><span>飞书云文档</span><span class="chip chip-green">已连接</span></h4><p>读取 PRD 与接口文档。</p><div class="conn-foot"><span>OpenAPI · chenzhihui</span><span class="right quiet-link">测试</span></div></div>
+<div class="connector"><h4><span>Apifox MCP</span><span class="chip chip-green">已连接</span></h4><p>读取 Apifox 项目 / 目录接口资料。</p><div class="conn-foot"><span>3 个项目 · 商品中心</span><span class="right quiet-link">测试</span></div></div>
+<div class="connector"><h4><span>云效 Codeup</span><span class="chip chip-green">已连接</span></h4><p>读取云效文件并创建 MR。</p><div class="conn-foot"><span>API ✓ · Git push ✓</span><span class="right quiet-link">测试</span></div></div>
+<div class="connector"><h4><span>GitHub</span><span class="chip chip-green">已连接</span></h4><p>创建 PR 并更新描述。</p><div class="conn-foot"><span>API ✓ · Git push ✓</span><span class="right quiet-link">测试</span></div></div>
+<div class="connector"><h4><span>Code Agent</span><span class="chip chip-brand">3 个可用</span></h4><p>只读探测 DSH / Claude Code / Codex。</p><div class="conn-foot"><span>当前默认：Codex</span><span class="right quiet-link">测试</span></div></div>
+</div><div class="subtle-note mt12"><ryugi-icon name="shield-check" size="13"></ryugi-icon> 原始密钥不进入迭代快照、提示词、日志或 MR；连接器只暴露本阶段所需的最小权限。</div></section></div></main></div>
+</body>
+</html>

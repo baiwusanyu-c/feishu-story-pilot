@@ -1,0 +1,154 @@
+/* feishu-story-pilot · Liquid Glass tokens
+   Reference: feishu-bug-doctor tokens.css; accent remapped to #42b883.
+   Artideck uses CSS approximations; the shipped plugin must use bilalgursen/liquid-glass. */
+
+:root,
+[data-appearance="light"] {
+  color-scheme: light;
+  --dsw-alias-bg-base: #edf7f2;
+  --dsw-alias-bg-layer-1: #ffffff;
+  --dsw-alias-bg-layer-2: #e7f5ee;
+  --dsw-alias-bg-overlay: #f8fffc;
+  --dsw-alias-border-l1: #d2e8dd;
+  --dsw-alias-border-l2: #aad1bf;
+  --dsw-alias-brand-primary: #177656;
+  --dsw-alias-label-primary: #0d271d;
+  --dsw-alias-label-secondary: #3f6355;
+  --dsw-alias-label-caption: #688a7c;
+  --dsw-alias-state-error-primary: #c0354f;
+  --dsw-alias-state-idle-primary: #8fa99d;
+  --dsw-alias-state-success-primary: #07865f;
+  --dsw-alias-state-warn-primary: #ad5b00;
+  --dsw-specific-sidebar-fill: #e7f4ed;
+
+  --fsp-accent: #42b883;
+  --fsp-accent-strong: #1e956b;
+  --fsp-accent-bright: #76e6b7;
+  --fsp-accent-soft: #e4f8ef;
+  --fsp-accent-border: #9de2c4;
+  --fsp-accent-contrast: #042f21;
+  --fsp-ink-inverse: #f3fff9;
+
+  --fsp-success-bg: #e6f9f0;
+  --fsp-success-border: #9ee0c1;
+  --fsp-warn-bg: #fff7e7;
+  --fsp-warn-border: #efd08a;
+  --fsp-error-bg: #fff0f2;
+  --fsp-error-border: #f2bcc5;
+  --fsp-info-bg: #ebf8ff;
+  --fsp-info-border: #b5def4;
+  --fsp-neutral-bg: #eef5f1;
+  --fsp-neutral-border: #d8e7df;
+  --fsp-brand-bg: #e3f8ee;
+  --fsp-brand-border: #9de2c4;
+  --fsp-fg-success: #057a57;
+  --fsp-fg-warn: #9d5200;
+  --fsp-fg-error: #b4233e;
+  --fsp-fg-info: #0b6f99;
+  --fsp-fg-neutral: #4c685b;
+  --fsp-code-bg: #e8f5ee;
+  --fsp-code-fg: #164b3a;
+  --fsp-scrim: rgba(8, 34, 25, .40);
+  --fsp-shadow: 0 20px 52px rgba(24, 83, 62, .12), 0 2px 4px rgba(10, 48, 34, .05), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --fsp-shadow-pop: 0 34px 80px rgba(14, 68, 49, .25);
+  --fsp-focus-ring: 0 0 0 3px rgba(66, 184, 131, .30);
+  --fsp-switch-off: #c2d8cd;
+  --fsp-btn-primary-bg: #2ea979;
+  --fsp-btn-primary-bg-hover: #238d65;
+  --fsp-btn-primary-fg: #042f21;
+  --fsp-btn-primary-grad: linear-gradient(180deg, #8df0c6 0%, #42b883 50%, #278f68 100%);
+  --fsp-timeline-line: #cfe5da;
+  --fsp-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  --fsp-ambient-1: rgba(66, 184, 131, .48);
+  --fsp-ambient-2: rgba(34, 201, 184, .25);
+  --fsp-ambient-3: rgba(115, 134, 255, .22);
+  --fsp-glass-panel: rgba(255, 255, 255, .62);
+  --fsp-glass-panel-strong: rgba(255, 255, 255, .86);
+  --fsp-glass-border: rgba(255, 255, 255, .86);
+  --fsp-glass-edge: rgba(72, 154, 122, .30);
+  --fsp-glass-hi: rgba(255, 255, 255, .96);
+  --fsp-glass-btn: rgba(255, 255, 255, .48);
+  --fsp-glass-btn-hover: rgba(255, 255, 255, .72);
+  --fsp-glass-btn-border: rgba(255, 255, 255, .78);
+  --fsp-glass-btn-shadow: 0 9px 26px rgba(20, 104, 76, .15), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -5px 10px rgba(255, 255, 255, .22);
+  --fsp-glass-inset: inset 0 1px 0 rgba(255, 255, 255, .9);
+  --fsp-glass-drawer: rgba(247, 255, 251, .88);
+  --fsp-glass-input: rgba(255, 255, 255, .58);
+  --fsp-glass-switch-thumb: #ffffff;
+}
+
+[data-appearance="dark"] {
+  color-scheme: dark;
+  --dsw-alias-bg-base: #061611;
+  --dsw-alias-bg-layer-1: #0c211a;
+  --dsw-alias-bg-layer-2: #113128;
+  --dsw-alias-bg-overlay: #0f281f;
+  --dsw-alias-border-l1: #1c4938;
+  --dsw-alias-border-l2: #2f6d56;
+  --dsw-alias-brand-primary: #6fe2b3;
+  --dsw-alias-label-primary: #f0fff9;
+  --dsw-alias-label-secondary: #b6dacb;
+  --dsw-alias-label-caption: #7fa798;
+  --dsw-alias-state-error-primary: #ff8fa3;
+  --dsw-alias-state-idle-primary: #5f8274;
+  --dsw-alias-state-success-primary: #67e6ad;
+  --dsw-alias-state-warn-primary: #ffd166;
+  --dsw-specific-sidebar-fill: #071b15;
+
+  --fsp-accent: #42b883;
+  --fsp-accent-strong: #6fe2b3;
+  --fsp-accent-bright: #96f4ce;
+  --fsp-accent-soft: rgba(66, 184, 131, .16);
+  --fsp-accent-border: rgba(94, 224, 174, .48);
+  --fsp-accent-contrast: #03281d;
+  --fsp-ink-inverse: #effff9;
+
+  --fsp-success-bg: rgba(33, 199, 132, .15);
+  --fsp-success-border: rgba(78, 224, 169, .38);
+  --fsp-warn-bg: rgba(247, 164, 40, .15);
+  --fsp-warn-border: rgba(255, 202, 92, .38);
+  --fsp-error-bg: rgba(244, 63, 94, .16);
+  --fsp-error-border: rgba(255, 129, 151, .40);
+  --fsp-info-bg: rgba(34, 183, 230, .15);
+  --fsp-info-border: rgba(89, 207, 245, .38);
+  --fsp-neutral-bg: rgba(151, 180, 167, .13);
+  --fsp-neutral-border: rgba(151, 180, 167, .23);
+  --fsp-brand-bg: rgba(66, 184, 131, .16);
+  --fsp-brand-border: rgba(93, 224, 173, .44);
+  --fsp-fg-success: #72e9b6;
+  --fsp-fg-warn: #ffd166;
+  --fsp-fg-error: #ff9aac;
+  --fsp-fg-info: #8cdcf7;
+  --fsp-fg-neutral: #a7c7b9;
+  --fsp-code-bg: rgba(66, 184, 131, .13);
+  --fsp-code-fg: #c9f7e1;
+  --fsp-scrim: rgba(0, 10, 7, .68);
+  --fsp-shadow: 0 24px 62px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(198, 255, 229, .10);
+  --fsp-shadow-pop: 0 28px 72px rgba(0, 0, 0, .62);
+  --fsp-focus-ring: 0 0 0 3px rgba(66, 184, 131, .34);
+  --fsp-switch-off: #274b3e;
+  --fsp-btn-primary-bg: #38ae7f;
+  --fsp-btn-primary-bg-hover: #50c894;
+  --fsp-btn-primary-fg: #03281d;
+  --fsp-btn-primary-grad: linear-gradient(180deg, #9bf5d1 0%, #45c08b 55%, #2a956c 100%);
+  --fsp-timeline-line: #1d4838;
+  --fsp-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  --fsp-ambient-1: rgba(66, 184, 131, .45);
+  --fsp-ambient-2: rgba(24, 188, 190, .24);
+  --fsp-ambient-3: rgba(122, 92, 255, .24);
+  --fsp-glass-panel: rgba(15, 43, 34, .66);
+  --fsp-glass-panel-strong: rgba(18, 52, 40, .88);
+  --fsp-glass-border: rgba(117, 229, 184, .27);
+  --fsp-glass-edge: rgba(72, 191, 143, .30);
+  --fsp-glass-hi: rgba(218, 255, 237, .22);
+  --fsp-glass-btn: rgba(18, 52, 40, .62);
+  --fsp-glass-btn-hover: rgba(28, 72, 56, .84);
+  --fsp-glass-btn-border: rgba(121, 229, 185, .30);
+  --fsp-glass-btn-shadow: 0 12px 30px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(210, 255, 233, .16), inset 0 -5px 12px rgba(0, 0, 0, .18);
+  --fsp-glass-inset: inset 0 1px 0 rgba(220, 255, 238, .13);
+  --fsp-glass-drawer: rgba(8, 27, 21, .92);
+  --fsp-glass-input: rgba(13, 42, 33, .76);
+  --fsp-glass-switch-thumb: #dffcef;
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<title>任务级自检设置抽屉</title>
+<script>document.documentElement.dataset.appearance=(window.ryugiProps&&window.ryugiProps.appearance)||'light';</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="story-extra.css">
+</head>
+<body>
+<div class="app" style="min-height:1000px"><aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo"><ryugi-icon name="sparkles" size="17"></ryugi-icon></div><div class="sb-product">DeepSeek Harness<small>local workspace</small></div></div>
+  <div class="sb-new"><ryugi-icon name="plus" size="15"></ryugi-icon> 新会话</div>
+  <div class="sb-cap">工作区</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> panda-claw-web</div>
+  <div class="sb-item"><ryugi-icon name="folder" size="15"></ryugi-icon> data-panel-front</div>
+  <div class="sb-cap">导航</div>
+  <div class="sb-item"><ryugi-icon name="blocks" size="15"></ryugi-icon> 插件</div>
+  <div class="sb-item is-active"><ryugi-icon name="git-branch" size="15"></ryugi-icon> 需求领航员 <span class="sb-badge">3</span></div>
+  <div class="sb-divider"></div>
+  <div class="sb-bottom"><div class="sb-item"><ryugi-icon name="settings" size="15"></ryugi-icon> 设置</div><div class="sb-user"><span class="sb-avatar">陈</span> chenzhihui</div></div>
+</aside><main class="main"><div class="crumb"><a>全部项目</a><span class="sep">/</span><span>panda-claw-web</span><span class="sep">/</span><span>#712374811</span></div><div class="workbench-head"><div><div class="tagline">07 · 自检与合入</div><h1>商品筛选与 SKU 弹窗</h1></div></div><div class="simple-summary mt14"><div class="ss-main"><div class="ss-kicker">手动触发</div><h2>先确认任务级自检，再选择批量或单个开始</h2></div></div><section class="panel mt14"><div class="panel-head"><div class="panel-title">任务自检</div></div><div class="task-list"><div class="task-row compact"><div class="task-orb">1</div><div class="task-main"><div class="task-title">页面骨架与路由接入</div><div class="task-desc">未开始</div></div></div><div class="task-row compact is-selected"><div class="task-orb wait">3</div><div class="task-main"><div class="task-title">SKU 规格弹窗状态联动</div><div class="task-desc">自检中</div></div></div><div class="task-row compact"><div class="task-orb">2</div><div class="task-main"><div class="task-title">商品列表筛选与分页</div><div class="task-desc">未开始</div></div></div></div></section></main><div class="drawer-backdrop"></div><aside class="drawer drawer-wide"><div class="drawer-head"><div class="row between"><div class="row"><span class="task-id">T-03</span><span class="chip chip-blue">自检中</span></div><button class="btn ghost btn-sm"><ryugi-icon name="x" size="13"></ryugi-icon>关闭</button></div><div class="drawer-title">自检设置</div><div class="caption mt6">SKU 规格弹窗状态联动 · 继承项目级 .story-pilot/self-check.md</div></div><div class="drawer-body"><section class="panel inset"><div class="panel-head no-border"><div><div class="panel-title">任务级自检提示词</div></div><span class="chip chip-brand">当前覆盖</span></div><div class="panel-body"><div class="feedback-box"><textarea aria-label="任务级自检提示词" style="width:100%;height:140px;resize:none;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--fsp-glass-input);padding:12px 13px">在继承项目级自检的基础上，额外检查：
+1. 规格快速切换时取消旧请求；
+2. 关闭弹窗不丢失列表筛选与分页；
+3. 375px 下内容可滚动、操作区始终可见。</textarea></div><div class="caption mt8">留空表示继承项目设置；保存后只影响该任务。</div></div></section><div class="subtle-note">项目级自检提示词在「项目设置」中维护；这里只覆盖当前任务。</div><div class="side-actions"><button class="btn primary btn-sm"><ryugi-icon name="play" size="13"></ryugi-icon>保存并开始自检</button><span class="quiet-link">仅保存</span></div></div></aside></div>
+</body>
+</html>

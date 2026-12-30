@@ -1,0 +1,952 @@
+{
+  "version": 1,
+  "title": "需求领航员 · 全量页面设计 v2（精简版）",
+  "activePage": "foundation",
+  "pages": [
+    {
+      "id": "foundation",
+      "name": "00 设计基础"
+    },
+    {
+      "id": "projects",
+      "name": "01 项目与关联"
+    },
+    {
+      "id": "wizard",
+      "name": "02 新建迭代"
+    },
+    {
+      "id": "clarify",
+      "name": "03 需求澄清"
+    },
+    {
+      "id": "parallel",
+      "name": "04 页面设计 ∥ API"
+    },
+    {
+      "id": "implement",
+      "name": "05 需求实现"
+    },
+    {
+      "id": "accept",
+      "name": "06 实现验收"
+    },
+    {
+      "id": "selfcheck",
+      "name": "07 自检与合入"
+    },
+    {
+      "id": "recovery",
+      "name": "08 Mock 回收"
+    },
+    {
+      "id": "submit",
+      "name": "09 完成提测"
+    },
+    {
+      "id": "overlays",
+      "name": "10 任务抽屉与强提醒"
+    },
+    {
+      "id": "settings",
+      "name": "11 设置"
+    },
+    {
+      "id": "states",
+      "name": "12 状态与组件"
+    }
+  ],
+  "boards": {
+    "foundation-light": {
+      "file": "pages/foundation.html",
+      "page": "foundation",
+      "w": 1440,
+      "h": 900,
+      "title": "Liquid Glass 设计基础 · 绿色主题 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "foundation-dark": {
+      "file": "pages/foundation.html",
+      "page": "foundation",
+      "w": 1440,
+      "h": 900,
+      "title": "Liquid Glass 设计基础 · 绿色主题 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "projects-light": {
+      "file": "pages/projects.html",
+      "page": "projects",
+      "w": 1440,
+      "h": 900,
+      "title": "项目列表 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "projects-dark": {
+      "file": "pages/projects.html",
+      "page": "projects",
+      "w": 1440,
+      "h": 900,
+      "title": "项目列表 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "project-detail-light": {
+      "file": "pages/project-detail.html",
+      "page": "projects",
+      "w": 1440,
+      "h": 900,
+      "title": "本地项目详情 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 1469
+    },
+    "project-detail-dark": {
+      "file": "pages/project-detail.html",
+      "page": "projects",
+      "w": 1440,
+      "h": 900,
+      "title": "本地项目详情 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 1469
+    },
+    "wizard-light": {
+      "file": "pages/wizard.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代向导 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "wizard-dark": {
+      "file": "pages/wizard.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代向导 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "clarify-light": {
+      "file": "pages/clarify.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 需求澄清 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "clarify-dark": {
+      "file": "pages/clarify.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 需求澄清 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "parallel-light": {
+      "file": "pages/design-view.html",
+      "page": "parallel",
+      "w": 1440,
+      "h": 900,
+      "title": "页面设计节点 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "parallel-dark": {
+      "file": "pages/design-view.html",
+      "page": "parallel",
+      "w": 1440,
+      "h": 900,
+      "title": "页面设计节点 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "implement-light": {
+      "file": "pages/implement.html",
+      "page": "implement",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 需求实现 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "implement-dark": {
+      "file": "pages/implement.html",
+      "page": "implement",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 需求实现 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "accept-light": {
+      "file": "pages/accept.html",
+      "page": "accept",
+      "w": 1440,
+      "h": 910,
+      "title": "迭代工作台 · 实现验收 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "accept-dark": {
+      "file": "pages/accept.html",
+      "page": "accept",
+      "w": 1440,
+      "h": 910,
+      "title": "迭代工作台 · 实现验收 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "selfcheck-light": {
+      "file": "pages/selfcheck.html",
+      "page": "selfcheck",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 自检与合入 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "selfcheck-dark": {
+      "file": "pages/selfcheck.html",
+      "page": "selfcheck",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 自检与合入 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "recovery-light": {
+      "file": "pages/recovery.html",
+      "page": "recovery",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · Mock 回收 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "recovery-dark": {
+      "file": "pages/recovery.html",
+      "page": "recovery",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · Mock 回收 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "submit-light": {
+      "file": "pages/submit.html",
+      "page": "submit",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 完成提测 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "submit-dark": {
+      "file": "pages/submit.html",
+      "page": "submit",
+      "w": 1440,
+      "h": 900,
+      "title": "迭代工作台 · 完成提测 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "task-drawer-light": {
+      "file": "pages/task-drawer.html",
+      "page": "overlays",
+      "w": 1440,
+      "h": 1050,
+      "title": "验收抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 416
+    },
+    "task-drawer-dark": {
+      "file": "pages/task-drawer.html",
+      "page": "overlays",
+      "w": 1440,
+      "h": 1050,
+      "title": "验收抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 416
+    },
+    "reminder-dark": {
+      "file": "pages/reminder.html",
+      "page": "overlays",
+      "w": 1440,
+      "h": 900,
+      "title": "阶段强提醒 · 深色桌面",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 0,
+      "y": 1562
+    },
+    "settings-light": {
+      "file": "pages/settings.html",
+      "page": "settings",
+      "w": 1440,
+      "h": 900,
+      "title": "设置 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 416
+    },
+    "settings-dark": {
+      "file": "pages/settings.html",
+      "page": "settings",
+      "w": 1440,
+      "h": 900,
+      "title": "设置 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 416
+    },
+    "states-light": {
+      "file": "pages/states.html",
+      "page": "states",
+      "w": 1440,
+      "h": 994,
+      "title": "状态与组件 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 0,
+      "y": 473
+    },
+    "states-dark": {
+      "file": "pages/states.html",
+      "page": "states",
+      "w": 1440,
+      "h": 994,
+      "title": "状态与组件 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 1540,
+      "y": 473
+    },
+    "settings-skills-light": {
+      "file": "pages/settings-skills.html",
+      "page": "settings",
+      "w": 1440,
+      "h": 900,
+      "title": "设置 · 内置技能 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 3060,
+      "y": 416
+    },
+    "settings-skills-dark": {
+      "file": "pages/settings-skills.html",
+      "page": "settings",
+      "w": 1440,
+      "h": 900,
+      "title": "设置 · 内置技能 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 4580,
+      "y": 416
+    },
+    "settings-rules-light": {
+      "file": "pages/settings-rules.html",
+      "page": "settings",
+      "w": 1440,
+      "h": 900,
+      "title": "设置 · 全局默认与提醒 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 6100,
+      "y": 416
+    },
+    "settings-rules-dark": {
+      "file": "pages/settings-rules.html",
+      "page": "settings",
+      "w": 1440,
+      "h": 900,
+      "title": "设置 · 全局默认与提醒 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 7620,
+      "y": 416
+    },
+    "api-view-light": {
+      "file": "pages/api-view.html",
+      "page": "parallel",
+      "w": 1440,
+      "h": 986,
+      "title": "API 实现节点 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 3060,
+      "y": 473
+    },
+    "api-view-dark": {
+      "file": "pages/api-view.html",
+      "page": "parallel",
+      "w": 1440,
+      "h": 986,
+      "title": "API 实现节点 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 4580,
+      "y": 473
+    },
+    "wizard-step1-light": {
+      "file": "pages/wizard-step1.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代 · 需求与 PRD · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 3060,
+      "y": 473
+    },
+    "wizard-step1-dark": {
+      "file": "pages/wizard-step1.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代 · 需求与 PRD · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 4580,
+      "y": 473
+    },
+    "wizard-step2-light": {
+      "file": "pages/wizard-step2.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代 · Agent 与分支 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 6100,
+      "y": 473
+    },
+    "wizard-step2-dark": {
+      "file": "pages/wizard-step2.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代 · Agent 与分支 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 7620,
+      "y": 473
+    },
+    "wizard-step4-light": {
+      "file": "pages/wizard-step4.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代 · 确认并启动 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 9140,
+      "y": 473
+    },
+    "wizard-step4-dark": {
+      "file": "pages/wizard-step4.html",
+      "page": "wizard",
+      "w": 1440,
+      "h": 900,
+      "title": "新建迭代 · 确认并启动 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 10660,
+      "y": 473
+    },
+    "clarify-detail-light": {
+      "file": "pages/clarify-detail.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 1000,
+      "title": "任务详情抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 1520,
+      "y": 1562
+    },
+    "clarify-detail-dark": {
+      "file": "pages/clarify-detail.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 1000,
+      "title": "任务详情抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 3040,
+      "y": 1562
+    },
+    "clarify-edit-light": {
+      "file": "pages/clarify-edit.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 1000,
+      "title": "修改任务抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 4560,
+      "y": 1562
+    },
+    "clarify-edit-dark": {
+      "file": "pages/clarify-edit.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 1000,
+      "title": "修改任务抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 6080,
+      "y": 1562
+    },
+    "implement-drawer-light": {
+      "file": "pages/implement-drawer.html",
+      "page": "overlays",
+      "w": 1440,
+      "h": 1050,
+      "title": "需求实现抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 7600,
+      "y": 1562
+    },
+    "implement-drawer-dark": {
+      "file": "pages/implement-drawer.html",
+      "page": "overlays",
+      "w": 1440,
+      "h": 1050,
+      "title": "需求实现抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 9120,
+      "y": 1562
+    },
+    "selfcheck-drawer-light": {
+      "file": "pages/selfcheck-drawer.html",
+      "page": "selfcheck",
+      "w": 1440,
+      "h": 1000,
+      "title": "自检进度抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 10640,
+      "y": 1562
+    },
+    "selfcheck-drawer-dark": {
+      "file": "pages/selfcheck-drawer.html",
+      "page": "selfcheck",
+      "w": 1440,
+      "h": 1000,
+      "title": "自检进度抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 12160,
+      "y": 1562
+    },
+    "clarify-approve-light": {
+      "file": "pages/clarify-approve.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 1000,
+      "title": "审批任务抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 7600,
+      "y": 1562
+    },
+    "clarify-approve-dark": {
+      "file": "pages/clarify-approve.html",
+      "page": "clarify",
+      "w": 1440,
+      "h": 1000,
+      "title": "审批任务抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 9120,
+      "y": 1562
+    },
+    "selfcheck-settings-light": {
+      "file": "pages/selfcheck-settings.html",
+      "page": "selfcheck",
+      "w": 1440,
+      "h": 1000,
+      "title": "任务级自检设置抽屉 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 13680,
+      "y": 1562
+    },
+    "selfcheck-settings-dark": {
+      "file": "pages/selfcheck-settings.html",
+      "page": "selfcheck",
+      "w": 1440,
+      "h": 1000,
+      "title": "任务级自检设置抽屉 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 15200,
+      "y": 1562
+    },
+    "recovery-config-light": {
+      "file": "pages/recovery-config.html",
+      "page": "recovery",
+      "w": 1440,
+      "h": 980,
+      "title": "配置 API 文档弹窗 · 浅色",
+      "props": {
+        "appearance": "light"
+      },
+      "x": 3060,
+      "y": 473
+    },
+    "recovery-config-dark": {
+      "file": "pages/recovery-config.html",
+      "page": "recovery",
+      "w": 1440,
+      "h": 980,
+      "title": "配置 API 文档弹窗 · 深色",
+      "props": {
+        "appearance": "dark"
+      },
+      "x": 4580,
+      "y": 473
+    }
+  },
+  "groups": {
+    "g-foundation": {
+      "title": "00 设计基础",
+      "boards": [
+        "foundation-light",
+        "foundation-dark"
+      ]
+    },
+    "g-projects": {
+      "title": "01 项目与关联",
+      "boards": [
+        "projects-light",
+        "projects-dark",
+        "project-detail-light",
+        "project-detail-dark"
+      ]
+    },
+    "g-wizard": {
+      "title": "02 新建迭代",
+      "boards": [
+        "wizard-step1-light",
+        "wizard-step1-dark",
+        "wizard-step2-light",
+        "wizard-step2-dark",
+        "wizard-light",
+        "wizard-dark",
+        "wizard-step4-light",
+        "wizard-step4-dark"
+      ]
+    },
+    "g-clarify": {
+      "title": "03 需求澄清",
+      "boards": [
+        "clarify-light",
+        "clarify-dark",
+        "clarify-detail-light",
+        "clarify-detail-dark",
+        "clarify-approve-light",
+        "clarify-approve-dark",
+        "clarify-edit-light",
+        "clarify-edit-dark"
+      ]
+    },
+    "g-parallel": {
+      "title": "04 页面设计 / API 节点视图",
+      "boards": [
+        "parallel-light",
+        "parallel-dark",
+        "api-view-light",
+        "api-view-dark"
+      ]
+    },
+    "g-implement": {
+      "title": "05 需求实现",
+      "boards": [
+        "implement-light",
+        "implement-dark"
+      ]
+    },
+    "g-accept": {
+      "title": "06 实现验收",
+      "boards": [
+        "accept-light",
+        "accept-dark"
+      ]
+    },
+    "g-selfcheck": {
+      "title": "07 自检与合入",
+      "boards": [
+        "selfcheck-light",
+        "selfcheck-dark",
+        "selfcheck-settings-light",
+        "selfcheck-settings-dark",
+        "selfcheck-drawer-light",
+        "selfcheck-drawer-dark"
+      ]
+    },
+    "g-recovery": {
+      "title": "08 Mock 回收",
+      "boards": [
+        "recovery-light",
+        "recovery-dark",
+        "recovery-config-light",
+        "recovery-config-dark"
+      ]
+    },
+    "g-submit": {
+      "title": "09 完成提测",
+      "boards": [
+        "submit-light",
+        "submit-dark"
+      ]
+    },
+    "g-overlays": {
+      "title": "10 抽屉与强提醒",
+      "boards": [
+        "task-drawer-light",
+        "task-drawer-dark",
+        "implement-drawer-light",
+        "implement-drawer-dark",
+        "reminder-dark"
+      ]
+    },
+    "g-settings": {
+      "title": "11 设置",
+      "boards": [
+        "settings-light",
+        "settings-dark",
+        "settings-skills-light",
+        "settings-skills-dark",
+        "settings-rules-light",
+        "settings-rules-dark"
+      ]
+    },
+    "g-states": {
+      "title": "12 状态与组件",
+      "boards": [
+        "states-light",
+        "states-dark"
+      ]
+    }
+  },
+  "notes": {
+    "note-foundation": {
+      "kind": "title",
+      "page": "foundation",
+      "text": "00 · 设计基础与 Liquid Glass",
+      "description": "Liquid Glass 设计基础精简版：主题色 #42b883，Light / Dark 成对交付。",
+      "x": 0,
+      "y": 0
+    },
+    "note-projects": {
+      "kind": "title",
+      "page": "projects",
+      "text": "01 · 项目与本地关联",
+      "description": "项目列表 + 本地项目详情：本地仓库探测、飞书空间绑定、迭代列表、项目默认与自检覆盖。每页均提供 Light / Dark。",
+      "x": 0,
+      "y": 0
+    },
+    "note-wizard": {
+      "kind": "title",
+      "page": "wizard",
+      "text": "02 · 新建迭代向导",
+      "description": "四步向导：飞书项目接口获取需求列表、粘贴飞书云文档链接、完整配置与确认。",
+      "x": 0,
+      "y": 0
+    },
+    "note-clarify": {
+      "kind": "title",
+      "page": "clarify",
+      "text": "03 · 迭代工作台 · 需求澄清",
+      "description": "任务列表 + 三个抽屉：详情、审批、修改，均可在本页直接查看。",
+      "x": 0,
+      "y": 0
+    },
+    "note-parallel": {
+      "kind": "title",
+      "page": "parallel",
+      "text": "04 · 迭代工作台 · 页面设计 ∥ API",
+      "description": "页面设计与 API 是流程图上的两个独立节点视图：页面设计只有 Artideck 链接 + 修改说明；API 视图展示生成文件列表 + 修改说明。",
+      "x": 0,
+      "y": 0
+    },
+    "note-implement": {
+      "kind": "title",
+      "page": "implement",
+      "text": "05 · 迭代工作台 · 需求实现",
+      "description": "任务列表只保留状态、worktree、会话与下一步；执行细节集中在当前执行面板。",
+      "x": 0,
+      "y": 0
+    },
+    "note-accept": {
+      "kind": "title",
+      "page": "accept",
+      "text": "06 · 迭代工作台 · 实现验收",
+      "description": "验收清单与当前验收并排，移除重复证据与时间线；验证分支保持真实分支口径。",
+      "x": 0,
+      "y": 0
+    },
+    "note-selfcheck": {
+      "kind": "title",
+      "page": "selfcheck",
+      "text": "07 · 迭代工作台 · 自检与合入",
+      "description": "任务级自检设置和手动触发：自检设置抽屉、自检进度抽屉与任务列表同页。",
+      "x": 0,
+      "y": 0
+    },
+    "note-recovery": {
+      "kind": "title",
+      "page": "recovery",
+      "text": "08 · 迭代工作台 · Mock 回收",
+      "description": "Mock 回收只保留两个动作：1）直接修改 Mock 前缀；2）通过弹窗配置真实 API 文档并重跑 API 实现、同步修改全部代码。",
+      "x": 0,
+      "y": 0
+    },
+    "note-submit": {
+      "kind": "title",
+      "page": "submit",
+      "text": "09 · 迭代工作台 · 完成提测",
+      "description": "提测摘要与提交前检查两块完成。",
+      "x": 0,
+      "y": 0
+    },
+    "note-overlays": {
+      "kind": "title",
+      "page": "overlays",
+      "text": "10 · 任务抽屉与阶段强提醒",
+      "description": "验收抽屉、需求实现抽屉与深色桌面强提醒。",
+      "x": 0,
+      "y": 0
+    },
+    "note-settings": {
+      "kind": "title",
+      "page": "settings",
+      "text": "11 · 设置",
+      "description": "设置拆成连接器、内置技能、全局默认与提醒；项目自检移到项目设置，任务自检移到自检与合入。",
+      "x": 0,
+      "y": 0
+    },
+    "note-states": {
+      "kind": "title",
+      "page": "states",
+      "text": "12 · 状态、组件与可访问性",
+      "description": "状态与组件精简版：颜色、状态、流程节点、控件与可访问性。",
+      "x": 0,
+      "y": 0
+    }
+  },
+  "focus": {
+    "target": "clarify-light"
+  }
+}
