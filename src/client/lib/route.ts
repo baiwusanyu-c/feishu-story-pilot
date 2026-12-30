@@ -1,6 +1,6 @@
 import type { FlowNodeKey } from '../types';
 
-export type SettingsSection = 'connectors' | 'skills' | 'defaults' | 'agents';
+export type SettingsSection = 'connectors' | 'skills' | 'self-check' | 'reminders';
 
 export type AppRoute =
   | { page: 'projects' }
@@ -21,7 +21,7 @@ export const FLOW_NODES: readonly FlowNodeKey[] = [
   'submit',
 ];
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['connectors', 'skills', 'defaults', 'agents'];
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['connectors', 'skills', 'self-check', 'reminders'];
 
 function safeDecode(value: string): string {
   try {
@@ -39,8 +39,12 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
   const params = new URLSearchParams(queryPart);
 
   if (segments[0] === 'settings') {
-    const maybe = segments[1] as SettingsSection | undefined;
-    const section = maybe && SETTINGS_SECTIONS.includes(maybe) ? maybe : undefined;
+    let maybe = segments[1] as string | undefined;
+    // Backwards-compatible hash aliases from the old four-section layout.
+    if (maybe === 'defaults') maybe = 'self-check';
+    if (maybe === 'agents') maybe = 'connectors';
+    const section =
+      maybe && SETTINGS_SECTIONS.includes(maybe as SettingsSection) ? (maybe as SettingsSection) : undefined;
     return { page: 'settings', ...(section ? { section } : {}) };
   }
   if (segments[0] === 'reminders') return { page: 'reminders' };
@@ -50,7 +54,7 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
   const rest = segments[2];
   if (rest === 'wizard') {
     const stepRaw = Number(params.get('step'));
-    const step = Number.isInteger(stepRaw) && stepRaw >= 1 && stepRaw <= 4 ? stepRaw : undefined;
+    const step = Number.isInteger(stepRaw) && stepRaw >= 1 && stepRaw <= 3 ? stepRaw : undefined;
     return { page: 'wizard', projectId, ...(step ? { step } : {}) };
   }
   if (rest === 'iterations' && segments[3]) {

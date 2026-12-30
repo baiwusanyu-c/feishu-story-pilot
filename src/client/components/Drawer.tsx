@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { GlassDialog, GlassDialogContent, GlassDialogDescription, GlassDialogTitle } from './liquid-glass/glass-dialog';
+import { GlassButton } from './liquid-glass/glass-button';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -133,73 +135,35 @@ export function Modal({
   testId?: string;
   width?: number;
 }) {
-  const titleId = useId();
-  const panelRef = useRef<HTMLElement>(null);
-  const onCloseRef = useRef(onClose);
-  const [opener] = useState<HTMLElement | null>(() =>
-    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null,
-  );
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-  useEffect(() => {
-    const root = panelRef.current;
-    const first = root?.querySelector<HTMLElement>(FOCUSABLE);
-    (first ?? root)?.focus();
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      if (!root) return;
-      const nodes = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (el) => el.offsetParent !== null || el === document.activeElement,
-      );
-      if (nodes.length === 0) return;
-      const firstNode = nodes[0] as HTMLElement;
-      const lastNode = nodes[nodes.length - 1] as HTMLElement;
-      if (event.shiftKey && document.activeElement === firstNode) {
-        event.preventDefault();
-        lastNode.focus();
-      } else if (!event.shiftKey && document.activeElement === lastNode) {
-        event.preventDefault();
-        firstNode.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      if (opener && opener.isConnected) opener.focus();
-    };
-  }, [opener]);
   return (
-    <div className="fsp-modal-overlay" data-testid={testId ? `${testId}-overlay` : undefined}>
-      <div className="modal-backdrop" aria-hidden />
-      <section
-        ref={panelRef}
-        className="modal-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
+    <GlassDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <GlassDialogContent
+        className={cn('fsp-scope fsp-dialog', testId)}
         data-testid={testId}
-        tabIndex={-1}
-        style={width ? { width } : undefined}
+        style={width ? ({ '--fsp-dialog-width': `${width}px` } as CSSProperties) : undefined}
       >
         <div className="modal-head">
           <div>
-            <h2 id={titleId}>{title}</h2>
-            {description ? <p>{description}</p> : null}
+            <GlassDialogTitle>{title}</GlassDialogTitle>
+            {description ? <GlassDialogDescription>{description}</GlassDialogDescription> : null}
           </div>
-          <button type="button" className="icon-btn" aria-label="关闭" onClick={onClose}>
-            <X size={16} aria-hidden />
-          </button>
+          <GlassButton
+            size="sm"
+            material="clear"
+            className="fsp-dialog-close"
+            aria-label="关闭"
+            icon={<X size={16} aria-hidden />}
+            onClick={onClose}
+          />
         </div>
         <div className="modal-body">{children}</div>
         {footer ? <div className="modal-foot">{footer}</div> : null}
-      </section>
-    </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

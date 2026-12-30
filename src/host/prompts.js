@@ -169,6 +169,13 @@ function formatProject(project) {
   if (project.trellisOk === false) lines.push('- Trellis 检查：未通过（请先按项目约定初始化 Trellis）');
   const refs = asStringArray(project.defaults?.referenceFiles);
   if (refs.length) lines.push(`- 默认参考文件（只读）：${refs.join('、')}`);
+  if (project.apifox?.projectId) {
+    const projectLabel = project.apifox.projectName
+      ? `${project.apifox.projectName}（#${project.apifox.projectId}）`
+      : `#${project.apifox.projectId}`;
+    lines.push(`- Apifox 项目：${projectLabel}`);
+    if (asText(project.apifox.branch)) lines.push(`- Apifox 分支：${asText(project.apifox.branch)}`);
+  }
   return lines;
 }
 
@@ -488,6 +495,15 @@ function buildApiSourceLines(iteration) {
   lines.push(`- API 来源：${asText(label)}（\`${source}\`）`);
   if (asText(cfg.apiLocation)) lines.push(`- API 位置：${asText(cfg.apiLocation)}`);
   if (asText(cfg.apiLink)) lines.push(`- API 链接：${asText(cfg.apiLink)}`);
+  if (source === 'apifox') {
+    if (asText(cfg.apifoxProjectName) || asText(cfg.apifoxProjectId)) {
+      const projectLabel = asText(cfg.apifoxProjectName)
+        ? `${asText(cfg.apifoxProjectName)}（#${asText(cfg.apifoxProjectId, '—')}）`
+        : `#${asText(cfg.apifoxProjectId)}`;
+      lines.push(`- Apifox 项目（项目级配置）：${projectLabel}`);
+    }
+    if (asText(cfg.apifoxBranch)) lines.push(`- Apifox 分支：${asText(cfg.apifoxBranch)}`);
+  }
   return { source, label, lines };
 }
 

@@ -43,7 +43,7 @@ function makeCtx() {
 describe('plugin entry (index.js)', () => {
   it('declares the Cordis plugin identity and routes', () => {
     expect(name).toBe('feishu-story-pilot');
-    expect(inject).toEqual(['connection', 'credentials']);
+    expect(inject).toEqual(['connection', 'credentials', 'sessionController']);
     expect(ROUTES.rpc).toBe('/api/feishu-story-pilot/rpc');
   });
 

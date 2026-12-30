@@ -1058,7 +1058,11 @@ describe('Feishu OpenAPI MCP (lark-mcp) app credentials', () => {
 
     const none = new CredentialStore({
       dataDir: await makeTempDir(),
-      config: { dataDir: dir, globalMcpServersFile: path.join(dir, 'none.json'), globalSecretsFile: path.join(dir, 'none2.json') },
+      config: {
+        dataDir: dir,
+        globalMcpServersFile: path.join(dir, 'none.json'),
+        globalSecretsFile: path.join(dir, 'none2.json'),
+      },
       env: {},
     });
     expect(await none.importGlobalFeishuDoc()).toMatchObject({ ok: false, tail: null });

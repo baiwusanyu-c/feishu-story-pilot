@@ -1,5 +1,6 @@
-import { Fragment, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { Fragment, type MouseEvent, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { StoryPilotMark } from './StoryPilotMark';
 
 export interface CrumbItem {
   label: string;
@@ -7,33 +8,48 @@ export interface CrumbItem {
   href?: string;
 }
 
-export function Crumb({ items }: { items: CrumbItem[] }) {
+/**
+ * Shared page breadcrumb: a pill home link ("需求领航员" + mark), a chevron, then the current
+ * project or page. Mirrors feishu-bug-doctor's header so every page reads as one product.
+ */
+export function Crumb({ items, onHome }: { items: CrumbItem[]; onHome?: () => void }) {
+  const goHome = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!onHome) return;
+    event.preventDefault();
+    onHome();
+  };
   return (
     <nav className="crumb" aria-label="面包屑">
-      <ArrowLeft size={13} aria-hidden />
-      {items.map((item, index) => (
-        <Fragment key={`${item.label}-${index}`}>
-          {index > 0 && (
-            <span className="sep" aria-hidden>
-              /
-            </span>
-          )}
-          {item.onClick ? (
-            <a
-              href={item.href ?? '#'}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                item.onClick?.();
-              }}
-            >
-              {item.label}
-            </a>
-          ) : (
-            <span aria-current={index === items.length - 1 ? 'page' : undefined}>{item.label}</span>
-          )}
-        </Fragment>
-      ))}
+      <a className="crumb-home" href="#/projects" onClick={goHome}>
+        <StoryPilotMark size={22} className="crumb-icon" />
+        <span>需求领航员</span>
+      </a>
+      {items.map((item, index) => {
+        const current = index === items.length - 1;
+        return (
+          <Fragment key={`${item.label}-${index}`}>
+            <ChevronRight className="crumb-sep" size={15} aria-hidden />
+            {item.onClick ? (
+              <a
+                className="crumb-link"
+                href={item.href ?? '#'}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  item.onClick?.();
+                }}
+              >
+                {item.label}
+              </a>
+            ) : (
+              <span className={current ? 'crumb-current' : 'crumb-static'} aria-current={current ? 'page' : undefined}>
+                {item.label}
+              </span>
+            )}
+          </Fragment>
+        );
+      })}
     </nav>
   );
 }

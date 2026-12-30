@@ -192,7 +192,6 @@ export function extractGlobalFeishuToken({ servers, secrets, env = {} } = {}) {
   return null;
 }
 
-
 /** Resolve one Lark/Feishu self-built app credential from a global MCP server entry. */
 function larkAppFromConfig(cfg, secrets, env) {
   let appId = '';
@@ -244,13 +243,7 @@ export function extractGlobalLarkApp({ servers, secrets, env = {} } = {}) {
 
   for (const [name, cfg] of collectServerEntries(servers)) {
     if (!cfg || typeof cfg !== 'object') continue;
-    const haystack = [
-      name,
-      cfg.command,
-      cfg.url,
-      Array.isArray(cfg.args) ? cfg.args.join(' ') : '',
-      cfg.purpose,
-    ]
+    const haystack = [name, cfg.command, cfg.url, Array.isArray(cfg.args) ? cfg.args.join(' ') : '', cfg.purpose]
       .filter(Boolean)
       .join(' ');
     if (!/lark|larksuite|feishu|openapi/i.test(haystack)) continue;
@@ -360,7 +353,16 @@ export class CredentialStore {
   async _readDsh(kind) {
     if (!this._hasDshRead()) return null;
     try {
-      const record = await this.dsh.readRecord(DSH_KEY_BY_KIND[kind]);
+      return await this._readDshKey(DSH_KEY_BY_KIND[kind]);
+    } catch {
+      return null;
+    }
+  }
+
+  async _readDshKey(key) {
+    if (!this._hasDshRead()) return null;
+    try {
+      const record = await this.dsh.readRecord(key);
       if (typeof record === 'string' && record.trim()) return record;
       if (record && record.kind === 'api-key' && typeof record.key === 'string' && record.key.trim()) return record.key;
       return null;
@@ -370,13 +372,21 @@ export class CredentialStore {
   }
 
   async _writeDsh(kind, value) {
-    await this.dsh.modifyRecord(DSH_KEY_BY_KIND[kind], async () => ({ kind: 'api-key', key: value }));
+    await this._writeDshKey(DSH_KEY_BY_KIND[kind], value);
+  }
+
+  async _writeDshKey(key, value) {
+    await this.dsh.modifyRecord(key, async () => ({ kind: 'api-key', key: value }));
   }
 
   async _deleteDsh(kind) {
+    await this._deleteDshKey(DSH_KEY_BY_KIND[kind]);
+  }
+
+  async _deleteDshKey(key) {
     if (!this.dsh || typeof this.dsh.deleteRecord !== 'function') return;
     try {
-      await this.dsh.deleteRecord(DSH_KEY_BY_KIND[kind]);
+      await this.dsh.deleteRecord(key);
     } catch {
       /* already absent */
     }
@@ -547,6 +557,64 @@ export class CredentialStore {
     const fromDsh = await this._readDsh(kind);
     if (fromDsh) return fromDsh;
     return this._readFileValueSafe(kind, this.secretFilePath);
+  }
+
+  _scopedRecordKey(kind, scopeId) {
+    return `${DSH_KEY_BY_KIND[kind]}:${scopeId}`;
+  }
+
+  _scopedLocalKey(kind, scopeId) {
+    return `${kind}:${scopeId}`;
+  }
+
+  /**
+   * Read a project-scoped secret (for project-level connectors such as Apifox). Stored under the
+   * DSH credential record `<kind record key>:<scopeId>`; falls back to the local secrets file.
+   */
+  async readScoped(kind, scopeId) {
+    assertCredentialKind(kind);
+    const scope = String(scopeId ?? '').trim();
+    if (!scope) return null;
+    const fromDsh = await this._readDshKey(this._scopedRecordKey(kind, scope));
+    if (fromDsh) return fromDsh;
+    return this._readFileValueSafe(this._scopedLocalKey(kind, scope), this.secretFilePath);
+  }
+
+  /** Persist a project-scoped secret. Returns `{storageMode:'dsh'}`. */
+  async writeScoped(kind, scopeId, value) {
+    assertCredentialKind(kind);
+    const scope = String(scopeId ?? '').trim();
+    const secret = String(value ?? '').trim();
+    if (!scope) throw new StoryPilotError('invalid_credential', '缺少项目标识，无法保存项目级凭证。');
+    if (!secret) throw new StoryPilotError('invalid_credential', '凭证不能为空。');
+    if (this._hasDshWrite()) {
+      try {
+        await this._writeDshKey(this._scopedRecordKey(kind, scope), secret);
+      } catch (error) {
+        throw new StoryPilotError('credential_write_failed', `写入 DSH 凭据库失败：${errorMessage(error)}`, {
+          cause: error,
+        });
+      }
+    } else {
+      try {
+        const existing = await this._readJsonFileMap(this.secretFilePath);
+        await this._writeJsonFile(this.secretFilePath, { ...existing, [this._scopedLocalKey(kind, scope)]: secret });
+      } catch (error) {
+        throw new StoryPilotError('credential_write_failed', `写入本地凭证文件失败：${errorMessage(error)}`, {
+          cause: error,
+        });
+      }
+    }
+    return { storageMode: 'dsh', filePath: null };
+  }
+
+  /** Remove a project-scoped secret from every backing location we know about. */
+  async clearScoped(kind, scopeId) {
+    assertCredentialKind(kind);
+    const scope = String(scopeId ?? '').trim();
+    if (!scope) return;
+    await this._deleteDshKey(this._scopedRecordKey(kind, scope));
+    await this._removeFileValue(this._scopedLocalKey(kind, scope), this.secretFilePath);
   }
 
   /**
@@ -736,7 +804,12 @@ export class CredentialStore {
   async readGlobalLarkApp() {
     const found = await this._readGlobalLarkFound();
     if (!found) return null;
-    return { appId: found.appId, appSecret: found.appSecret, source: found.source, ...(found.serverName ? { serverName: found.serverName } : {}) };
+    return {
+      appId: found.appId,
+      appSecret: found.appSecret,
+      source: found.source,
+      ...(found.serverName ? { serverName: found.serverName } : {}),
+    };
   }
 
   /**
@@ -759,7 +832,8 @@ export class CredentialStore {
           ok: false,
           tail: null,
           appId: null,
-          message: '全局 lark-mcp 里的 App ID / App Secret 仍是占位符，请先到飞书开放平台填写真实应用凭证，或在设置页手动填写。',
+          message:
+            '全局 lark-mcp 里的 App ID / App Secret 仍是占位符，请先到飞书开放平台填写真实应用凭证，或在设置页手动填写。',
         };
       }
       await this.write(
@@ -785,7 +859,7 @@ export class CredentialStore {
     }
   }
 
-/** Mask a secret for display: only the last 4 characters are shown. */
+  /** Mask a secret for display: only the last 4 characters are shown. */
   redact(value) {
     const raw = String(value ?? '').trim();
     if (!raw) return '';

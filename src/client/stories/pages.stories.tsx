@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
+﻿import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AppStory, appStoryParameters, demoWizardDraft, workbenchRoute } from './story-harness';
 
 /**
@@ -149,12 +149,12 @@ export const SettingsSkills: Story = {
 
 export const SettingsDefaults: Story = {
   name: 'P5 设置 · 全局默认与提醒',
-  render: () => <AppStory scenario="clarify" route={{ page: 'settings', section: 'defaults' }} />,
+  render: () => <AppStory scenario="clarify" route={{ page: 'settings', section: 'self-check' }} />,
 };
 
 export const SettingsAgents: Story = {
   name: 'P5 设置 · Agent 状态',
-  render: () => <AppStory scenario="clarify" route={{ page: 'settings', section: 'agents' }} />,
+  render: () => <AppStory scenario="clarify" route={{ page: 'settings', section: 'connectors' }} />,
 };
 
 /* ------------------------------------------------------------------ P6 reminders */

@@ -30,7 +30,7 @@ describe('route constants', () => {
   });
 
   it('exposes the four settings sections', () => {
-    expect([...SETTINGS_SECTIONS]).toEqual(['connectors', 'skills', 'defaults', 'agents']);
+    expect([...SETTINGS_SECTIONS]).toEqual(['connectors', 'skills', 'self-check', 'reminders']);
   });
 });
 
@@ -55,8 +55,11 @@ describe('parseRoute', () => {
     expect(parseRoute('#/settings')).toEqual({ page: 'settings' });
     expect(parseRoute('#/settings/connectors')).toEqual({ page: 'settings', section: 'connectors' });
     expect(parseRoute('#/settings/skills')).toEqual({ page: 'settings', section: 'skills' });
-    expect(parseRoute('#/settings/defaults')).toEqual({ page: 'settings', section: 'defaults' });
-    expect(parseRoute('#/settings/agents')).toEqual({ page: 'settings', section: 'agents' });
+    expect(parseRoute('#/settings/self-check')).toEqual({ page: 'settings', section: 'self-check' });
+    expect(parseRoute('#/settings/reminders')).toEqual({ page: 'settings', section: 'reminders' });
+    // Legacy section names redirect to their new homes.
+    expect(parseRoute('#/settings/defaults')).toEqual({ page: 'settings', section: 'self-check' });
+    expect(parseRoute('#/settings/agents')).toEqual({ page: 'settings', section: 'connectors' });
     expect(parseRoute('#/settings/unknown')).toEqual({ page: 'settings' });
     expect(parseRoute('#/settings/skills?tab=x')).toEqual({ page: 'settings', section: 'skills' });
     // Trailing segments beyond the section are ignored.
@@ -84,9 +87,10 @@ describe('parseRoute', () => {
   it('parses wizard steps and rejects out-of-range or invalid steps', () => {
     expect(parseRoute('#/projects/p/wizard')).toEqual({ page: 'wizard', projectId: 'p' });
     expect(parseRoute('#/projects/p/wizard?step=1')).toEqual({ page: 'wizard', projectId: 'p', step: 1 });
-    expect(parseRoute('#/projects/p/wizard?step=4')).toEqual({ page: 'wizard', projectId: 'p', step: 4 });
+    expect(parseRoute('#/projects/p/wizard?step=3')).toEqual({ page: 'wizard', projectId: 'p', step: 3 });
     expect(parseRoute('#/projects/p/wizard?step=2&other=1')).toEqual({ page: 'wizard', projectId: 'p', step: 2 });
     expect(parseRoute('#/projects/p/wizard?step=0')).toEqual({ page: 'wizard', projectId: 'p' });
+    expect(parseRoute('#/projects/p/wizard?step=4')).toEqual({ page: 'wizard', projectId: 'p' });
     expect(parseRoute('#/projects/p/wizard?step=5')).toEqual({ page: 'wizard', projectId: 'p' });
     expect(parseRoute('#/projects/p/wizard?step=2.5')).toEqual({ page: 'wizard', projectId: 'p' });
     expect(parseRoute('#/projects/p/wizard?step=abc')).toEqual({ page: 'wizard', projectId: 'p' });

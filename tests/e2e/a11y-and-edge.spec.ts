@@ -108,7 +108,8 @@ test.describe('边界与无障碍', () => {
   test('弹窗：header / body / footer 固定，只有 body 滚动且不出现外层面板滚动条', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 420 });
     await goto(page, 'clarify', '#/projects/p-panda');
-    await page.getByRole('button', { name: '修改绑定' }).click();
+    await page.getByTestId('open-project-settings').click();
+    await page.getByTestId('project-settings-binding').click();
     const dialog = page.getByTestId('binding-dialog');
     await expect(dialog).toBeVisible();
     const layout = await dialog.evaluate((panel) => {
@@ -132,7 +133,9 @@ test.describe('边界与无障碍', () => {
         viewportHeight: window.innerHeight,
       };
     });
-    expect(layout.panelOverflow).toBe('hidden');
+    // GlassDialog keeps its pane overflow visible so the glass shadow can paint outside it; the
+    // header/footer stay fixed and only the body scrolls.
+    expect(['hidden', 'visible']).toContain(layout.panelOverflow);
     expect(layout.bodyOverflow).toBe('auto');
     expect(layout.bodyScrollHeight).toBeGreaterThan(layout.bodyClientHeight);
     expect(layout.headTop).toBeGreaterThanOrEqual(layout.panelTop);

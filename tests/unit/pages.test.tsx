@@ -154,9 +154,19 @@ describe('ProjectDetailPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'panda-claw-web' })).toBeInTheDocument();
     const card = screen.getByTestId('project-settings-card');
     expect(card).toHaveTextContent('Chapanda 前端 · 开发联调');
-    expect(card).toHaveTextContent('Codex · qa');
-    expect(card).toHaveTextContent('/api/ · /mock/');
-    expect(card).toHaveTextContent('.story-pilot/self-check.md（继承全局）');
+    expect(card).toHaveTextContent('Codex');
+    expect(card).toHaveTextContent('qa');
+    expect(card).toHaveTextContent('Mock');
+    expect(card).toHaveTextContent('/mock/');
+    expect(card).toHaveTextContent('真实');
+    expect(card).toHaveTextContent('/api/');
+    expect(card).toHaveTextContent('已连接');
+    expect(card).toHaveTextContent('chapanda-website-service');
+    expect(card).toHaveTextContent('默认参考文件');
+    expect(card).toHaveTextContent('2 个');
+    expect(card).toHaveTextContent('继承全局');
+    expect(card).toHaveTextContent('.story-pilot/self-check.md');
+    expect(within(card).queryByRole('button', { name: '编辑设置 →' })).toBeNull();
 
     const iterations = screen.getByTestId('project-iterations');
     expect(iterations).toHaveTextContent('3 个活跃 · 共 4 个');
@@ -192,9 +202,10 @@ describe('ProjectDetailPage', () => {
     const realPrefix = screen.getByLabelText('真实前缀');
     await user.clear(realPrefix);
     await user.type(realPrefix, '/real2/');
-    fireEvent.change(screen.getByLabelText('默认参考文件'), {
-      target: { value: ' packages/a.ts \n\n packages/b.ts ' },
-    });
+    await user.click(screen.getByTestId('project-ref-pick'));
+    await waitFor(() =>
+      expect(screen.getByTestId('project-ref-list')).toHaveTextContent('packages/panel/src/pages/sku/SkuDialog.tsx'),
+    );
     await user.type(screen.getByLabelText('项目级自检提示词'), '项目自检规则');
 
     await user.click(screen.getByTestId('save-project-settings'));
@@ -206,13 +217,21 @@ describe('ProjectDetailPage', () => {
       targetBranch: 'release',
       apiMockPrefix: '/mock2/',
       apiRealPrefix: '/real2/',
-      referenceFiles: ['packages/a.ts', 'packages/b.ts'],
+      referenceFiles: [
+        'packages/panel/src/api/commodity.ts',
+        'packages/panel/src/api/types/commodity.d.ts',
+        'packages/panel/src/pages/sku/SkuDialog.tsx',
+      ],
     });
     expect(project.selfCheckPrompt).toBe('项目自检规则');
     const card = screen.getByTestId('project-settings-card');
-    expect(card).toHaveTextContent('Claude Code · release');
-    expect(card).toHaveTextContent('/real2/ · /mock2/');
-    expect(card).toHaveTextContent('已配置 .story-pilot/self-check.md');
+    expect(card).toHaveTextContent('Claude Code');
+    expect(card).toHaveTextContent('release');
+    expect(card).toHaveTextContent('/mock2/');
+    expect(card).toHaveTextContent('/real2/');
+    expect(card).toHaveTextContent('3 个');
+    expect(card).toHaveTextContent('项目覆盖');
+    expect(card).toHaveTextContent('.story-pilot/self-check.md');
   });
 
   it('refuses to save prefixes without a leading slash and falls back to qa for an empty target branch', async () => {
@@ -266,17 +285,22 @@ describe('ProjectDetailPage', () => {
     expect(screen.queryByTestId('project-settings-drawer')).toBeNull();
     expect(api.getSnapshot().projects.find((item) => item.id === 'p-panda')!.defaults.targetBranch).toBe('qa');
 
-    // The "编辑设置 →" shortcut also opens the drawer.
-    await user.click(screen.getByRole('button', { name: '编辑设置 →' }));
+    // The header's 项目设置 button reopens the drawer; the duplicate shortcut is gone.
+    await user.click(screen.getByTestId('open-project-settings'));
     expect(screen.getByTestId('project-settings-drawer')).toBeInTheDocument();
   });
 
   it('opens the binding dialog and starts the iteration wizard from the header', async () => {
     const { user } = setupApp({ route: { page: 'project', projectId: 'p-panda' } });
-    await user.click(screen.getByRole('button', { name: '修改绑定' }));
+    await user.click(screen.getByTestId('open-project-settings'));
+    const drawer = screen.getByTestId('project-settings-drawer');
+    expect(drawer).toHaveTextContent('飞书绑定');
+    await user.click(within(drawer).getByTestId('project-settings-binding'));
     expect(screen.getByTestId('binding-dialog')).toBeInTheDocument();
     await user.click(screen.getByTestId('binding-cancel'));
     expect(screen.queryByTestId('binding-dialog')).toBeNull();
+    await user.click(within(drawer).getByRole('button', { name: '取消' }));
+    expect(screen.queryByTestId('project-settings-drawer')).toBeNull();
 
     await user.click(screen.getByTestId('new-iteration-button'));
     expect(await screen.findByTestId('wizard-step-1')).toBeInTheDocument();
@@ -329,11 +353,11 @@ describe('ProjectDetailPage', () => {
     expect(screen.getByTestId('node-view')).toHaveAttribute('data-node', 'implement');
 
     // Back to the project list, open the project via its card and use the project breadcrumb too.
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     await user.click(screen.getByTestId('open-project-p-panda'));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'project'));
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     await user.click(screen.getByTestId('open-project-p-panda'));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'project'));
@@ -369,8 +393,9 @@ describe('ProjectDetailPage', () => {
     expect(screen.getByText('未绑定飞书')).toBeInTheDocument();
     const card = screen.getByTestId('project-settings-card');
     expect(card).toHaveTextContent('未绑定');
-    expect(card).toHaveTextContent('配置绑定 →');
-    expect(card).toHaveTextContent('已配置 .story-pilot/self-check.md');
+    expect(within(card).queryByRole('button')).toBeNull();
+    expect(card).toHaveTextContent('项目覆盖');
+    expect(card).toHaveTextContent('.story-pilot/self-check.md');
     // The project-level warnings are repeated in the subtle note under the iterations panel.
     expect(screen.getAllByText(/缺少 \.trellis/).length).toBeGreaterThanOrEqual(2);
   });
@@ -406,14 +431,14 @@ describe('ProjectDetailPage', () => {
     const { user, view } = staleRoute({ page: 'project', projectId: 'p-gone' });
     expect(screen.getByText('这个项目已不在关联列表里')).toBeInTheDocument();
     // The breadcrumb's "全部项目" link returns to the project list.
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     expect(view.container.querySelector('[data-testid="project-grid"]')).not.toBeNull();
   });
 });
 
 describe('WizardPage', () => {
-  it('walks through steps 1–4 and creates an iteration that lands on the clarify workbench', async () => {
+  it('walks through steps 1–3 and creates an iteration that lands on the clarify workbench', async () => {
     const { api, user } = setupApp({ route: { page: 'project', projectId: 'p-panda' } });
     await user.click(screen.getByTestId('new-iteration-button'));
     expect(await screen.findByTestId('wizard-step-1')).toBeInTheDocument();
@@ -441,36 +466,26 @@ describe('WizardPage', () => {
     await user.click(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
 
-    await user.click(screen.getByTestId('wizard-agent-claude'));
-    expect(screen.getByTestId('wizard-agent-claude')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('wizard-agent-codex')).toHaveAttribute('aria-pressed', 'false');
+    // Agent / target branch / prefixes are project-level now and shown read-only.
+    expect(screen.queryByTestId('wizard-agent-claude')).toBeNull();
+    expect(screen.getByTestId('wizard-project-inherited')).toHaveTextContent('Codex');
+    expect(screen.getByTestId('wizard-project-inherited')).toHaveTextContent('目标 qa');
+    expect(screen.getByTestId('wizard-project-inherited')).toHaveTextContent('Mock /mock/');
     const devBranch = screen.getByTestId('wizard-dev-branch');
     expect(devBranch).toHaveValue('main');
     await user.selectOptions(devBranch, 'verify/2026-12-28_id_712374788');
     expect(devBranch).toHaveValue('verify/2026-12-28_id_712374788');
     await user.selectOptions(devBranch, 'main');
     expect(devBranch).toHaveValue('main');
-    const targetBranch = screen.getByTestId('wizard-target-branch');
-    await user.clear(targetBranch);
-    await user.click(screen.getByTestId('wizard-next'));
-    expect(screen.getByTestId('wizard-errors')).toHaveTextContent('请填写提测目标分支');
-    await user.type(targetBranch, 'qa');
     await user.click(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
 
-    // Step 3 gate: apifox needs a location.
-    await user.click(screen.getByTestId('wizard-next'));
-    expect(screen.getByTestId('wizard-errors')).toHaveTextContent('请填写连接器与范围');
-    await user.click(screen.getByTestId('wizard-source-infer'));
-    expect(screen.getByTestId('wizard-api-location')).toBeDisabled();
-    await user.click(screen.getByTestId('wizard-next'));
-    expect(await screen.findByTestId('wizard-step-4')).toBeInTheDocument();
-
-    expect(screen.getByTestId('wizard-step-4')).toHaveTextContent('启动门禁通过');
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('启动门禁通过');
     expect(screen.getAllByText(/#712374812 商品详情页推荐位/).length).toBeGreaterThan(0);
     expect(screen.getByText(STORY_URL)).toBeInTheDocument();
-    expect(screen.getByText('Claude Code · main · qa')).toBeInTheDocument();
-    expect(screen.getByText('PRD + 项目代码推导 · 无需额外资料')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('Codex');
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('qa');
+    expect(screen.getByText('chapanda-website-service')).toBeInTheDocument();
     expect(screen.getByText('其余 3 个技能按同样规则冻结。')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('wizard-submit'));
@@ -479,47 +494,27 @@ describe('WizardPage', () => {
     expect(screen.getByTestId('node-view')).toHaveAttribute('data-node', 'clarify');
     expect(screen.getByRole('heading', { level: 1, name: '商品详情页推荐位' })).toBeInTheDocument();
     expect(screen.getByTestId('task-list')).toBeInTheDocument();
-    expect(screen.queryByTestId('wizard-step-4')).toBeNull();
+    expect(screen.queryByTestId('wizard-step-3')).toBeNull();
 
     const created = api.getSnapshot().iterations.find((item) => item.id === 'it-712374812')!;
     expect(created).toBeTruthy();
     expect(created.title).toBe('商品详情页推荐位');
-    expect(created.agent).toBe('claude');
+    expect(created.agent).toBe('codex');
     expect(created.developmentBranch).toBe('main');
     expect(created.targetBranch).toBe('qa');
-    expect(created.config.apiSource).toBe('infer');
+    expect(created.config.apiSource).toBe('apifox');
     expect(created.prd.url).toBe(STORY_URL);
     expect(created.tasks).toHaveLength(4);
   });
 
-  it('directly opens step 3 and validates references, mode, prefixes and sources', async () => {
-    const { api, user } = setupApp({ route: { page: 'wizard', projectId: 'p-panda', step: 3 } });
-    expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
+  it('directly opens step 2 and validates API source, mode and location', async () => {
+    const { api, user } = setupApp({ route: { page: 'wizard', projectId: 'p-panda', step: 2 } });
+    expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-source-apifox')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('连接器与范围')).toBe(screen.getByTestId('wizard-api-location'));
-
-    // Reference files start from the project defaults (2 entries); add with Enter, add with the
-    // button, dedupe, ignore blank, then remove.
-    const refInput = screen.getByTestId('wizard-ref-input');
-    const refRows = () => screen.getByTestId('wizard-step-3').querySelectorAll('.diff-row');
-    expect(refRows()).toHaveLength(2);
-    expect(refInput).toHaveValue('');
-    // Adding a blank reference is a no-op.
-    await user.click(screen.getByTestId('wizard-ref-add'));
-    expect(refRows()).toHaveLength(2);
-    await user.type(refInput, 'packages/a.ts{Enter}');
-    expect(refRows()).toHaveLength(3);
-    await user.type(screen.getByTestId('wizard-ref-input'), 'packages/b.ts');
-    await user.click(screen.getByTestId('wizard-ref-add'));
-    expect(refRows()).toHaveLength(4);
-    await user.type(screen.getByTestId('wizard-ref-input'), 'packages/a.ts{Enter}');
-    expect(refRows()).toHaveLength(4);
-    await user.click(screen.getByTestId('wizard-ref-add'));
-    expect(refRows()).toHaveLength(4);
-    await user.click(screen.getByRole('button', { name: '移除参考文件 packages/a.ts' }));
-    expect(refRows()).toHaveLength(3);
-    expect(screen.getByText('packages/b.ts')).toBeInTheDocument();
-    expect(screen.queryByText('packages/a.ts')).toBeNull();
+    expect(screen.getByTestId('wizard-apifox-summary')).toHaveTextContent('chapanda-website-service');
+    expect(screen.queryByTestId('wizard-mock-prefix')).toBeNull();
+    expect(screen.queryByTestId('wizard-target-branch')).toBeNull();
+    expect(screen.queryByTestId('wizard-ref-input')).toBeNull();
 
     // Mode segment.
     await user.click(screen.getByTestId('wizard-mode-real'));
@@ -528,25 +523,11 @@ describe('WizardPage', () => {
     await user.click(screen.getByTestId('wizard-mode-mock'));
     expect(screen.getByTestId('wizard-mode-mock')).toHaveAttribute('aria-checked', 'true');
 
-    // Prefix validation.
-    const mockPrefix = screen.getByTestId('wizard-mock-prefix');
-    const realPrefix = screen.getByTestId('wizard-real-prefix');
-    await user.clear(mockPrefix);
-    await user.type(mockPrefix, 'mock');
-    await user.click(screen.getByTestId('wizard-next'));
-    expect(screen.getByTestId('wizard-errors')).toHaveTextContent('Mock 前缀必须以 / 开头');
-    await user.clear(mockPrefix);
-    await user.type(mockPrefix, '/mock/');
-    await user.clear(realPrefix);
-    await user.type(realPrefix, 'api');
-    await user.click(screen.getByTestId('wizard-next'));
-    expect(screen.getByTestId('wizard-errors')).toHaveTextContent('真实前缀必须以 / 开头');
-    await user.clear(realPrefix);
-    await user.type(realPrefix, '/api/');
-
     // Source switching and location.
     await user.click(screen.getByTestId('wizard-source-local-md'));
     expect(screen.getByLabelText('本地 Markdown 路径')).toBe(screen.getByTestId('wizard-api-location'));
+    await user.click(screen.getByTestId('wizard-next'));
+    expect(screen.getByTestId('wizard-errors')).toHaveTextContent('请填写文档链接或文件定位');
     await user.type(screen.getByTestId('wizard-api-location'), 'docs/api/commodity.md');
     await user.click(screen.getByTestId('wizard-source-infer'));
     expect(screen.getByLabelText('无需额外资料')).toBe(screen.getByTestId('wizard-api-location'));
@@ -555,54 +536,47 @@ describe('WizardPage', () => {
     await user.click(screen.getByTestId('wizard-source-local-md'));
     await user.type(screen.getByTestId('wizard-api-location'), 'docs/api/commodity.md');
     await user.click(screen.getByTestId('wizard-next'));
-    expect(await screen.findByTestId('wizard-step-4')).toBeInTheDocument();
+    expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
 
-    // Step 4 aggregates all step errors and blocks submit until they are fixed.
-    expect(screen.getByTestId('wizard-step-4')).toHaveTextContent('配置待补齐');
+    // Step 3 aggregates all step errors and blocks submit until they are fixed.
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('配置待补齐');
     await user.click(screen.getByTestId('wizard-submit'));
     const gate = (await screen.findByText('启动门禁未通过：')).closest('[role="alert"]') as HTMLElement;
     expect(gate).not.toBeNull();
     expect(gate).toHaveTextContent('启动门禁未通过：');
     expect(gate).toHaveTextContent('请选择一条飞书需求');
     expect(gate).toHaveTextContent('PRD 需要是飞书云文档链接（https://…）');
-    expect(screen.getByTestId('wizard-step-4')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-step-3')).toBeInTheDocument();
 
-    // Editing step 3 and going back keeps the wizard open and the values intact.
+    // Editing step 2 and going back keeps the wizard open and the values intact.
     await user.click(screen.getByTestId('wizard-back'));
-    expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
+    expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-api-location')).toHaveValue('docs/api/commodity.md');
     expect(api.getSnapshot().iterations.filter((item) => item.projectId === 'p-panda')).toHaveLength(4);
   });
 
-  it('renders a complete step 4 draft and lets review cards jump between steps', async () => {
+  it('renders a complete step 3 draft and lets review cards jump between steps', async () => {
     const wizard = makeWizard({
-      step: 4,
+      step: 3,
       workItemId: '712374812',
       storyTitle: '商品详情页推荐位',
       storyUrl: 'https://project.feishu.cn/chapanda_project/story/detail/712374812',
       prdUrl: STORY_URL,
       apiLocation: '商品中心',
-      referenceFiles: ['packages/a.ts'],
     });
     const { user } = setupApp({
-      route: { page: 'wizard', projectId: 'p-panda', step: 4 },
+      route: { page: 'wizard', projectId: 'p-panda', step: 3 },
       initialWizard: wizard,
     });
-    expect(screen.getByTestId('wizard-step-4')).toBeInTheDocument();
-    expect(screen.getByText('Apifox MCP · 商品中心')).toBeInTheDocument();
-    expect(screen.getByText('/mock/ · 参考文件 1 个')).toBeInTheDocument();
-    expect(screen.getByText('Codex · main · qa')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-step-3')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('chapanda-website-service');
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('Codex');
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('qa');
 
-    await user.click(screen.getByRole('button', { name: /^Agent 与分支/ }));
+    await user.click(screen.getByRole('button', { name: /^开发分支与 API/ }));
     expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
     await user.click(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
-    await user.click(screen.getByTestId('wizard-next'));
-    expect(await screen.findByTestId('wizard-step-4')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^API 配置/ }));
-    expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
-    await user.click(screen.getByTestId('wizard-next'));
-    await screen.findByTestId('wizard-step-4');
     await user.click(screen.getByRole('button', { name: /^需求与 PRD/ }));
     expect(await screen.findByTestId('wizard-step-1')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-prd-input')).toHaveValue(STORY_URL);
@@ -701,7 +675,7 @@ describe('WizardPage', () => {
     expect(screen.getByTestId('wizard-step-1')).toBeInTheDocument();
   });
 
-  it('reports an unavailable agent and a missing development branch on step 2', async () => {
+  it('reports an unavailable project agent and a missing development branch on step 2', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     snapshot.settings.agents = snapshot.settings.agents.map((agent) =>
       agent.kind === 'codex' ? { ...agent, available: false } : agent,
@@ -713,10 +687,9 @@ describe('WizardPage', () => {
       initialWizard: wizard,
     });
     expect(screen.getByTestId('wizard-step-2')).toBeInTheDocument();
-    expect(screen.getByTestId('wizard-agent-codex')).toBeDisabled();
     await user.click(screen.getByTestId('wizard-next'));
     const errors = screen.getByTestId('wizard-errors');
-    expect(errors).toHaveTextContent('所选 Agent 当前不可用');
+    expect(errors).toHaveTextContent('项目默认 Agent 当前不可用，请到项目设置更换');
     expect(errors).toHaveTextContent('开发主分支必须是项目中已存在的分支');
     expect(screen.getByTestId('wizard-step-2')).toBeInTheDocument();
   });
@@ -732,7 +705,7 @@ describe('WizardPage', () => {
   it('returns to the project list from the missing-project breadcrumb', async () => {
     const { user } = staleRoute({ page: 'wizard', projectId: 'p-gone', step: 1 });
     expect(screen.getByText('找不到要启动迭代的项目')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     expect(screen.getByTestId('project-grid')).toBeInTheDocument();
   });
@@ -758,18 +731,23 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('connector-feishuProject')).toHaveTextContent('尾号 ab12 · 全局 MCP 导入');
     expect(screen.getByTestId('connector-yunxiao')).toHaveTextContent('Git push ✓');
     expect(screen.getByTestId('connector-github')).toHaveTextContent('Git push ✓');
-    expect(screen.getByTestId('connector-agents')).toHaveTextContent('3 个可用');
-    expect(screen.getByTestId('connector-agents')).toHaveTextContent('当前默认：Codex');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('Code Agent');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('配置指引');
+    expect(screen.queryByTestId('agent-status-codex')).toBeNull();
+    expect(screen.getByTestId('connector-apifox')).toHaveTextContent('Apifox MCP');
+    expect(screen.getByTestId('connector-apifox')).toHaveTextContent('已连接');
 
-    const before = api.getSnapshot().settings.connectors.find((item) => item.kind === 'apifox')!.verifiedAt;
-    await user.click(screen.getByTestId('verify-connector-apifox'));
+    const before = api.getSnapshot().settings.connectors.find((item) => item.kind === 'yunxiao')!.verifiedAt;
+    await user.click(screen.getByTestId('verify-connector-yunxiao'));
     await waitFor(() =>
-      expect(api.getSnapshot().settings.connectors.find((item) => item.kind === 'apifox')!.verifiedAt).not.toBe(before),
+      expect(api.getSnapshot().settings.connectors.find((item) => item.kind === 'yunxiao')!.verifiedAt).not.toBe(
+        before,
+      ),
     );
 
-    await user.click(screen.getByTestId('configure-connector-apifox'));
+    await user.click(screen.getByTestId('configure-connector-github'));
     expect(await screen.findByTestId('credential-dialog')).toBeInTheDocument();
-    expect(screen.getByText('Apifox MCP · 连接配置')).toBeInTheDocument();
+    expect(screen.getByText('GitHub · 连接配置')).toBeInTheDocument();
     await user.click(screen.getByTestId('credential-cancel'));
     expect(screen.queryByTestId('credential-dialog')).toBeNull();
 
@@ -778,11 +756,6 @@ describe('SettingsPage', () => {
     expect(screen.getByText('飞书项目 · 连接配置')).toBeInTheDocument();
     await user.click(screen.getByTestId('credential-import-global'));
     await waitFor(() => expect(screen.queryByTestId('credential-dialog')).toBeNull());
-
-    await user.click(screen.getByRole('button', { name: '查看状态' }));
-    expect(await screen.findByTestId('agents-section')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '← 返回连接器与凭证' }));
-    expect(await screen.findByTestId('connectors-section')).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: '内置技能' }));
     expect(await screen.findByTestId('skills-section')).toBeInTheDocument();
@@ -832,10 +805,10 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('connector-yunxiao')).toHaveTextContent('Git push 未验证');
     expect(screen.getByTestId('connector-github')).toHaveTextContent('Git push ✗');
     expect(screen.getByTestId('connector-feishuDoc')).toHaveTextContent('待验证');
-    expect(screen.getByTestId('connector-apifox')).not.toHaveTextContent('Git push');
+    expect(screen.getByTestId('connector-apifox')).toHaveTextContent('Apifox MCP');
   });
 
-  it('uploads a valid skill package, confirms two versions and rolls back then restores', async () => {
+  it('uploads a valid skill package and confirms two versions with the new glass action buttons', async () => {
     const { api, user } = setupApp({ route: { page: 'settings', section: 'skills' } });
     expect(screen.getByRole('heading', { level: 1, name: '内置技能' })).toBeInTheDocument();
     expect(screen.getByText('1 个覆盖生效')).toBeInTheDocument();
@@ -845,16 +818,15 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('skill-api-apifox')).toHaveTextContent('内置默认');
     expect(screen.getByTestId('skill-api-apifox')).toHaveTextContent('v1.2.0');
 
-    // Both upload entry points open the hidden file input.
-    await user.click(screen.getByTestId('skill-upload-button'));
-    await user.click(within(row).getByRole('button', { name: '上传覆盖' }));
-
-    // Viewing content from the row.
-    await user.click(screen.getByTestId('skill-view-api-apifox'));
-    expect(await screen.findByTestId('skill-content-dialog')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('api-apifox · v1.2.0')).toBeInTheDocument());
-    await user.click(screen.getByTestId('skill-content-close'));
-    expect(screen.queryByTestId('skill-content-dialog')).toBeNull();
+    // Each skill is a card with an icon-only edit action and the green upload override action.
+    expect(screen.queryByTestId('skill-upload-button')).toBeNull();
+    expect(within(row).queryByTestId('skill-view-story-clarify')).toBeNull();
+    expect(within(row).getByTestId('skill-edit-story-clarify')).toBeInTheDocument();
+    expect(within(row).getByTestId('skill-edit-story-clarify')).toHaveAttribute('aria-label', '编辑');
+    expect(within(row).getByTestId('skill-upload-story-clarify')).toBeInTheDocument();
+    expect(screen.queryByTestId('skill-restore-story-clarify')).toBeNull();
+    expect(screen.queryByTestId('skill-rollback-story-clarify')).toBeNull();
+    expect(screen.getByTestId('skills-section')).not.toHaveTextContent('无在线代码编辑器');
 
     const input = screen.getByTestId('skill-upload-input');
     const packageOne = JSON.stringify({
@@ -889,25 +861,8 @@ describe('SettingsPage', () => {
     expect(dialog).toHaveTextContent('版本 v1.6.0（当前生效 v1.5.0）');
     await user.click(within(dialog).getByTestId('skill-upload-confirm'));
     await waitFor(() => expect(screen.queryByTestId('skill-upload-dialog')).toBeNull());
-    const rollback = screen.getByTestId('skill-rollback-story-clarify');
-    expect(rollback).toHaveTextContent('回退上一覆盖 v1.5.0');
-
-    await user.click(rollback);
-    expect(screen.getByTestId('confirm-dialog')).toHaveTextContent('回退到上一覆盖版本？');
-    await user.click(screen.getByTestId('confirm-submit'));
-    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
-    expect(api.getSnapshot().settings.skills.find((item) => item.skillId === 'story-clarify')!.version).toBe('1.5.0');
-    await waitFor(() => expect(screen.getByTestId('skill-story-clarify')).toHaveTextContent('v1.5.0'));
-
-    await user.click(screen.getByTestId('skill-restore-story-clarify'));
-    await user.click(screen.getByTestId('confirm-submit'));
-    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
-    const skill = api.getSnapshot().settings.skills.find((item) => item.skillId === 'story-clarify')!;
-    expect(skill.source).toBe('builtin');
-    expect(skill.version).toBe('1.3.0');
-    expect(screen.getByTestId('skill-story-clarify')).toHaveTextContent('v1.3.0');
-    expect(screen.getByTestId('skill-story-clarify')).toHaveTextContent('内置默认');
-    expect(screen.queryByTestId('skill-restore-story-clarify')).toBeNull();
+    expect(api.getSnapshot().settings.skills.find((item) => item.skillId === 'story-clarify')!.version).toBe('1.6.0');
+    expect(screen.getByTestId('skill-story-clarify')).toHaveTextContent('v1.6.0');
   });
 
   it('rejects an invalid skill package and surfaces parse failures', async () => {
@@ -935,9 +890,9 @@ describe('SettingsPage', () => {
     await user.click(within(dialog).getByTestId('skill-upload-cancel'));
   });
 
-  it('edits and restores global defaults, toggles reminders and opens the reminders page', async () => {
-    const { api, user } = setupApp({ route: { page: 'settings', section: 'defaults' } });
-    expect(screen.getByRole('heading', { level: 1, name: '全局默认与提醒' })).toBeInTheDocument();
+  it('edits and restores global self-check, toggles reminders in their own section and opens the reminders page', async () => {
+    const { api, user } = setupApp({ route: { page: 'settings', section: 'self-check' } });
+    expect(screen.getByRole('heading', { level: 1, name: '全局自检配置' })).toBeInTheDocument();
     const prompt = screen.getByTestId('global-selfcheck-prompt');
     expect(prompt).toHaveValue(api.getSnapshot().settings.globalSelfCheckPrompt);
     const rounds = screen.getByTestId('selfcheck-max-rounds');
@@ -963,6 +918,8 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(api.getSnapshot().settings.globalSelfCheckPrompt).toBeNull());
     await waitFor(() => expect(screen.getByTestId('global-selfcheck-prompt')).toHaveValue(''));
 
+    await user.click(screen.getByRole('link', { name: '提醒设置' }));
+    expect(await screen.findByRole('heading', { level: 1, name: '提醒设置' })).toBeInTheDocument();
     const toggleSection = screen.getByTestId('reminder-toggle-section');
     expect(toggleSection).toHaveTextContent('已开启');
     await user.click(screen.getByRole('switch'));
@@ -975,43 +932,29 @@ describe('SettingsPage', () => {
     // The shared settings nav switches sections without leaving the page.
     await user.click(screen.getByRole('link', { name: '内置技能' }));
     expect(await screen.findByTestId('skills-section')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: '全局默认与提醒' }));
-    expect(await screen.findByTestId('defaults-section')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: '全局自检配置' }));
+    expect(await screen.findByTestId('self-check-section')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: '提醒设置' }));
+    expect(await screen.findByTestId('reminder-toggle-section')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '打开提醒中心 →' }));
     expect(await screen.findByTestId('notification-center')).toBeInTheDocument();
     expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'reminders');
   });
 
-  it('renders the agents section and switches back to connectors', async () => {
-    const { user } = setupApp({ route: { page: 'settings', section: 'agents' } });
-    expect(screen.getByRole('heading', { level: 1, name: 'Agent 状态' })).toBeInTheDocument();
-    const section = screen.getByTestId('agents-section');
-    expect(section).toHaveTextContent('3 个可用');
-    expect(section).toHaveTextContent('Codex');
-    expect(section).toHaveTextContent('0.9.2');
-    expect(section).toHaveTextContent('默认 Agent · 插件适配完整');
-    expect(section).toHaveTextContent('Claude Code');
-    expect(section).toHaveTextContent('DSH');
-    await user.click(screen.getByRole('button', { name: '← 返回连接器与凭证' }));
-    expect(await screen.findByTestId('connectors-section')).toBeInTheDocument();
-  });
-
-  it('renders agent fallbacks for unavailable agents and missing details', () => {
-    const snapshot = createFixedDemoSnapshot('clarify');
-    snapshot.settings.agents = [
-      { kind: 'codex', label: 'Codex', available: true, version: null, detail: null },
-      { kind: 'claude', label: 'Claude Code', available: false, version: '1.0.0', detail: null },
-      { kind: 'dsh', label: 'DSH', available: false, version: null, detail: '自定义环境' },
-    ];
-    setupApp({ snapshot, route: { page: 'settings', section: 'agents' } });
-    const section = screen.getByTestId('agents-section');
-    expect(section).toHaveTextContent('1 个可用');
-    expect(section).toHaveTextContent('本机已探测到该 Agent');
-    expect(section).toHaveTextContent('本机未探测到该 Agent 或未登录');
-    expect(section).toHaveTextContent('自定义环境');
-    expect(section).toHaveTextContent('可用');
-    expect(section).toHaveTextContent('不可用');
+  it('keeps the agent status card inside connectors and opens the agent config dialog', async () => {
+    const { user } = setupApp({ route: { page: 'settings', section: 'connectors' } });
+    const section = screen.getByTestId('connectors-section');
+    expect(section).toHaveTextContent('Code Agent');
+    expect(screen.getByTestId('connector-agents')).toBeInTheDocument();
+    expect(screen.getByTestId('configure-agent')).toBeInTheDocument();
+    // Apifox access credentials are global again; the project only selects an Apifox project.
+    expect(screen.getByTestId('connector-apifox')).toBeInTheDocument();
+    await user.click(screen.getByTestId('configure-agent'));
+    expect(await screen.findByTestId('agent-config-dialog')).toBeInTheDocument();
+    await user.click(screen.getByTestId('agent-config-close'));
+    await user.click(screen.getByRole('link', { name: '内置技能' }));
+    expect(await screen.findByTestId('skills-section')).toBeInTheDocument();
   });
 });
 
@@ -1036,7 +979,7 @@ describe('RemindersPage', () => {
     expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-node', 'design');
     expect(api.getSnapshot().notifications.find((item) => item.id === 'ntf-1')!.read).toBe(true);
 
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     await user.click(screen.getByRole('button', { name: '查看全部 →' }));
     await screen.findByTestId('notification-center');

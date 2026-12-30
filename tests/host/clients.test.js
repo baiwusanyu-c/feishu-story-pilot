@@ -1463,46 +1463,78 @@ describe('FeishuDocClient', () => {
 
 /* ========================================================================== ApifoxClient */
 
-describe('ApifoxClient', () => {
-  it('listProjects unwraps common response envelopes and skips unusable items', async () => {
-    const cases = [
-      { body: { data: [{ id: 1, name: '商品中心' }] }, expected: [{ id: 1, name: '商品中心' }] },
-      {
-        body: { data: { list: [{ projectId: 2, projectName: '订单中心' }], total: 1 } },
-        expected: [{ id: 2, name: '订单中心' }],
-      },
-      { body: { data: { items: [{ id: '3', name: '' }] } }, expected: [{ id: '3', name: '' }] },
-      { body: { data: { data: [{ id: 4, name: 'D' }] } }, expected: [{ id: 4, name: 'D' }] },
-      { body: { data: { projects: [{ id: 5, name: 'E' }] } }, expected: [{ id: 5, name: 'E' }] },
-      { body: { list: [{ id: 6, name: 'F' }] }, expected: [{ id: 6, name: 'F' }] },
-      { body: { data: { list: [], total: 0 } }, expected: [] },
-      {
-        body: {
-          data: [null, { name: 'no id' }, { id: '', name: 'empty id' }, { id: 1, name: 'A' }, { id: 1, name: 'dup' }],
+function createApifoxMcpFetch(
+  handler,
+  { sse = false, sessionId = 'apifox-sess-1', tools = [{ name: 'discoverMethods' }, { name: 'readMethod' }] } = {},
+) {
+  const requests = [];
+  const fetchImpl = async (url, init = {}) => {
+    const body = parseBody(init);
+    const entry = { url: String(url), method: init.method ?? 'GET', headers: init.headers ?? {}, body };
+    requests.push(entry);
+    if (!body || typeof body !== 'object') return jsonResponse({ error: 'bad request' }, 400);
+    if (body.method === 'initialize') {
+      const response = {
+        jsonrpc: '2.0',
+        id: body.id,
+        result: {
+          protocolVersion: '2025-03-26',
+          capabilities: {},
+          serverInfo: { name: 'apifox-mcp-server', version: '1.0.0' },
         },
-        expected: [{ id: 1, name: 'A' }],
-      },
-      { body: { data: { rows: [{ project_id: '7', title: 'G' }] } }, expected: [{ id: '7', name: 'G' }] },
-    ];
-    for (const { body, expected } of cases) {
-      const { fetchImpl, requests } = createFetch(() => jsonResponse(body));
-      const client = new ApifoxClient({ token: 'apifox-token-1234', fetchImpl, retryDelayMs: 0 });
-      const projects = await client.listProjects();
-      expect(projects).toEqual(expected);
-      expect(requests[0].url).toBe('https://api.apifox.com/api/v1/projects?page=1&pageSize=20');
-      expect(requests[0].headers.authorization).toBe('Bearer apifox-token-1234');
+      };
+      return sse
+        ? sseResponse([response], 200, { 'mcp-session-id': sessionId })
+        : jsonResponse(response, 200, { 'mcp-session-id': sessionId });
     }
+    if (body.method === 'tools/list') {
+      return jsonResponse({ jsonrpc: '2.0', id: body.id, result: { tools } });
+    }
+    if (body.method === 'tools/call') {
+      const outcome = await handler(body.params?.name, body.params?.arguments ?? {}, entry);
+      if (outcome instanceof Response) return outcome;
+      return jsonResponse({ jsonrpc: '2.0', id: body.id, result: outcome });
+    }
+    return jsonResponse({ jsonrpc: '2.0', id: body.id, error: { code: -32601, message: 'method not found' } });
+  };
+  return { fetchImpl, requests };
+}
+
+describe('ApifoxClient', () => {
+  it('uses MCP initialize → tools/list → readMethod(listProjects) with the required headers', async () => {
+    const server = createApifoxMcpFetch(() =>
+      toolPayload({
+        success: true,
+        data: [
+          { id: 1, name: '商品中心' },
+          { projectId: 2, projectName: '订单中心' },
+          { id: '' },
+          { id: 1, name: 'dup' },
+        ],
+      }),
+    );
+    const client = new ApifoxClient({ token: 'apifox-token-1234', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
+    const tools = await client.listTools();
+    expect(tools.map((tool) => tool.name)).toEqual(['discoverMethods', 'readMethod']);
+    const projects = await client.listProjects();
+    expect(projects).toEqual([
+      { id: 1, name: '商品中心' },
+      { id: 2, name: '订单中心' },
+    ]);
+    expect(server.requests.map((request) => request.body.method)).toEqual(['initialize', 'tools/list', 'tools/call']);
+    expect(server.requests[0].url).toBe('https://api.apifox.com/mcp');
+    expect(server.requests[0].headers.authorization).toBe('Bearer apifox-token-1234');
+    expect(server.requests[0].headers['x-apifox-api-version']).toBe('2025-09-01');
+    expect(server.requests[1].headers['mcp-session-id']).toBe('apifox-sess-1');
+    expect(server.requests[2].body.params).toEqual({
+      name: 'readMethod',
+      arguments: { method: 'listProjects', params: {} },
+    });
   });
 
-  it('listProjects follows total up to maxPages and uses a custom endpoint', async () => {
-    const all = Array.from({ length: 45 }, (_, index) => ({ id: index + 1, name: `P${index + 1}` }));
-    const server = createFetch((entry) => {
-      const url = new URL(entry.url);
-      const page = Number(url.searchParams.get('page'));
-      const pageSize = Number(url.searchParams.get('pageSize'));
-      return jsonResponse({
-        data: { list: all.slice((page - 1) * pageSize, page * pageSize), pagination: { total: 45 } },
-      });
+  it('parses SSE MCP responses and supports a custom endpoint', async () => {
+    const server = createApifoxMcpFetch(() => toolPayload({ success: true, data: [{ id: 7, name: 'SSE 项目' }] }), {
+      sse: true,
     });
     const client = new ApifoxClient({
       token: 't',
@@ -1510,113 +1542,89 @@ describe('ApifoxClient', () => {
       fetchImpl: server.fetchImpl,
       retryDelayMs: 0,
     });
-    const projects = await client.listProjects();
-    expect(projects).toHaveLength(45);
-    expect(projects[44]).toEqual({ id: 45, name: 'P45' });
-    expect(server.requests).toHaveLength(3);
-    expect(server.requests[0].url).toBe('https://apifox.example.test/api/v1/projects?page=1&pageSize=20');
-    expect(server.requests[2].url).toContain('page=3&pageSize=20');
-
-    const many = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `Q${index + 1}` }));
-    const capped = createFetch((entry) => {
-      const url = new URL(entry.url);
-      const page = Number(url.searchParams.get('page'));
-      return jsonResponse({ data: { list: many.slice((page - 1) * 20, page * 20), total: 100 } });
-    });
-    const cappedProjects = await new ApifoxClient({
-      token: 't',
-      fetchImpl: capped.fetchImpl,
-      retryDelayMs: 0,
-    }).listProjects();
-    expect(cappedProjects).toHaveLength(60);
-    expect(capped.requests).toHaveLength(3);
-
-    // total reported through a nested meta object also works
-    const metaServer = createFetch(() => jsonResponse({ data: { list: [{ id: 1, name: 'A' }], meta: { total: 1 } } }));
-    expect(
-      await new ApifoxClient({ token: 't', fetchImpl: metaServer.fetchImpl, retryDelayMs: 0 }).listProjects(),
-    ).toHaveLength(1);
+    expect(await client.listProjects()).toEqual([{ id: 7, name: 'SSE 项目' }]);
+    expect(server.requests[0].url).toBe('https://apifox.example.test/mcp');
   });
 
-  it('verify() returns projects on success and maps auth/network/API failures', async () => {
-    const ok = createFetch(() =>
-      jsonResponse({
+  it('verify() returns projects on success, checks the configured project and maps failures', async () => {
+    const okServer = createApifoxMcpFetch(() => toolPayload({ success: true, data: [{ id: '1', name: '商品中心' }] }));
+    const verified = await new ApifoxClient({
+      token: 't',
+      fetchImpl: okServer.fetchImpl,
+      retryDelayMs: 0,
+    }).verify();
+    expect(verified).toMatchObject({ ok: true, message: 'Apifox 连接正常', apiOk: true });
+    expect(verified.detail).toContain('MCP 可用 · 2 个工具');
+    expect(verified.projects).toEqual([{ id: '1', name: '商品中心' }]);
+
+    const matched = await new ApifoxClient({
+      token: 't',
+      fetchImpl: okServer.fetchImpl,
+      retryDelayMs: 0,
+    }).verify({ projectId: '1' });
+    expect(matched).toMatchObject({ ok: true, project: { id: '1', name: '商品中心' } });
+    expect(matched.detail).toContain('商品中心');
+
+    const missing = await new ApifoxClient({
+      token: 't',
+      fetchImpl: okServer.fetchImpl,
+      retryDelayMs: 0,
+    }).verify({ projectId: '999' });
+    expect(missing).toMatchObject({ ok: false, status: 'permission_denied', apiOk: false });
+    expect(missing.message).toContain('Apifox 项目中未找到或无权访问');
+
+    const auth = await new ApifoxClient({
+      token: 't',
+      fetchImpl: async () => jsonResponse({ message: 'unauthorized' }, 401),
+      retryDelayMs: 0,
+    }).verify();
+    expect(auth).toMatchObject({ ok: false, status: 'auth_failed' });
+
+    const network = await new ApifoxClient({
+      token: 't',
+      fetchImpl: async () => {
+        throw new Error('boom');
+      },
+      retryDelayMs: 0,
+    }).verify();
+    expect(network).toMatchObject({ ok: false, status: 'unreachable' });
+
+    const html = await new ApifoxClient({
+      token: 't',
+      fetchImpl: async () =>
+        new Response('<html>help</html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+      retryDelayMs: 0,
+    }).verify();
+    expect(html).toMatchObject({ ok: false, status: 'unknown', apiOk: false });
+    expect(html.message).toContain('非 JSON-RPC');
+
+    const rpcError = await new ApifoxClient({
+      token: 't',
+      fetchImpl: async () => jsonResponse({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'token revoked' } }),
+      retryDelayMs: 0,
+    }).verify();
+    expect(rpcError).toMatchObject({ ok: false, status: 'unknown', apiOk: false });
+    expect(rpcError.message).toContain('token revoked');
+  });
+
+  it('resolveScope maps a path / project name to a visible project best-effort', async () => {
+    const server = createApifoxMcpFetch(() =>
+      toolPayload({
+        success: true,
         data: [
           { id: 1, name: '商品中心' },
           { id: 2, name: '订单中心' },
         ],
       }),
     );
-    const verified = await new ApifoxClient({ token: 't', fetchImpl: ok.fetchImpl, retryDelayMs: 0 }).verify();
-    expect(verified).toEqual({
-      ok: true,
-      message: 'Apifox 连接正常',
-      detail: '2 个项目',
-      projects: [
-        { id: 1, name: '商品中心' },
-        { id: 2, name: '订单中心' },
-      ],
-      apiOk: true,
-    });
-
-    const auth = new ApifoxClient({
-      token: 't',
-      fetchImpl: createFetch(() => jsonResponse({ message: 'unauthorized' }, 401)).fetchImpl,
-      retryDelayMs: 0,
-    });
-    expect(await auth.verify()).toEqual({
-      ok: false,
-      message: 'Apifox 凭证无效或已过期',
-      status: 'auth_failed',
-      apiOk: false,
-    });
-    await expect(auth.listProjects()).rejects.toBeInstanceOf(ApifoxError);
-    await expect(auth.listProjects()).rejects.toMatchObject({ code: 'apifox_auth_failed', status: 401 });
-
-    const network = new ApifoxClient({
-      token: 't',
-      fetchImpl: createFetch(() => {
-        throw new TypeError('socket hang up');
-      }).fetchImpl,
-      retryDelayMs: 0,
-    });
-    expect(await network.verify()).toMatchObject({ ok: false, status: 'unreachable', apiOk: false });
-
-    const server = new ApifoxClient({
-      token: 't',
-      fetchImpl: createFetch(() => jsonResponse({ message: 'server error' }, 500)).fetchImpl,
-      retryDelayMs: 0,
-    });
-    const serverResult = await server.verify();
-    expect(serverResult).toMatchObject({ ok: false, status: 'unknown', apiOk: false });
-    expect(serverResult.message).toContain('server error');
-  });
-
-  it('resolveScope maps a path / project name to a visible project best-effort', async () => {
-    const projectsBody = {
-      data: [
-        { id: 1, name: '商品中心' },
-        { id: 2, name: '订单中心' },
-        { id: 3, name: '商品' },
-      ],
-    };
-    const server = createFetch(() => jsonResponse(projectsBody));
     const client = new ApifoxClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
-    expect(await client.resolveScope({ path: '商品中心 / 商品 / SKU / 库存' })).toEqual({
+    expect(await client.resolveScope({ projectName: '订单中心' })).toEqual({ projectId: 2, projectName: '订单中心' });
+    expect(await client.resolveScope({ path: '商品中心 / 商品 / SKU' })).toEqual({
       projectId: 1,
       projectName: '商品中心',
     });
-    expect(await client.resolveScope({ projectName: '商品' })).toEqual({ projectId: 3, projectName: '商品' });
-    expect(await client.resolveScope({ projectName: '订单' })).toEqual({ projectId: 2, projectName: '订单中心' });
-    expect(await client.resolveScope({ path: '不存在 > A > B' })).toEqual({ projectName: '不存在' });
-    expect(await client.resolveScope({})).toEqual({ projectName: '' });
-
-    const failing = new ApifoxClient({
-      token: 't',
-      fetchImpl: createFetch(() => jsonResponse({ message: 'oops' }, 500)).fetchImpl,
-      retryDelayMs: 0,
-    });
-    expect(await failing.resolveScope({ projectName: '商品中心' })).toEqual({ projectName: '商品中心' });
+    expect(await client.resolveScope({ projectName: '不存在' })).toEqual({ projectName: '不存在' });
+    expect(await client.resolveScope()).toEqual({ projectName: '' });
   });
 });
 
@@ -2790,41 +2798,52 @@ describe('FeishuDocClient — edge cases', () => {
 });
 
 describe('ApifoxClient — edge cases', () => {
-  it('listProjects handles top-level arrays, primitives, nested-empty envelopes and missing names', async () => {
+  it('normalizes array / envelope project payloads and rejects unusable tool text', async () => {
     const cases = [
-      { body: [{ id: 1, name: 'top' }], expected: [{ id: 1, name: 'top' }] },
-      { body: null, expected: [] },
-      { body: 'oops', expected: [] },
-      { body: { data: { data: { list: [] } } }, expected: [] },
-      { body: { data: {}, total: 3 }, expected: [] },
-      { body: { data: [{ id: 8 }] }, expected: [{ id: 8, name: '' }] },
-      { body: { data: { list: [{ id: 9, name: 'N' }], pagination: {}, meta: {} } }, expected: [{ id: 9, name: 'N' }] },
+      { payload: [{ id: 1, name: 'top' }], expected: [{ id: 1, name: 'top' }] },
+      { payload: { success: true, data: { list: [{ id: 9, name: 'N' }] } }, expected: [{ id: 9, name: 'N' }] },
+      { payload: { data: [{ id: 8 }] }, expected: [{ id: 8, name: '' }] },
+      { payload: { data: [] }, expected: [] },
     ];
-    for (const { body, expected } of cases) {
-      const { fetchImpl } = createFetch(() => jsonResponse(body));
-      const client = new ApifoxClient({ token: 't', fetchImpl, retryDelayMs: 0 });
+    for (const { payload, expected } of cases) {
+      const server = createApifoxMcpFetch(() => toolPayload(payload));
+      const client = new ApifoxClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
       expect(await client.listProjects()).toEqual(expected);
     }
+    const badText = createApifoxMcpFetch(() => ({ content: [{ type: 'text', text: 'oops' }] }));
+    await expect(
+      new ApifoxClient({ token: 't', fetchImpl: badText.fetchImpl, retryDelayMs: 0 }).listProjects(),
+    ).rejects.toMatchObject({ code: 'apifox_parse_error' });
+    const failed = createApifoxMcpFetch(() => toolPayload({ success: false, message: 'permission denied' }));
+    await expect(
+      new ApifoxClient({ token: 't', fetchImpl: failed.fetchImpl, retryDelayMs: 0 }).listProjects(),
+    ).rejects.toMatchObject({ code: 'apifox_mcp_error' });
+    const toolErrorServer = createApifoxMcpFetch(() => toolError('boom'));
+    await expect(
+      new ApifoxClient({ token: 't', fetchImpl: toolErrorServer.fetchImpl, retryDelayMs: 0 }).listProjects(),
+    ).rejects.toMatchObject({ code: 'apifox_mcp_error' });
   });
 
-  it('supports query-less requests and non-ApifoxError failures in verify', async () => {
-    const server = createFetch(() => jsonResponse({ data: [] }));
+  it('tolerates project-list failures during a token-only verify and rejects non-ApifoxError failures', async () => {
+    const server = createApifoxMcpFetch(() => toolError('list denied'));
     const client = new ApifoxClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
-    expect(await client._get('/ping')).toEqual({ data: [] });
-    expect(server.requests[0].url).toBe('https://api.apifox.com/ping');
+    const result = await client.verify();
+    expect(result).toMatchObject({ ok: true, apiOk: true });
+    expect(result.projects).toEqual([]);
 
-    client.listProjects = async () => {
+    const client2 = new ApifoxClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
+    client2.listTools = async () => {
       throw new Error('unexpected boom');
     };
-    const result = await client.verify();
-    expect(result).toMatchObject({ ok: false, status: 'unreachable', apiOk: false });
-    expect(result.message).toContain('unexpected boom');
+    const failed = await client2.verify();
+    expect(failed).toMatchObject({ ok: false, status: 'unreachable', apiOk: false });
+    expect(failed.message).toContain('unexpected boom');
   });
 
   it('resolveScope tolerates missing args and projects without a name', async () => {
-    const empty = new ApifoxClient({ token: 't', fetchImpl: async () => jsonResponse({ data: [] }), retryDelayMs: 0 });
+    const server = createApifoxMcpFetch(() => toolPayload({ success: true, data: [{ id: 1 }] }));
+    const empty = new ApifoxClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
     expect(await empty.resolveScope()).toEqual({ projectName: '' });
-    empty.listProjects = async () => [{ id: 1 }];
     expect(await empty.resolveScope({ projectName: 'x' })).toEqual({ projectName: 'x' });
   });
 });
@@ -3008,13 +3027,12 @@ describe('client constructor defaults', () => {
 
     const apifox = new ApifoxClient();
     expect(apifox.token).toBe('');
-    expect(apifox.endpoint).toBe('https://api.apifox.com');
-    expect(apifox.maxPages).toBe(3);
-    const apifox2 = new ApifoxClient({ token: undefined, endpoint: '', maxPages: 0 });
+    expect(apifox.mcpUrl).toBe('https://api.apifox.com/mcp');
+    expect(apifox.apiVersion).toBe('2025-09-01');
+    const apifox2 = new ApifoxClient({ token: undefined, endpoint: '', apiVersion: '' });
     expect(apifox2.token).toBe('');
-    expect(apifox2.endpoint).toBe('https://api.apifox.com');
-    expect(apifox2.maxPages).toBe(3);
-    expect(new ApifoxClient({ maxPages: '2' }).maxPages).toBe(2);
+    expect(apifox2.mcpUrl).toBe('https://api.apifox.com/mcp');
+    expect(apifox2.apiVersion).toBe('2025-09-01');
 
     const codeup = new CodeupClient();
     expect(codeup.token).toBe('');

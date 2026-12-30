@@ -4,8 +4,8 @@ import { appToast, fillWizardAndSubmit, goto, openWizardFromProject, readIterati
 const PRD_URL = 'https://chapanda.feishu.cn/docx/NewStoryPrd';
 const API_LOCATION = 'https://chapanda.feishu.cn/docx/NewStoryApiSpec';
 
-test.describe('新建迭代向导（4 步）', () => {
-  test('完整走完 4 步：选需求、校验 PRD、配置 Agent/API 并启动到澄清', async ({ page }) => {
+test.describe('新建迭代向导（3 步）', () => {
+  test('完整走完 3 步：选需求、校验 PRD、选择开发分支与 API 并继承项目级配置', async ({ page }) => {
     await openWizardFromProject(page, 'clarify');
     await expect(page).toHaveURL(/#\/projects\/p-panda\/wizard\?step=1$/);
     await expect(page.getByTestId('wizard-step-1')).toBeVisible();
@@ -39,11 +39,14 @@ test.describe('新建迭代向导（4 步）', () => {
     await page.getByTestId('wizard-next').click();
     await expect(page.getByTestId('wizard-step-2')).toBeVisible();
 
-    // 步骤 2：Agent / 分支 / 目标分支
-    await expect(page.getByTestId('wizard-agent-codex')).toHaveAttribute('aria-pressed', 'true');
-    await page.getByTestId('wizard-agent-claude').click();
-    await expect(page.getByTestId('wizard-agent-claude')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('wizard-agent-codex')).toHaveAttribute('aria-pressed', 'false');
+    // 步骤 2：仅选开发分支与 API 来源/模式；Agent、目标分支、前缀等继承项目设置
+    await expect(page.getByTestId('wizard-agent-codex')).toHaveCount(0);
+    await expect(page.getByTestId('wizard-target-branch')).toHaveCount(0);
+    await expect(page.getByTestId('wizard-mock-prefix')).toHaveCount(0);
+    await expect(page.getByTestId('wizard-ref-input')).toHaveCount(0);
+    await expect(page.getByTestId('wizard-project-inherited')).toContainText('Codex');
+    await expect(page.getByTestId('wizard-project-inherited')).toContainText('目标 qa');
+    await expect(page.getByTestId('wizard-project-inherited')).toContainText('Mock /mock/');
     await expect(page.getByTestId('wizard-dev-branch').locator('option')).toContainText([
       'main',
       'feature/712374811-product-filter',
@@ -52,53 +55,25 @@ test.describe('新建迭代向导（4 步）', () => {
       'verify/2026-12-28_id_712374788',
     ]);
     await page.getByTestId('wizard-dev-branch').selectOption('main');
-    await page.getByTestId('wizard-target-branch').fill('');
-    await page.getByTestId('wizard-next').click();
-    await expect(page.getByTestId('wizard-errors')).toContainText('请填写提测目标分支');
-    await page.getByTestId('wizard-target-branch').fill('qa');
-    await page.getByTestId('wizard-next').click();
-    await expect(page.getByTestId('wizard-step-3')).toBeVisible();
-
-    // 步骤 3：数据来源、模式、前缀与参考文件
-    await expect(page.getByTestId('wizard-step-3')).toContainText('packages/panel/src/api/commodity.ts');
-    await expect(page.getByTestId('wizard-step-3')).toContainText('packages/panel/src/api/types/commodity.d.ts');
     await page.getByTestId('wizard-source-feishu-doc').click();
     await expect(page.getByTestId('wizard-source-feishu-doc')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('wizard-mode-mock')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('wizard-mode-real').click();
     await expect(page.getByTestId('wizard-mode-real')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('wizard-api-location').fill(API_LOCATION);
-
-    // 添加参考文件（按钮），再移除；最后用回车添加一个
-    const addedFile = 'packages/panel/src/pages/commodity/ListPage.tsx';
-    await page.getByTestId('wizard-ref-input').fill(addedFile);
-    await page.getByTestId('wizard-ref-add').click();
-    await expect(page.getByTestId('wizard-step-3')).toContainText(addedFile);
-    await page.getByRole('button', { name: `移除参考文件 ${addedFile}` }).click();
-    await expect(page.getByTestId('wizard-step-3')).not.toContainText(addedFile);
-
-    const keptFile = 'packages/panel/src/pages/sku/SkuDialog.tsx';
-    await page.getByTestId('wizard-ref-input').fill(keptFile);
-    await page.getByTestId('wizard-ref-input').press('Enter');
-    await expect(page.getByTestId('wizard-step-3')).toContainText(keptFile);
-    await expect(page.getByTestId('wizard-step-3').getByRole('button', { name: /^移除参考文件 / })).toHaveCount(3);
-
-    // 前缀校验：空 Mock 前缀被拦截
-    await page.getByTestId('wizard-mock-prefix').fill('');
     await page.getByTestId('wizard-next').click();
-    await expect(page.getByTestId('wizard-errors')).toContainText('Mock 前缀必须以 / 开头');
-    await page.getByTestId('wizard-mock-prefix').fill('/mock/');
-    await page.getByTestId('wizard-next').click();
-    await expect(page.getByTestId('wizard-step-4')).toBeVisible();
+    await expect(page.getByTestId('wizard-step-3')).toBeVisible();
 
-    // 步骤 4：确认摘要
-    const step4 = page.getByTestId('wizard-step-4');
-    await expect(step4).toContainText('#712374812 商品详情页推荐位');
-    await expect(step4).toContainText(PRD_URL);
-    await expect(step4).toContainText('Claude Code · main · qa');
-    await expect(step4).toContainText(`飞书云文档 · ${API_LOCATION}`);
-    await expect(step4).toContainText('参考文件 3 个');
-    await expect(step4).toContainText('v1.4.0 · 上传覆盖');
+    // 步骤 3：确认摘要（项目级配置只读继承）
+    const step3 = page.getByTestId('wizard-step-3');
+    await expect(step3).toContainText('#712374812 商品详情页推荐位');
+    await expect(step3).toContainText(PRD_URL);
+    await expect(step3).toContainText('Codex');
+    await expect(step3).toContainText('qa');
+    await expect(step3).toContainText('飞书云文档 · 真实');
+    await expect(step3).toContainText(API_LOCATION);
+    await expect(step3).toContainText('参考文件：');
+    await expect(step3).toContainText('v1.4.0 · 上传覆盖');
     await expect(page.getByTestId('wizard-submit')).toBeEnabled();
     await page.getByTestId('wizard-submit').click();
 
@@ -115,7 +90,7 @@ test.describe('新建迭代向导（4 步）', () => {
     await expect(page.getByTestId('approve-all-tasks')).toBeEnabled();
 
     const iteration = await readIteration(page, 'it-712374812');
-    expect(iteration.agent).toBe('claude');
+    expect(iteration.agent).toBe('codex');
     expect(iteration.developmentBranch).toBe('main');
     expect(iteration.targetBranch).toBe('qa');
     expect(iteration.config.apiSource).toBe('feishu-doc');
@@ -124,7 +99,6 @@ test.describe('新建迭代向导（4 步）', () => {
     expect(iteration.config.referenceFiles).toEqual([
       'packages/panel/src/api/commodity.ts',
       'packages/panel/src/api/types/commodity.d.ts',
-      keptFile,
     ]);
     expect(iteration.tasks.map((task) => task.approval)).toEqual(['pending', 'pending', 'pending', 'pending']);
     expect(iteration.stage).toBe('clarify');
@@ -161,9 +135,10 @@ test.describe('新建迭代向导（4 步）', () => {
   test('深链 #/projects/p-panda/wizard?step=2 直接进入第 2 步，可返回第 1 步加载需求', async ({ page }) => {
     await goto(page, 'clarify', '#/projects/p-panda/wizard?step=2');
     await expect(page.getByTestId('wizard-step-2')).toBeVisible();
-    await expect(page.getByTestId('wizard-agent-codex')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('wizard-project-inherited')).toContainText('Codex');
+    await expect(page.getByTestId('wizard-project-inherited')).toContainText('目标 qa');
     await expect(page.getByTestId('wizard-dev-branch')).toHaveValue('main');
-    await expect(page.getByTestId('wizard-target-branch')).toHaveValue('qa');
+    await expect(page.getByTestId('wizard-agent-codex')).toHaveCount(0);
     await expect(page.getByTestId('wizard-step-1')).toHaveCount(0);
 
     await page.getByTestId('wizard-back').click();
@@ -177,23 +152,19 @@ test.describe('新建迭代向导（4 步）', () => {
     await fillWizardAndSubmit(page, {
       storyId: '712374812',
       prdUrl: PRD_URL,
-      agent: 'claude',
       developmentBranch: 'main',
-      targetBranch: 'qa',
       apiSource: 'feishu-doc',
       apiMode: 'real',
       apiLocation: API_LOCATION,
-      referenceFiles: ['packages/panel/src/pages/sku/SkuDialog.tsx'],
     });
     await expect(page).toHaveURL(/#\/projects\/p-panda\/iterations\/it-712374812\/clarify$/);
     await expect(page.getByTestId('clarify-task-T-01')).toBeVisible();
     const iteration = await readIteration(page, 'it-712374812');
-    expect(iteration.agent).toBe('claude');
+    expect(iteration.agent).toBe('codex');
     expect(iteration.config.apiMode).toBe('real');
     expect(iteration.config.referenceFiles).toEqual([
       'packages/panel/src/api/commodity.ts',
       'packages/panel/src/api/types/commodity.d.ts',
-      'packages/panel/src/pages/sku/SkuDialog.tsx',
     ]);
   });
 });

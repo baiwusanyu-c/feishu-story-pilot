@@ -533,8 +533,8 @@ describe('TaskDrawer accept mode', () => {
     expect(drawer()).toHaveTextContent('API 契约');
     expect(drawer()).not.toHaveTextContent('Artideck v');
     expect(drawer()).toHaveTextContent('改动 0 文件');
-    expect(within(drawer()).getByRole('radio', { name: '验证通过' })).toBeDisabled();
-    expect(within(drawer()).getByRole('radio', { name: '验证不通过' })).toBeDisabled();
+    expect(within(drawer()).getByRole('radio', { name: '验证通过' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(drawer()).getByRole('radio', { name: '验证不通过' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByTestId('accept-feedback')).toBeDisabled();
     expect(screen.getByTestId('submit-acceptance')).toBeDisabled();
     expect(screen.getByTestId('accept-feedback')).toHaveValue('分页类型应复用 PageResult，不要另造分页结构。');
@@ -559,7 +559,7 @@ describe('TaskDrawer accept mode', () => {
     const content = drawer();
     expect(content).toHaveTextContent('已通过');
     expect(content).toHaveTextContent('已通过');
-    expect(within(content).getByRole('radio', { name: '验证通过' })).toBeDisabled();
+    expect(within(content).getByRole('radio', { name: '验证通过' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByTestId('submit-acceptance')).toBeDisabled();
     expect(screen.getByTestId('accept-feedback')).toBeDisabled();
     expect(content).not.toHaveTextContent('你已标记通过');

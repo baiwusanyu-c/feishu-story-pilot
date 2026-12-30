@@ -470,7 +470,7 @@ describe('Dialogs branch coverage', () => {
 
   it('CredentialDialog: failed save/import keep the dialog open and a missing tail shows a dash', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
-    snapshot.settings.connectors.find((item) => item.kind === 'apifox')!.tail = null;
+    snapshot.settings.connectors.find((item) => item.kind === 'yunxiao')!.tail = null;
     const api = new MockStoryPilotApi(snapshot);
     api.saveCredential = async () => {
       throw new Error('保存失败');
@@ -479,7 +479,7 @@ describe('Dialogs branch coverage', () => {
       snapshot,
       api,
       route: { page: 'settings', section: 'connectors' },
-      dialog: { kind: 'credential', connectorKind: 'apifox' },
+      dialog: { kind: 'credential', connectorKind: 'yunxiao' },
     });
     expect(screen.getByTestId('credential-dialog')).toHaveTextContent('当前已配置（尾号 —）');
     await first.user.type(screen.getByTestId('credential-value'), 'sk-1234');
@@ -697,7 +697,7 @@ describe('Dialogs branch coverage', () => {
 });
 
 describe('WizardPage branch coverage', () => {
-  it('rail: falls back to a dash for an empty development branch; step 2 handles dirty and agent labels', () => {
+  it('rail: falls back to a dash for an empty development branch; step 2 shows dirty warning and project agent', () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     const project = snapshot.projects.find((item) => item.id === 'p-panda')!;
     project.dirty = true;
@@ -712,16 +712,8 @@ describe('WizardPage branch coverage', () => {
       wizard: makeWizard({ step: 2, agent: 'codex', developmentBranch: '', targetBranch: 'qa' }),
     });
     expect(screen.getByText('Codex · —')).toBeInTheDocument();
-    const codex = screen.getByTestId('wizard-agent-codex');
-    expect(codex).toHaveTextContent('已选择');
-    expect(codex).toHaveTextContent('v1.2.3');
-    const claude = screen.getByTestId('wizard-agent-claude');
-    expect(claude).toBeDisabled();
-    expect(claude).toHaveTextContent('不可用');
-    expect(claude).toHaveTextContent('本机未探测到该 Agent');
-    const dsh = screen.getByTestId('wizard-agent-dsh');
-    expect(dsh).toHaveTextContent('可用');
-    expect(dsh).toHaveTextContent('v—');
+    expect(screen.queryByTestId('wizard-agent-codex')).toBeNull();
+    expect(screen.getByTestId('wizard-project-inherited')).toHaveTextContent('Codex');
     expect(screen.getByText(/当前工作区有未提交改动，插件不会自动 stash \/ reset。/)).toBeInTheDocument();
   });
 
@@ -745,39 +737,37 @@ describe('WizardPage branch coverage', () => {
     expect(story).not.toBeDisabled();
   });
 
-  it('step 3: a link source shows doc labels and an empty reference list', () => {
+  it('step 2: a link source shows the doc label and placeholder', () => {
     renderApp({
-      route: { page: 'wizard', projectId: 'p-panda', step: 3 },
+      route: { page: 'wizard', projectId: 'p-panda', step: 2 },
       wizard: makeWizard({
-        step: 3,
+        step: 2,
         apiSource: 'feishu-doc',
         apiLocation: 'https://doc.example/spec',
-        referenceFiles: [],
       }),
     });
     expect(screen.getByLabelText('文档链接')).toBe(screen.getByTestId('wizard-api-location'));
     expect(screen.getByTestId('wizard-api-location')).toHaveAttribute('placeholder', 'https://…');
-    expect(screen.getByText('还没有参考文件；可以留空，Agent 将只依据 API 来源与项目代码。')).toBeInTheDocument();
+    expect(screen.queryByTestId('wizard-ref-input')).toBeNull();
   });
 
-  it('step 4: real mode prefix and a missing skills list', () => {
+  it('step 3: project-level prefixes and a missing skills list', () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     (snapshot.settings as { skills?: unknown }).skills = undefined;
     renderApp({
       snapshot,
-      route: { page: 'wizard', projectId: 'p-panda', step: 4 },
+      route: { page: 'wizard', projectId: 'p-panda', step: 3 },
       wizard: makeWizard({
-        step: 4,
+        step: 3,
         workItemId: '712374812',
         storyTitle: '商品详情页推荐位',
         prdUrl: 'https://chapanda.feishu.cn/docx/NewStoryPrd',
         apiSource: 'apifox',
-        apiLocation: '商品中心',
         apiMode: 'real',
-        referenceFiles: ['packages/a.ts'],
       }),
     });
-    expect(screen.getByText('/api/ · 参考文件 1 个')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('/api/');
+    expect(screen.getByTestId('wizard-step-3')).toHaveTextContent('参考文件：');
     expect(screen.queryByText(/其余 .*个技能按同样规则冻结/)).toBeNull();
     expect(screen.getByText('生效技能版本')).toBeInTheDocument();
   });
@@ -787,31 +777,29 @@ describe('WizardPage branch coverage', () => {
     const state = createInitialState({ route: { page: 'projects' }, snapshot });
     renderStub(state, <WizardPage />);
     expect(screen.getByText('找不到要启动迭代的项目')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '全部项目' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '需求领航员' })).toBeInTheDocument();
   });
 });
 
 describe('SettingsPage branch coverage', () => {
-  it('connectors: missing tail/verification metadata and no available agents', async () => {
+  it('connectors: missing tail/verification metadata and the restored agent status card', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     const feishu = snapshot.settings.connectors.find((item) => item.kind === 'feishuProject')!;
     feishu.configured = true;
     feishu.detail = null;
     feishu.tail = null;
     feishu.verifiedAt = null;
-    snapshot.settings.agents = snapshot.settings.agents.map((agent) => ({ ...agent, available: false }));
-    const { user } = renderApp({ snapshot, route: { page: 'settings', section: 'connectors' } });
+    renderApp({ snapshot, route: { page: 'settings', section: 'connectors' } });
     const card = screen.getByTestId('connector-feishuProject');
     expect(card).toHaveTextContent('尾号 —');
     expect(card).not.toHaveTextContent('验证于');
-    expect(screen.getByTestId('connector-agents')).toHaveTextContent('当前默认：无可用 Agent');
-    await user.click(screen.getByRole('button', { name: '查看状态' }));
-    const section = await screen.findByTestId('agents-section');
-    expect(section).toHaveTextContent('0 个可用');
-    expect(section).toHaveTextContent('不可用');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('Code Agent');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('配置指引');
+    expect(screen.getByTestId('configure-agent')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '查看状态' })).toBeNull();
   });
 
-  it('skills: ignores an empty file selection and hides rollback after a first upload', async () => {
+  it('skills: ignores an empty file selection and keeps icon edit + upload override after upload', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     const { user } = renderApp({ snapshot, route: { page: 'settings', section: 'skills' } });
     fireEvent.change(screen.getByTestId('skill-upload-input'));
@@ -834,14 +822,17 @@ describe('SettingsPage branch coverage', () => {
     const row = screen.getByTestId('skill-api-apifox');
     expect(row).toHaveTextContent('v2.0.0');
     expect(row).toHaveTextContent('上传覆盖');
-    expect(screen.getByTestId('skill-restore-api-apifox')).toBeInTheDocument();
+    expect(screen.queryByTestId('skill-view-api-apifox')).toBeNull();
+    expect(screen.getByTestId('skill-edit-api-apifox')).toBeInTheDocument();
+    expect(screen.getByTestId('skill-upload-api-apifox')).toBeInTheDocument();
+    expect(screen.queryByTestId('skill-restore-api-apifox')).toBeNull();
     expect(screen.queryByTestId('skill-rollback-api-apifox')).toBeNull();
   });
 
   it('defaults: saving an empty global prompt stores null', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     const api = new MockStoryPilotApi(snapshot);
-    const { user } = renderApp({ snapshot, api, route: { page: 'settings', section: 'defaults' } });
+    const { user } = renderApp({ snapshot, api, route: { page: 'settings', section: 'self-check' } });
     fireEvent.change(screen.getByTestId('global-selfcheck-prompt'), { target: { value: '   ' } });
     await user.click(screen.getByTestId('save-global-defaults'));
     await waitFor(() => expect(api.getSnapshot().settings.globalSelfCheckPrompt).toBeNull());
@@ -855,7 +846,7 @@ describe('SettingsPage branch coverage', () => {
       throw new Error('保存失败');
     });
     api.setSettings = failSettings as unknown as typeof api.setSettings;
-    const { user } = renderApp({ snapshot, api, route: { page: 'settings', section: 'defaults' } });
+    const { user } = renderApp({ snapshot, api, route: { page: 'settings', section: 'self-check' } });
     const prompt = screen.getByTestId('global-selfcheck-prompt');
     fireEvent.change(prompt, { target: { value: '保留的全局提示词' } });
     await user.click(screen.getByTestId('save-global-defaults'));

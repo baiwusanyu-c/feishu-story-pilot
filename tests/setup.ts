@@ -61,3 +61,15 @@ if (typeof window !== 'undefined' && !window.HTMLElement.prototype.scrollIntoVie
 if (typeof Element !== 'undefined' && typeof Element.prototype.getAnimations !== 'function') {
   Element.prototype.getAnimations = (() => []) as unknown as typeof Element.prototype.getAnimations;
 }
+
+// jsdom does not implement the Popover API / top layer used by the official GlassDialog: without
+// `:popover-open`, its UA stylesheet hides [popover] elements (display: none), which also makes
+// their fields unfocusable. Keep the official component; only teach jsdom that an open dialog is
+// laid out so Testing Library and user-event can reach its contents.
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.setAttribute('data-test-setup', 'glass-dialog');
+  style.textContent =
+    '[data-slot="dialog-content"][data-open]{display:flex!important;opacity:1!important;scale:1!important;}';
+  document.head.appendChild(style);
+}

@@ -19,7 +19,7 @@ export function RemindersPage() {
 
   return (
     <>
-      <Crumb items={[{ label: '需求领航员', onClick: () => actions.goProjects() }, { label: '提醒中心' }]} />
+      <Crumb items={[{ label: '提醒中心' }]} onHome={() => actions.goProjects()} />
       <PageHeader
         tagline="STRONG REMINDER"
         title="阶段强提醒"
@@ -140,6 +140,7 @@ export function RemindersPage() {
               <Switch
                 label=""
                 size="md"
+                color="#42b883"
                 checked={settings.notificationsEnabled}
                 disabled={toggling}
                 onChange={(next) => void actions.toggleNotifications(next)}

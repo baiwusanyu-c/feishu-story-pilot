@@ -74,7 +74,7 @@ describe('StoryPilotApp smoke', () => {
     expect(screen.getByTestId('flow-board')).toBeInTheDocument();
 
     // Breadcrumb goes back to the project list.
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     expect(screen.getByTestId('project-grid')).toBeInTheDocument();
 
@@ -149,7 +149,7 @@ describe('StoryPilotApp route reconciliation and error states', () => {
   it('links to the project list from the stale-iteration breadcrumb', async () => {
     const { user } = staleRouteScreen({ page: 'workbench', projectId: 'p-panda', iterationId: 'it-missing' });
     expect(screen.getByText('这个迭代已不在项目里')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: '全部项目' }));
+    await user.click(screen.getByRole('link', { name: '需求领航员' }));
     await waitFor(() => expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'projects'));
     expect(screen.getByTestId('project-grid')).toBeInTheDocument();
   });

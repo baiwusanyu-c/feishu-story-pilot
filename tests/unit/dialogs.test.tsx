@@ -379,7 +379,8 @@ describe('BindingDialog', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('binding-dialog')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: '修改绑定' }));
+    await user.click(screen.getByTestId('open-project-settings'));
+    await user.click(within(screen.getByTestId('project-settings-drawer')).getByTestId('project-settings-binding'));
     expect(screen.getByTestId('binding-dialog')).toBeInTheDocument();
     await user.click(screen.getByTestId('binding-cancel'));
     expect(screen.queryByTestId('binding-dialog')).toBeNull();
@@ -466,20 +467,20 @@ describe('CredentialDialog', () => {
   it('saves a DSH-stored credential and closes', async () => {
     const { api, user } = setupApp({
       route: { page: 'settings', section: 'connectors' },
-      dialog: { kind: 'credential', connectorKind: 'apifox' },
+      dialog: { kind: 'credential', connectorKind: 'yunxiao' },
     });
     expect(screen.getByTestId('credential-dialog')).toBeInTheDocument();
-    expect(screen.getByText('Apifox MCP · 连接配置')).toBeInTheDocument();
+    expect(screen.getByText('云效 Codeup · 连接配置')).toBeInTheDocument();
     expect(screen.queryByTestId('credential-import-global')).toBeNull();
     expect(screen.getByLabelText('存储方式')).toHaveValue('dsh');
-    expect(screen.getByLabelText('API 访问令牌')).toHaveAttribute('type', 'password');
-    expect(screen.getByText(/当前已配置（尾号 9f3c）/)).toBeInTheDocument();
+    expect(screen.getByLabelText('个人访问令牌（PAT）')).toHaveAttribute('type', 'password');
+    expect(screen.getByText(/当前已配置（尾号 7d21）/)).toBeInTheDocument();
     expect(screen.getByTestId('credential-save')).toBeDisabled();
 
     await user.type(screen.getByTestId('credential-value'), 'sk-123456');
     await user.click(screen.getByTestId('credential-save'));
     await waitFor(() => expect(screen.queryByTestId('credential-dialog')).toBeNull());
-    const connector = api.getSnapshot().settings.connectors.find((item) => item.kind === 'apifox')!;
+    const connector = api.getSnapshot().settings.connectors.find((item) => item.kind === 'yunxiao')!;
     expect(connector.tail).toBe('3456');
     expect(connector.storageMode).toBe('dsh');
     expect(connector.configured).toBe(true);
@@ -640,25 +641,17 @@ describe('Connector configuration guides', () => {
     }
   });
 
-  it('opens the Code Agent configuration guide with official install and login links', async () => {
+  it('opens the Code Agent configuration guide from the connectors card', async () => {
     const { user } = setupApp({
       route: { page: 'settings', section: 'connectors' },
     });
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('Code Agent');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('配置指引');
+    expect(screen.queryByTestId('agent-status-codex')).toBeNull();
     await user.click(screen.getByTestId('configure-agent'));
-    const dialog = await screen.findByTestId('agent-config-dialog');
-    expect(dialog).toHaveTextContent('Codex');
-    expect(dialog).toHaveTextContent('codex login');
-    expect(dialog).toHaveTextContent('Claude Code');
-    expect(dialog).toHaveTextContent('claude --version');
-    expect(dialog).toHaveTextContent('DSH');
-    const hrefs = within(dialog)
-      .getAllByRole('link')
-      .map((link) => link.getAttribute('href') ?? '');
-    expect(hrefs.some((href) => href.includes('developers.openai.com/codex/cli'))).toBe(true);
-    expect(hrefs.some((href) => href.includes('code.claude.com/docs/en/setup'))).toBe(true);
-    expect(hrefs.some((href) => href.includes('deepseek-ai/deepseek-harness'))).toBe(true);
-    await user.click(screen.getByTestId('agent-config-close'));
-    expect(screen.queryByTestId('agent-config-dialog')).toBeNull();
+    expect(await screen.findByTestId('agent-config-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-config-dialog')).toHaveTextContent('Code Agent · 配置指引');
+    expect(screen.getByTestId('agent-config-close').closest('.fsp-dialog-footer-end')).not.toBeNull();
   });
 });
 
@@ -718,7 +711,7 @@ describe('SkillContentDialog', () => {
     expect(await screen.findByText('story-clarify · v1.4.0')).toBeInTheDocument();
     // The in-memory mock has no upload history for the fixture's override, so it resolves the
     // file source as builtin even though the version is the uploaded one.
-    expect(screen.getByText(/来源：(上传覆盖|内置默认)；只读查看，不提供在线代码编辑器。/)).toBeInTheDocument();
+    expect(screen.getByText(/来源：(上传覆盖|内置默认)；只读查看，需要修改请使用「编辑」。/)).toBeInTheDocument();
     expect(screen.getByText('SKILL.md')).toBeInTheDocument();
     expect(document.querySelectorAll('.code-block').length).toBeGreaterThan(0);
     await user.keyboard('{Escape}');
@@ -733,7 +726,7 @@ describe('SkillContentDialog', () => {
     expect(screen.getByText('查看技能内容 · story-clarify')).toBeInTheDocument();
     expect(screen.getByText('正在读取技能内容…')).toBeInTheDocument();
     expect(await screen.findByText('story-clarify · v1.3.0')).toBeInTheDocument();
-    expect(screen.getByText('来源：内置默认；只读查看，不提供在线代码编辑器。')).toBeInTheDocument();
+    expect(screen.getByText('来源：内置默认；只读查看，需要修改请使用「编辑」。')).toBeInTheDocument();
   });
 
   it('surfaces read failures', async () => {
@@ -869,40 +862,18 @@ describe('ConfirmDialog and InfoDialog', () => {
     expect(screen.getByTestId('cancel-iteration')).toBeInTheDocument();
   });
 
-  it('restores a builtin skill through the confirm dialog', async () => {
-    const { api, user } = setupApp({ route: { page: 'settings', section: 'skills' } });
-    await user.click(screen.getByTestId('skill-restore-story-clarify'));
-    const dialog = screen.getByTestId('confirm-dialog');
-    expect(dialog).toHaveTextContent('恢复内置默认？');
-    expect(dialog).toHaveTextContent('需求澄清任务拆分');
-    expect(dialog).toHaveTextContent('v1.3.0');
-    expect(screen.getByTestId('confirm-submit')).toHaveTextContent('恢复内置默认');
-    await user.click(screen.getByTestId('confirm-submit'));
-    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
-    const skill = api.getSnapshot().settings.skills.find((item) => item.skillId === 'story-clarify')!;
-    expect(skill.source).toBe('builtin');
-    expect(skill.version).toBe('1.3.0');
-    expect(screen.getByTestId('skill-story-clarify')).toHaveTextContent('v1.3.0');
-  });
-
-  it('opens the rollback confirm dialog, allows cancel and closes after a successful rollback', async () => {
-    const { api, user } = setupApp({ route: { page: 'settings', section: 'skills' } });
-    await user.click(screen.getByTestId('skill-rollback-story-clarify'));
-    const dialog = screen.getByTestId('confirm-dialog');
-    expect(dialog).toHaveTextContent('回退到上一覆盖版本？');
-    expect(dialog).toHaveTextContent('回退到上一覆盖版本 v1.2.0');
-    expect(screen.getByTestId('confirm-submit')).toHaveTextContent('回退上一版本');
-    await user.click(screen.getByTestId('confirm-cancel'));
-    expect(screen.queryByTestId('confirm-dialog')).toBeNull();
-
-    // In-memory mock has no upload history for the fixture's previous version, so stub the API
-    // to exercise the successful confirmation path.
-    api.rollbackSkill = async (skillId) => {
-      void skillId;
-      return api.getSnapshot().settings;
-    };
-    await user.click(screen.getByTestId('skill-rollback-story-clarify'));
-    await user.click(screen.getByTestId('confirm-submit'));
-    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
+  it('edits a skill through the edit dialog and saves a new override version', async () => {
+    const { api, user } = setupApp({
+      route: { page: 'settings', section: 'skills' },
+      dialog: { kind: 'skill-edit', skillId: 'api-apifox' },
+    });
+    expect(await screen.findByText('编辑技能 · api-apifox')).toBeInTheDocument();
+    const content = await screen.findByTestId('skill-edit-content');
+    fireEvent.change(content, { target: { value: '# 编辑后的技能内容' } });
+    await user.click(screen.getByTestId('skill-edit-save'));
+    await waitFor(() => expect(screen.queryByTestId('skill-edit-dialog')).toBeNull());
+    const skill = api.getSnapshot().settings.skills.find((item) => item.skillId === 'api-apifox')!;
+    expect(skill.source).toBe('upload');
+    expect(screen.getByTestId('skill-api-apifox')).toHaveTextContent('上传覆盖');
   });
 });

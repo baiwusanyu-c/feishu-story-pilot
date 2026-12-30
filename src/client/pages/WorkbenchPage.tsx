@@ -102,10 +102,10 @@ export function WorkbenchPage({ projectId, iterationId }: { projectId: string; i
       <>
         <Crumb
           items={[
-            { label: '全部项目', onClick: () => actions.goProjects() },
             ...(project ? [{ label: project.title, onClick: () => actions.openProject(project.id) }] : []),
             { label: '迭代' },
           ]}
+          onHome={() => actions.goProjects()}
         />
         <EmptyState
           icon={<TriangleAlert size={19} aria-hidden />}
@@ -134,10 +134,10 @@ export function WorkbenchPage({ projectId, iterationId }: { projectId: string; i
     <>
       <Crumb
         items={[
-          { label: '全部项目', onClick: () => actions.goProjects() },
           { label: project?.title ?? iteration.projectTitle, onClick: () => actions.openProject(projectId) },
           { label: `#${iteration.workItemId} · ${iteration.title}` },
         ]}
+        onHome={() => actions.goProjects()}
       />
       <div className="workbench-head">
         <div>

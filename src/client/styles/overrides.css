@@ -44,6 +44,16 @@
   :where(.fsp-root button, .fsp-scope button) {
     cursor: pointer;
   }
+
+  /* Tailwind preflight is deliberately omitted so host controls stay untouched. The official
+     Liquid Glass controls expect native button chrome to be cleared (unselected tabs, clear
+     droplets, icon buttons); without this the browser buttonface colour shows through. */
+  :where(.fsp-root button, .fsp-scope button, [data-glass-popup] button) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: transparent;
+    background-image: none;
+  }
 }
 
 /* ------------------------------------------------------------------ shell */
@@ -3649,6 +3659,192 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
   }
 }
 
+/* ==========================================================================
+   2026-12-30 · 设置页卡片化：技能卡片、Code Agent 指引入口、弹窗右对齐关闭
+   ========================================================================== */
+
+.connector.agent-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 112px;
+}
+
+.connector.agent-card .conn-foot {
+  align-items: center;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.connector.agent-card .conn-foot .quiet-link {
+  font-weight: 600;
+}
+
+.skill-card-grid {
+  align-items: stretch;
+}
+
+.connector.skill-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 142px;
+  padding: 13px 14px;
+}
+
+.connector.skill-card h4 {
+  align-items: flex-start;
+}
+
+.skill-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+
+.skill-card-title .skill-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--fsp-accent-border);
+  border-radius: 8px;
+  background: var(--fsp-accent-soft);
+  color: var(--dsw-alias-brand-primary);
+}
+
+.connector.skill-card .skill-card-meta {
+  margin-top: 8px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.connector.skill-card .skill-card-meta .mono-code {
+  font-size: 10.5px;
+}
+
+.connector.skill-card .skill-card-note {
+  margin-top: 4px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.connector.skill-card .skill-card-foot {
+  align-items: center;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.fsp-root .fsp-skill-actions .fsp-skill-icon-btn,
+.fsp-scope .fsp-skill-actions .fsp-skill-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.fsp-root .fsp-skill-actions .fsp-skill-icon-btn svg,
+.fsp-scope .fsp-skill-actions .fsp-skill-icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fsp-dialog-footer-end {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Dialogs now use the official Liquid Glass GlassDialog pane; these rules only
+   keep our existing header / scrolling body / footer slots and widths.
+   -------------------------------------------------------------------------- */
+.fsp-dialog.fsp-dialog {
+  width: min(var(--fsp-dialog-width, 820px), calc(100vw - 32px)) !important;
+  max-width: min(var(--fsp-dialog-width, 820px), calc(100vw - 32px)) !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.18) !important;
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsp-dialog > .modal-head {
+  flex: 0 0 auto;
+  border-radius: 24px 24px 0 0;
+}
+
+.fsp-dialog > .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.fsp-dialog > .modal-foot {
+  flex: 0 0 auto;
+  border-radius: 0 0 24px 24px;
+}
+
+.fsp-dialog-close {
+  flex: none;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.settings-binding-row {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.settings-binding-row .strong {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  :where(.fsp-root, .fsp-scope) .connector-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .fsp-root .settings-layout,
+  .fsp-scope .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .fsp-root .setting-nav,
+  .fsp-scope .setting-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .fsp-root .setting-nav .sn-note,
+  .fsp-scope .setting-nav .sn-note {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fsp-crumb-home {
     transition: none;
@@ -4270,5 +4466,636 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
 
   .fsp-selfcheck-actions > button {
     flex: 1;
+  }
+}
+
+/* ==========================================================================
+   2026-12-30 · kit-first controls, pointer feedback, breadcrumb, project card
+   ========================================================================== */
+
+/* Every clickable surface reads as clickable; disabled controls keep the opposite cue. */
+:where(.fsp-root, .fsp-scope) a[href],
+:where(.fsp-root, .fsp-scope) button:not(:disabled),
+:where(.fsp-root, .fsp-scope) [role='button']:not([aria-disabled='true']),
+:where(.fsp-root, .fsp-scope) [role='link'],
+:where(.fsp-root, .fsp-scope) [role='tab'],
+:where(.fsp-root, .fsp-scope) [role='radio']:not([aria-disabled='true']),
+:where(.fsp-root, .fsp-scope) [role='switch']:not([aria-disabled='true']),
+:where(.fsp-root, .fsp-scope) [role='combobox']:not([aria-disabled='true']),
+:where(.fsp-root, .fsp-scope) select:not(:disabled),
+:where(.fsp-root, .fsp-scope) input[type='checkbox']:not(:disabled),
+:where(.fsp-root, .fsp-scope) input[type='radio']:not(:disabled),
+:where(.fsp-root, .fsp-scope) input[type='file']:not(:disabled),
+:where(.fsp-root, .fsp-scope) label:has(> input[type='checkbox'], > input[type='radio']),
+:where(.fsp-root, .fsp-scope) .project-card,
+:where(.fsp-root, .fsp-scope) .source-card,
+:where(.fsp-root, .fsp-scope) .wizard-review,
+:where(.fsp-root, .fsp-scope) [data-slot='select-trigger'],
+:where(.fsp-root, .fsp-scope) [data-slot='switch'],
+:where(.fsp-root, .fsp-scope) [data-slot='checkbox'] {
+  cursor: pointer;
+}
+
+:where(.fsp-root, .fsp-scope) button:disabled,
+:where(.fsp-root, .fsp-scope) select:disabled,
+:where(.fsp-root, .fsp-scope) input:disabled,
+:where(.fsp-root, .fsp-scope) [aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* Breadcrumb: the bug-doctor pill home + chevron + current context. */
+:where(.fsp-root, .fsp-scope) .crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  min-height: 40px;
+  margin: 0 0 10px -4px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-caption);
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-home {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 6px 18px rgba(29, 60, 126, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  color: var(--dsw-alias-brand-primary) !important;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-decoration: none !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 100ms ease;
+  cursor: pointer;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-home:hover {
+  border-color: var(--fsp-brand-border);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 10px 24px rgba(45, 92, 242, 0.16),
+    inset 0 1px 0 #ffffff;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-home:active {
+  transform: translateY(1px);
+  background: var(--fsp-brand-bg);
+}
+
+/* The pill is a light-glass control in light mode; on a dark page it takes the same dark glass
+   as the other controls so its label (light brand green) keeps its contrast. */
+body[data-ds-dark-theme] :where(.fsp-root, .fsp-scope) .crumb-home,
+[data-theme='dark'] :where(.fsp-root, .fsp-scope) .crumb-home,
+[data-appearance='dark'] :where(.fsp-root, .fsp-scope) .crumb-home {
+  border-color: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 86%, transparent);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+body[data-ds-dark-theme] :where(.fsp-root, .fsp-scope) .crumb-home:hover,
+[data-theme='dark'] :where(.fsp-root, .fsp-scope) .crumb-home:hover,
+[data-appearance='dark'] :where(.fsp-root, .fsp-scope) .crumb-home:hover {
+  border-color: var(--fsp-brand-border);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 96%, transparent);
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-home:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--fsp-focus-ring),
+    0 6px 18px rgba(29, 60, 126, 0.09);
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-icon {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-sep {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin: 0 5px 0 7px;
+  color: var(--dsw-alias-label-caption);
+  opacity: 0.82;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-link {
+  color: var(--dsw-alias-label-secondary) !important;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-link:hover {
+  color: var(--dsw-alias-brand-primary) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-current {
+  min-width: 0;
+  max-width: 360px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.fsp-root, .fsp-scope) .crumb-static {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+/* Select adapter: visible GlassSelect trigger, transparent native select laid over it. */
+.fsp-select-wrap {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.fsp-select-wrap > .fsp-select-native {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.fsp-select-wrap [data-slot='select-trigger'] {
+  height: 40px;
+  min-height: 40px;
+}
+
+/* Textarea keeps its native element for multiline editing; the glass is the kit's GlassLayer (see Form.tsx). */
+.fsp-glass-textarea {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  isolation: isolate;
+}
+
+.fsp-root .fsp-glass-textarea > .fsp-textarea,
+.fsp-scope .fsp-glass-textarea > .fsp-textarea {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 14px;
+  border: 0 !important;
+  border-radius: 20px;
+  background: transparent !important;
+  box-shadow: none !important;
+  resize: vertical;
+}
+
+/* RadioRow: one pill of kit glass with radio semantics on its items. */
+.fsp-root .radio-row,
+.fsp-scope .radio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fsp-radio-group {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.fsp-radio-item {
+  min-width: 74px;
+}
+
+.fsp-radio-item.is-on {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsw-alias-brand-primary);
+}
+
+/* Skill rows: compact glass actions; the upload-override action stays the green primary. */
+.fsp-skill-actions {
+  gap: 6px;
+}
+
+.fsp-root .fsp-skill-actions .fsp-skill-action-btn,
+.fsp-scope .fsp-skill-actions .fsp-skill-action-btn {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 9px !important;
+  gap: 4px !important;
+  font-size: 11.5px !important;
+}
+
+.fsp-root .fsp-skill-actions .fsp-skill-action-btn svg,
+.fsp-scope .fsp-skill-actions .fsp-skill-action-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Agent status card inside the connectors grid. */
+.agent-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 8px 9px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent);
+}
+
+.agent-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.agent-status-name {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 550;
+}
+
+/* Project settings summary: a plain description card instead of bordered tiles. */
+.project-config-desc {
+  display: flex;
+  flex-direction: column;
+}
+
+.pcd-row {
+  display: grid;
+  grid-template-columns: minmax(124px, 168px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.pcd-row:first-child {
+  padding-top: 2px;
+}
+
+.pcd-row:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.pcd-label {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pcd-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* Reference file picker. */
+.ref-picker {
+  width: 100%;
+}
+
+.ref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ref-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, transparent);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ref-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--fsp-mono);
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.ref-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-caption);
+  cursor: pointer;
+}
+
+.ref-remove:hover {
+  border-color: var(--fsp-danger-border, rgba(220, 38, 38, 0.24));
+  background: var(--fsp-error-bg);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.project-card:focus-visible {
+  outline: none;
+  box-shadow: var(--fsp-focus-ring), var(--fsp-shadow);
+}
+
+.fsp-home-page > .crumb {
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   2026-12-30 · 项目设置描述卡片（Artideck · html/project-settings-card）
+   ========================================================================== */
+
+.project-settings-card.pcd-card {
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 20px;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--fsp-shadow);
+}
+
+.pcd-card .pcd-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line-soft, var(--dsw-alias-border-l1));
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--fsp-brand-bg) 92%, transparent) 0%,
+    color-mix(in srgb, var(--fsp-brand-bg) 55%, transparent) 40%,
+    transparent 72%
+  );
+}
+
+.pcd-head-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--fsp-brand-border);
+  border-radius: 12px;
+  background: linear-gradient(158deg, var(--fsp-brand-bg) 0%, color-mix(in srgb, var(--fsp-accent) 22%, #fff) 100%);
+  color: var(--dsw-alias-brand-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 14px color-mix(in srgb, var(--fsp-accent) 16%, transparent);
+}
+
+.pcd-headtext {
+  min-width: 0;
+}
+
+.pcd-card .pcd-title {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.pcd-card .pcd-sub {
+  margin-top: 3px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.pcd-card .pcd-head > .chip {
+  flex: none;
+  margin-left: auto;
+}
+
+.pcd-card .project-config-desc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin: 0;
+  padding: 8px 22px 10px;
+}
+
+.pcd-card .pcd-col {
+  min-width: 0;
+}
+
+.pcd-card .pcd-col + .pcd-col {
+  margin-left: 30px;
+  padding-left: 30px;
+  border-left: 1px solid var(--line-soft, var(--dsw-alias-border-l1));
+}
+
+.pcd-card .pcd-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 14px 0 15px;
+  border-bottom: 1px solid var(--line-soft, var(--dsw-alias-border-l1));
+}
+
+.pcd-card .pcd-row:first-child {
+  padding-top: 14px;
+}
+
+.pcd-card .pcd-row:last-child {
+  padding-bottom: 15px;
+  border-bottom: 0;
+}
+
+.pcd-card .pcd-row dt {
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.pcd-card .pcd-row dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 9px;
+  min-width: 0;
+  min-height: 22px;
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.pcd-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.pcd-state > i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-idle-primary, #8fa99d);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-idle-primary, #8fa99d) 16%, transparent);
+}
+
+.pcd-state.is-ok {
+  color: var(--fsp-fg-success, #07865f);
+}
+
+.pcd-state.is-ok > i {
+  background: var(--fsp-fg-success, #07865f);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fsp-fg-success, #07865f) 13%, transparent);
+}
+
+.pcd-state.is-warn {
+  color: var(--fsp-fg-warn, #ad5b00);
+}
+
+.pcd-state.is-warn > i {
+  background: var(--fsp-fg-warn, #ad5b00);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fsp-fg-warn, #ad5b00) 13%, transparent);
+}
+
+.pcd-strong {
+  font-weight: 650;
+}
+
+.pcd-code {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 7px;
+  background: var(--fsp-code-bg);
+  color: var(--fsp-code-fg);
+  font-family: var(--fsp-mono);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pcd-muted {
+  color: var(--dsw-alias-label-caption);
+  font-size: 11.5px;
+}
+
+.pcd-truncate {
+  min-width: 0;
+  max-width: 216px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcd-dot {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--dsw-alias-border-l2);
+}
+
+.pcd-link {
+  margin-left: auto;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-brand-primary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pcd-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .pcd-card .pcd-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px 16px 14px;
+  }
+
+  .pcd-card .pcd-head > .chip {
+    margin-left: 51px;
+  }
+
+  .pcd-card .project-config-desc {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 16px 8px;
+  }
+
+  .pcd-card .pcd-col + .pcd-col {
+    margin-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--dsw-alias-border-l1);
+    border-left: 0;
+  }
+
+  .pcd-card .pcd-col:last-child .pcd-row:last-child {
+    border-bottom: 0;
   }
 }

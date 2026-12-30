@@ -46,6 +46,7 @@ export type DialogState =
   | { kind: 'agent-config' }
   | { kind: 'log'; iterationId: string; title: string; relPath?: string }
   | { kind: 'skill-content'; skillId: SkillId; version?: string }
+  | { kind: 'skill-edit'; skillId: SkillId }
   | {
       kind: 'skill-upload';
       fileName: string;

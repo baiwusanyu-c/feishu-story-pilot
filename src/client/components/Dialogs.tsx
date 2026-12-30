@@ -3,7 +3,7 @@ import { Check, ExternalLink, FolderOpen, KeyRound, RefreshCw } from 'lucide-rea
 import { ActionButton } from './ActionButton';
 import { Chip } from './Chip';
 import { Modal } from './Drawer';
-import { FormField, Select, Textarea } from './Form';
+import { FormField, Input, Select, Textarea } from './Form';
 import { useApp } from '../state/AppContext';
 import { toast } from '@/toast';
 import { API_SOURCE_HINTS, API_SOURCE_LABELS, apiSourceLabel } from '../lib/format';
@@ -103,7 +103,7 @@ function AddProjectDialog({ pickDirectory, prefill }: { pickDirectory?: PickDire
     >
       <FormField label="本地文件夹路径">
         <div className="row">
-          <input
+          <Input
             className="fsp-text-input grow"
             aria-label="本地文件夹路径"
             placeholder="D:\\chapanda-project\\panda-claw-web"
@@ -327,7 +327,7 @@ function BindingDialog({ projectId }: { projectId: string }) {
           </Select>
         </FormField>
         <FormField label="账号标签（脱敏展示）">
-          <input
+          <Input
             className="fsp-text-input"
             aria-label="账号标签"
             placeholder="chenzhihui"
@@ -336,7 +336,7 @@ function BindingDialog({ projectId }: { projectId: string }) {
           />
         </FormField>
         <FormField label="飞书空间 projectKey">
-          <input
+          <Input
             className="fsp-text-input"
             aria-label="飞书空间 projectKey"
             placeholder="chapanda_project"
@@ -346,7 +346,7 @@ function BindingDialog({ projectId }: { projectId: string }) {
           />
         </FormField>
         <FormField label="开发联调节点 ID">
-          <input
+          <Input
             className="fsp-text-input"
             aria-label="开发联调节点 ID"
             placeholder="dev-node-chapanda"
@@ -356,7 +356,7 @@ function BindingDialog({ projectId }: { projectId: string }) {
           />
         </FormField>
         <FormField label="开发联调节点名称（可选）">
-          <input
+          <Input
             className="fsp-text-input"
             aria-label="开发联调节点名称"
             placeholder="开发联调"
@@ -465,7 +465,7 @@ function RecoveryConfigDialog({ iterationId }: { iterationId: string }) {
         })}
       </div>
       <FormField label={label}>
-        <input
+        <Input
           className="fsp-text-input"
           aria-label={label}
           placeholder={
@@ -687,7 +687,7 @@ function CredentialDialog({ kind }: { kind: ConnectorKind }) {
                 connector?.configured ? `当前已配置（尾号 ${connector.tail ?? '—'}）；保存新值会覆盖。` : '尚未配置'
               }
             >
-              <input
+              <Input
                 className="fsp-text-input"
                 aria-label="X-Mcp-Token"
                 type="password"
@@ -769,7 +769,7 @@ function CredentialDialog({ kind }: { kind: ConnectorKind }) {
                   : '飞书开放平台凭证'
               }
             >
-              <input
+              <Input
                 className="fsp-text-input"
                 aria-label="App ID"
                 autoComplete="off"
@@ -780,7 +780,7 @@ function CredentialDialog({ kind }: { kind: ConnectorKind }) {
               />
             </FormField>
             <FormField label="App Secret" hint="仅保存到宿主凭据库。">
-              <input
+              <Input
                 className="fsp-text-input"
                 aria-label="App Secret"
                 type="password"
@@ -921,7 +921,7 @@ function CredentialDialog({ kind }: { kind: ConnectorKind }) {
                 connector?.configured ? `当前已配置（尾号 ${connector.tail ?? '—'}）；保存新值会覆盖。` : '尚未配置'
               }
             >
-              <input
+              <Input
                 className="fsp-text-input"
                 aria-label={meta.tokenLabel}
                 type="password"
@@ -935,7 +935,7 @@ function CredentialDialog({ kind }: { kind: ConnectorKind }) {
           ) : (
             <>
               <FormField label="凭据文件绝对路径" hint="文件本身不得进入项目目录；插件只保存引用。">
-                <input
+                <Input
                   className="fsp-text-input"
                   aria-label="凭据文件绝对路径"
                   placeholder={`C:\\Users\\you\\.dsh\\credentials\\${genericKind}.json`}
@@ -945,7 +945,7 @@ function CredentialDialog({ kind }: { kind: ConnectorKind }) {
                 />
               </FormField>
               <FormField label="凭证值（可选，写入该文件）">
-                <input
+                <Input
                   className="fsp-text-input"
                   aria-label="凭证值（可选）"
                   type="password"
@@ -1021,9 +1021,11 @@ function AgentConfigDialog() {
       testId="agent-config-dialog"
       width={700}
       footer={
-        <ActionButton tone="primary" size="md" onClick={() => actions.closeDialog()} data-testid="agent-config-close">
-          关闭
-        </ActionButton>
+        <div className="fsp-dialog-footer-end">
+          <ActionButton tone="primary" size="md" onClick={() => actions.closeDialog()} data-testid="agent-config-close">
+            关闭
+          </ActionButton>
+        </div>
       }
     >
       <div className="stack gap12">
@@ -1127,7 +1129,7 @@ function SkillContentDialog({ skillId, version }: { skillId: SkillContent['skill
       title={content ? `${content.skillId} · v${content.version}` : `查看技能内容 · ${skillId}`}
       description={
         content
-          ? `来源：${content.source === 'upload' ? '上传覆盖' : '内置默认'}；只读查看，不提供在线代码编辑器。`
+          ? `来源：${content.source === 'upload' ? '上传覆盖' : '内置默认'}；只读查看，需要修改请使用「编辑」。`
           : undefined
       }
       onClose={() => actions.closeDialog()}
@@ -1156,6 +1158,95 @@ function SkillContentDialog({ skillId, version }: { skillId: SkillContent['skill
               </pre>
             </div>
           ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function SkillEditDialog({ skillId }: { skillId: SkillContent['skillId'] }) {
+  const { state, actions, api } = useApp();
+  const [content, setContent] = useState<SkillContent | null>(null);
+  const [files, setFiles] = useState<Record<string, string>>({});
+  const [active, setActive] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const busy = Boolean(state.busy[`skill-edit:${skillId}`]);
+  useEffect(() => {
+    let alive = true;
+    api
+      .readSkill(skillId)
+      .then((value) => {
+        if (!alive) return;
+        setContent(value);
+        setFiles(Object.fromEntries(value.files.map((file) => [file.path, file.content])));
+        setActive(value.files[0]?.path ?? '');
+      })
+      .catch((err) => {
+        if (alive) setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [api, skillId]);
+  return (
+    <Modal
+      title={content ? `编辑技能 · ${content.skillId}` : `编辑技能 · ${skillId}`}
+      description="编辑当前生效版本的内容；保存后自动生成新的覆盖版本，仅对之后的新迭代生效。"
+      onClose={() => actions.closeDialog()}
+      testId="skill-edit-dialog"
+      width={900}
+      footer={
+        <>
+          <span className="caption">保存前可切换文件；内容不能为空。</span>
+          <div className="row">
+            <DialogCancel onClick={() => actions.closeDialog()} testId="skill-edit-cancel" />
+            <ActionButton
+              tone="primary"
+              size="md"
+              loading={busy}
+              disabled={!content}
+              onClick={() => void actions.saveSkillEdit(skillId, files)}
+              data-testid="skill-edit-save"
+            >
+              保存编辑
+            </ActionButton>
+          </div>
+        </>
+      }
+    >
+      {error ? (
+        <div className="banner error" role="alert">
+          <div>{error}</div>
+        </div>
+      ) : !content ? (
+        <div className="caption">正在读取技能内容…</div>
+      ) : (
+        <div className="stack gap12">
+          <div className="row wrap">
+            {content.files.map((file) => (
+              <button
+                key={file.path}
+                type="button"
+                className={`gtab fsp-plain-btn${file.path === active ? ' is-active' : ''}`}
+                onClick={() => setActive(file.path)}
+                data-testid={`skill-edit-file-${file.path}`}
+              >
+                <span className="mono-code">{file.path}</span>
+              </button>
+            ))}
+          </div>
+          {content.files.map((file) =>
+            file.path === active ? (
+              <Textarea
+                key={file.path}
+                aria-label={`编辑 ${file.path}`}
+                data-testid="skill-edit-content"
+                rows={18}
+                value={files[file.path] ?? ''}
+                onChange={(event) => setFiles((prev) => ({ ...prev, [file.path]: event.target.value }))}
+              />
+            ) : null,
+          )}
         </div>
       )}
     </Modal>
@@ -1318,6 +1409,8 @@ export function DialogHost({ pickDirectory }: { pickDirectory?: PickDirectory })
       return <LogDialog iterationId={dialog.iterationId} title={dialog.title} relPath={dialog.relPath} />;
     case 'skill-content':
       return <SkillContentDialog skillId={dialog.skillId} version={dialog.version} />;
+    case 'skill-edit':
+      return <SkillEditDialog skillId={dialog.skillId} />;
     case 'skill-upload':
       return (
         <SkillUploadDialog

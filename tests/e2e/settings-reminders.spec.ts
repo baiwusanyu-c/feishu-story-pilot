@@ -33,11 +33,12 @@ test.describe('设置 · 连接器与凭证', () => {
     await expect(page.getByTestId('connector-feishuProject')).toContainText('已连接');
     await expect(page.getByTestId('connector-feishuProject')).toContainText('尾号 ab12 · 全局 MCP 导入');
     await expect(page.getByTestId('connector-feishuDoc')).toContainText('OpenAPI · chenzhihui');
-    await expect(page.getByTestId('connector-apifox')).toContainText('3 个项目 · 商品中心');
     await expect(page.getByTestId('connector-yunxiao')).toContainText('Git push ✓');
     await expect(page.getByTestId('connector-github')).toContainText('Git push ✓');
-    await expect(page.getByTestId('connector-agents')).toContainText('3 个可用');
-    await expect(page.getByTestId('connector-agents')).toContainText('当前默认：Codex');
+    await expect(page.getByTestId('connector-agents')).toContainText('Code Agent');
+    await expect(page.getByTestId('connector-agents')).toContainText('配置指引');
+    await expect(page.getByTestId('connector-apifox')).toContainText('已连接');
+    await expect(page.getByTestId('connector-apifox')).toContainText('MCP 可用');
 
     const connectors: Array<[string, string]> = [
       ['feishuProject', '飞书项目'],
@@ -48,15 +49,18 @@ test.describe('设置 · 连接器与凭证', () => {
     ];
     for (const [kind, label] of connectors) {
       await page.getByTestId(`verify-connector-${kind}`).click();
-      const toastPattern = kind === 'apifox' ? /Apifox\s*连接正常/ : new RegExp(`${label}\\s*连接正常`);
+      const toastPattern = new RegExp(`${label}\\s*连接正常`);
       await expect(appToast(page, toastPattern)).toBeVisible();
       await expect(page.getByTestId(`connector-${kind}`)).toContainText('已连接');
     }
 
-    // 侧边导航切换到 Agent 状态
-    await page.locator('nav.setting-nav').getByRole('link', { name: 'Agent 状态' }).click();
-    await expect(page.getByTestId('agents-section')).toBeVisible();
-    await expect(page).toHaveURL(/#\/settings\/agents$/);
+    // 侧边导航切换到全局自检配置 / 提醒设置
+    await page.locator('nav.setting-nav').getByRole('link', { name: '全局自检配置' }).click();
+    await expect(page.getByTestId('self-check-section')).toBeVisible();
+    await expect(page).toHaveURL(/#\/settings\/self-check$/);
+    await page.locator('nav.setting-nav').getByRole('link', { name: '提醒设置' }).click();
+    await expect(page.getByTestId('reminder-toggle-section')).toBeVisible();
+    await expect(page).toHaveURL(/#\/settings\/reminders$/);
   });
 
   test('配置凭证：保存后更新脱敏尾号与状态，弹窗关闭', async ({ page }) => {
@@ -92,7 +96,8 @@ test.describe('设置 · 连接器与凭证', () => {
     await openSettings(page, 'connectors', 'empty');
     await expect(page.getByTestId('connector-feishuProject')).toContainText('未配置');
     await expect(page.getByTestId('connector-feishuDoc')).toContainText('未配置');
-    await expect(page.getByTestId('connector-agents')).toContainText('3 个可用');
+    await expect(page.getByTestId('connector-agents')).toContainText('Code Agent');
+    await expect(page.getByTestId('connector-apifox')).toContainText('未配置');
 
     await page.getByTestId('configure-connector-feishuProject').click();
     const dialog = page.getByTestId('credential-dialog');
@@ -150,16 +155,10 @@ test.describe('设置 · 连接器与凭证', () => {
     await expect(page.getByTestId('connector-feishuDoc')).toContainText('飞书开放平台应用 · App ID 尾号 lark');
   });
 
-  test('Apifox / 云效 / GitHub 配置按官方方式展示并提供文档链接，Code Agent 提供配置指引', async ({ page }) => {
+  test('云效 / GitHub 配置按官方方式展示并提供文档链接，Code Agent 配置指引弹窗从设置页打开', async ({ page }) => {
     await openSettings(page, 'connectors');
 
     const connectorCases = [
-      {
-        kind: 'apifox',
-        title: 'Apifox MCP · 连接配置',
-        text: 'https://api.apifox.com/mcp',
-        host: 'docs.apifox.com',
-      },
       {
         kind: 'yunxiao',
         title: '云效 Codeup · 连接配置',
@@ -186,21 +185,23 @@ test.describe('设置 · 连接器与凭证', () => {
       await page.getByTestId('credential-cancel').click();
       await expect(dialog).toBeHidden();
     }
-
+    await expect(page.getByTestId('configure-agent')).toBeVisible();
+    await expect(page.getByTestId('connector-agents')).toBeVisible();
+    await expect(page.getByTestId('connector-agents')).not.toContainText('3 / 3');
+    await expect(page.getByTestId('connector-agents')).not.toContainText('2 / 3');
+    await expect(page.getByTestId('agent-status-codex')).toHaveCount(0);
     await page.getByTestId('configure-agent').click();
-    const agentDialog = page.getByTestId('agent-config-dialog');
-    await expect(agentDialog).toBeVisible();
-    await expect(agentDialog).toContainText('Codex');
-    await expect(agentDialog).toContainText('Claude Code');
-    await expect(agentDialog).toContainText('DSH');
-    const agentHrefs = await agentDialog
-      .locator('a')
-      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href') ?? ''));
-    expect(agentHrefs.some((href) => href.includes('developers.openai.com/codex/cli'))).toBe(true);
-    expect(agentHrefs.some((href) => href.includes('code.claude.com/docs/en/setup'))).toBe(true);
-    expect(agentHrefs.some((href) => href.includes('deepseek-ai/deepseek-harness'))).toBe(true);
+    await expect(page.getByTestId('agent-config-dialog')).toBeVisible();
+    await expect(page.getByTestId('agent-config-dialog')).toContainText('Code Agent · 配置指引');
+    const closeBox = await page.getByTestId('agent-config-close').boundingBox();
+    const dialogBox = await page.getByTestId('agent-config-dialog').boundingBox();
+    expect(closeBox).not.toBeNull();
+    expect(dialogBox).not.toBeNull();
+    expect((closeBox?.x ?? 0) + (closeBox?.width ?? 0)).toBeGreaterThan(
+      (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0) - 80,
+    );
     await page.getByTestId('agent-config-close').click();
-    await expect(agentDialog).toBeHidden();
+    await expect(page.getByTestId('agent-config-dialog')).toBeHidden();
   });
 
   test('布局回归：内容区更宽、连接器操作按钮字号不低于 12px 且无横向溢出', async ({ page }) => {
@@ -226,7 +227,7 @@ test.describe('设置 · 内置技能', () => {
     const section = page.getByTestId('skills-section');
     await expect(page.getByRole('heading', { level: 1, name: '内置技能' })).toBeVisible();
     await expect(page.getByTestId('page-header')).toContainText('1 个覆盖生效');
-    await expect(section.locator('.skill-row')).toHaveCount(6);
+    await expect(section.locator('.skill-card')).toHaveCount(6);
     await expect(page.getByTestId('skill-story-clarify')).toContainText('v1.4.0');
     await expect(page.getByTestId('skill-story-clarify')).toContainText('上传覆盖');
     await expect(page.getByTestId('skill-api-apifox')).toContainText('v1.2.0');
@@ -262,10 +263,18 @@ test.describe('设置 · 内置技能', () => {
     await expect(page.getByTestId('skill-story-clarify')).toContainText('v1.4.0');
   });
 
-  test('上传覆盖 1.5.0 → 预览差异 → 确认；再上传 1.6.0 → 查看内容 → 回退上一覆盖 → 恢复内置默认', async ({ page }) => {
+  test('上传覆盖 1.5.0 → 预览差异 → 确认 → 编辑 → 再上传 1.6.0', async ({ page }) => {
     await openSettings(page, 'skills');
     const row = page.getByTestId('skill-story-clarify');
     const dialog = page.getByTestId('skill-upload-dialog');
+
+    // Each skill is a card: icon-only edit and upload override; view and old upload zone are gone.
+    await expect(page.getByTestId('skill-upload-button')).toHaveCount(0);
+    await expect(row.getByTestId('skill-view-story-clarify')).toHaveCount(0);
+    await expect(row.getByTestId('skill-edit-story-clarify')).toBeVisible();
+    await expect(row.getByTestId('skill-edit-story-clarify')).toHaveAttribute('aria-label', '编辑');
+    await expect(row.getByTestId('skill-edit-story-clarify')).not.toContainText('编辑');
+    await expect(row.getByTestId('skill-upload-story-clarify')).toBeVisible();
 
     // 上传 1.5.0：预览显示版本、文件差异与新增/修改状态
     await uploadSkill(page, 'story-clarify-1.5.0.json', skillPackage('1.5.0', 'E2E marker 1.5.0'));
@@ -287,63 +296,34 @@ test.describe('设置 · 内置技能', () => {
     await expect(row.locator('.chip')).toHaveText(['上传覆盖']);
     await expect(row).toContainText('内置 v1.3.0');
 
-    // 查看内容（只读）
-    await page.getByTestId(`skill-view-${SKILL_TOKEN}`).click();
-    const contentDialog = page.getByTestId('skill-content-dialog');
-    await expect(contentDialog).toBeVisible();
-    await expect(contentDialog).toContainText('story-clarify · v1.5.0');
-    await expect(contentDialog).toContainText('来源：上传覆盖');
-    await expect(contentDialog).toContainText('E2E marker 1.5.0');
-    await expect(contentDialog).toContainText('references/checklist.md');
-    await page.getByTestId('skill-content-close').click();
-    await expect(contentDialog).toBeHidden();
+    // 编辑当前生效版本 → 自动生成下一个补丁版本
+    await page.getByTestId(`skill-edit-${SKILL_TOKEN}`).click();
+    const editDialog = page.getByTestId('skill-edit-dialog');
+    await expect(editDialog).toBeVisible();
+    const editor = editDialog.getByTestId('skill-edit-content');
+    await expect(editor).toHaveValue(/E2E marker 1.5.0/);
+    await editor.fill('# Story Clarify 编辑后的内容\n\n- 核对验证点与范围\n');
+    await page.getByTestId('skill-edit-save').click();
+    await expect(editDialog).toBeHidden();
+    await expect(appToast(page, '技能内容已保存')).toBeVisible();
+    await expect(row).toContainText('v1.5.1');
+    await expect(row.locator('.chip')).toHaveText(['上传覆盖']);
+    await expect(page.getByTestId(`skill-restore-${SKILL_TOKEN}`)).toHaveCount(0);
+    await expect(page.getByTestId(`skill-rollback-${SKILL_TOKEN}`)).toHaveCount(0);
 
-    // 上传 1.6.0：历史里已有 1.5.0 → 出现“回退上一覆盖 v1.5.0”
+    // 再上传 1.6.0，最新上传覆盖生效
     await uploadSkill(page, 'story-clarify-1.6.0.json', skillPackage('1.6.0', 'E2E marker 1.6.0'));
-    await expect(dialog).toContainText('版本 v1.6.0（当前生效 v1.5.0）');
+    await expect(dialog).toContainText('版本 v1.6.0（当前生效 v1.5.1）');
     await page.getByTestId('skill-upload-confirm').click();
     await expect(dialog).toBeHidden();
     await expect(row).toContainText('v1.6.0');
-    await expect(page.getByTestId(`skill-rollback-${SKILL_TOKEN}`)).toContainText('回退上一覆盖 v1.5.0');
-
-    // 回退确认弹窗：先取消，版本保持 1.6.0
-    await page.getByTestId(`skill-rollback-${SKILL_TOKEN}`).click();
-    const confirm = page.getByTestId('confirm-dialog');
-    await expect(confirm).toBeVisible();
-    await expect(confirm).toContainText('回退到上一覆盖版本？');
-    await expect(confirm).toContainText('v1.5.0');
-    await page.getByTestId('confirm-cancel').click();
-    await expect(confirm).toBeHidden();
-    await expect(row).toContainText('v1.6.0');
-
-    // 确认回退 → v1.5.0
-    await page.getByTestId(`skill-rollback-${SKILL_TOKEN}`).click();
-    await page.getByTestId('confirm-submit').click();
-    await expect(confirm).toBeHidden();
-    await expect(row).toContainText('v1.5.0');
-    await expect(appToast(page, '已回退到上一覆盖版本')).toBeVisible();
-
-    // 恢复内置默认（确认弹窗）→ v1.3.0 内置默认，覆盖/回退入口消失
-    await page.getByTestId(`skill-restore-${SKILL_TOKEN}`).click();
-    await expect(confirm).toBeVisible();
-    await expect(confirm).toContainText('恢复内置默认？');
-    await expect(confirm).toContainText('v1.3.0');
-    await page.getByTestId('confirm-submit').click();
-    await expect(confirm).toBeHidden();
-    await expect(row).toContainText('v1.3.0');
-    await expect(row.locator('.chip')).toHaveText(['内置默认']);
-    await expect(row).not.toContainText('· 内置 v');
-    await expect(row).not.toContainText('回退上一覆盖');
-    await expect(page.getByTestId(`skill-rollback-${SKILL_TOKEN}`)).toHaveCount(0);
-    await expect(page.getByTestId(`skill-restore-${SKILL_TOKEN}`)).toHaveCount(0);
-    await expect(appToast(page, '已恢复内置默认版本')).toBeVisible();
   });
 });
 
-test.describe('设置 · 全局默认与提醒开关', () => {
+test.describe('设置 · 全局自检配置', () => {
   test('保存全局自检提示词与最大轮次；非法轮次被拦截；可恢复内置默认', async ({ page }) => {
-    await openSettings(page, 'defaults');
-    await expect(page.getByRole('heading', { level: 1, name: '全局默认与提醒' })).toBeVisible();
+    await openSettings(page, 'self-check');
+    await expect(page.getByRole('heading', { level: 1, name: '全局自检配置' })).toBeVisible();
     const prompt = page.getByTestId('global-selfcheck-prompt');
     const rounds = page.getByTestId('selfcheck-max-rounds');
     await expect(prompt).toHaveValue(/检查需求边界、验证点、组件与类型规范/);
@@ -361,7 +341,7 @@ test.describe('设置 · 全局默认与提醒开关', () => {
 
     // 最大轮次越界：提示错误并禁用保存
     await rounds.fill('11');
-    await expect(page.getByTestId('defaults-section')).toContainText('最大轮次必须是 1–10 的整数');
+    await expect(page.getByTestId('self-check-section')).toContainText('最大轮次必须是 1–10 的整数');
     await expect(page.getByTestId('save-global-defaults')).toBeDisabled();
     await rounds.fill('5');
     await expect(page.getByTestId('save-global-defaults')).toBeEnabled();
@@ -387,7 +367,8 @@ test.describe('设置 · 全局默认与提醒开关', () => {
   });
 
   test('提醒总开关：默认关闭后提醒页同步、测试通知不弹；重新开启后测试通知弹强提醒并可直达节点', async ({ page }) => {
-    await openSettings(page, 'defaults');
+    await openSettings(page, 'reminders');
+    await expect(page.getByRole('heading', { level: 1, name: '提醒设置' })).toBeVisible();
     const toggle = page.getByTestId('reminder-toggle-section').getByRole('switch');
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await toggle.click();
@@ -430,26 +411,6 @@ test.describe('设置 · 全局默认与提醒开关', () => {
     await expect(page).toHaveURL(/#\/projects\/p-panda\/iterations\/it-712374811\/clarify$/);
     await expect(page.getByTestId('node-view')).toHaveAttribute('data-node', 'clarify');
     await expect(page.getByTestId('task-list')).toBeVisible();
-  });
-});
-
-test.describe('设置 · Agent 状态', () => {
-  test('展示只读探测到的 3 个 Agent 并可返回连接器', async ({ page }) => {
-    await openSettings(page, 'agents');
-    await expect(page.getByRole('heading', { level: 1, name: 'Agent 状态' })).toBeVisible();
-    const section = page.getByTestId('agents-section');
-    await expect(section).toContainText('Codex');
-    await expect(section).toContainText('Claude Code');
-    await expect(section).toContainText('DSH');
-    await expect(section).toContainText('3 个可用');
-    await expect(section).toContainText('版本：0.9.2');
-    await expect(section).toContainText('版本：2.1.30');
-    await expect(section).toContainText('版本：0.4.0-rc.1');
-    await expect(section).toContainText('只读探测');
-
-    await section.getByRole('button', { name: '← 返回连接器与凭证' }).click();
-    await expect(page.getByTestId('connectors-section')).toBeVisible();
-    await expect(page).toHaveURL(/#\/settings\/connectors$/);
   });
 });
 

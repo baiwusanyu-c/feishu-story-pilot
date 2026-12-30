@@ -1,5 +1,16 @@
-import { useState } from 'react';
-import { Plus, SlidersHorizontal, GitBranch, Folder, ExternalLink } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Plus,
+  SlidersHorizontal,
+  GitBranch,
+  Folder,
+  FolderOpen,
+  FileText,
+  ExternalLink,
+  KeyRound,
+  RefreshCw,
+  X,
+} from 'lucide-react';
 import { ActionButton } from '../components/ActionButton';
 import { Chip } from '../components/Chip';
 import { Crumb, PageHeader } from '../components/PageHeader';
@@ -8,7 +19,14 @@ import { TaskRow } from '../components/TaskRow';
 import { Drawer } from '../components/Drawer';
 import { FormField, Input, Select, Textarea } from '../components/Form';
 import { useApp } from '../state/AppContext';
-import { NODE_LABEL, agentLabel, formatShortDate, platformLabel } from '../lib/format';
+import {
+  CONNECTOR_STATUS_CHIP,
+  NODE_LABEL,
+  agentLabel,
+  formatShortDate,
+  platformLabel,
+  relativeTime,
+} from '../lib/format';
 import type { AgentKind, Iteration, Project } from '../types';
 
 function ProjectSettingsDrawer({ project, onClose }: { project: Project; onClose: () => void }) {
@@ -18,10 +36,75 @@ function ProjectSettingsDrawer({ project, onClose }: { project: Project; onClose
   const [mockPrefix, setMockPrefix] = useState(project.defaults.apiMockPrefix);
   const [realPrefix, setRealPrefix] = useState(project.defaults.apiRealPrefix);
   const [targetBranch, setTargetBranch] = useState(project.defaults.targetBranch);
-  const [referenceFiles, setReferenceFiles] = useState(project.defaults.referenceFiles.join('\n'));
+  const [referenceFiles, setReferenceFiles] = useState<string[]>([...project.defaults.referenceFiles]);
+  const [pickingFiles, setPickingFiles] = useState(false);
   const [selfCheck, setSelfCheck] = useState(project.selfCheckPrompt ?? '');
+  const [apifoxProjectId, setApifoxProjectId] = useState(project.apifox?.projectId ?? '');
+  const [apifoxProjectName, setApifoxProjectName] = useState(project.apifox?.projectName ?? '');
+  const [apifoxBranch, setApifoxBranch] = useState(project.apifox?.branch ?? '');
+  const [apifoxProjects, setApifoxProjects] = useState<Array<{ id: string | number; name: string }>>([]);
+  const [apifoxLoading, setApifoxLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = Object.keys(state.busy).length > 0 || saving;
+  const apifox = project.apifox;
+  const binding = project.binding;
+  const apifoxStatus = CONNECTOR_STATUS_CHIP[apifox?.status ?? 'unconfigured'] ?? CONNECTOR_STATUS_CHIP.unconfigured!;
+
+  useEffect(() => {
+    if (!apifox?.configured) return;
+    let alive = true;
+    void actions
+      .listProjectApifoxProjects(project.id)
+      .then((result) => {
+        if (alive && result?.projects) setApifoxProjects(result.projects);
+      })
+      .finally(() => undefined);
+    return () => {
+      alive = false;
+    };
+    // Only preload once per drawer mount; later refreshes are explicit user actions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.id]);
+
+  const loadApifoxProjects = async () => {
+    setApifoxLoading(true);
+    try {
+      const result = await actions.listProjectApifoxProjects(project.id);
+      if (result?.projects) setApifoxProjects(result.projects);
+    } finally {
+      setApifoxLoading(false);
+    }
+  };
+
+  const saveApifox = async () => {
+    const result = await actions.saveProjectApifox(project.id, {
+      projectId: apifoxProjectId.trim() || null,
+      projectName: apifoxProjectName.trim() || null,
+      branch: apifoxBranch.trim() || null,
+    });
+    if (result?.projects?.length) setApifoxProjects(result.projects);
+    if (result?.ok) {
+      const matched = result.projects?.find((item) => String(item.id) === apifoxProjectId.trim());
+      if (matched) setApifoxProjectName(matched.name);
+    }
+  };
+
+  const testApifox = async () => {
+    const result = await actions.verifyProjectApifox(project.id);
+    if (result?.projects?.length) setApifoxProjects(result.projects);
+  };
+
+  const pickReferenceFiles = async () => {
+    setPickingFiles(true);
+    try {
+      const result = await actions.pickReferenceFiles(project.id);
+      if (result?.files?.length) {
+        setReferenceFiles((current) => [...new Set([...current, ...result.files])]);
+      }
+    } finally {
+      setPickingFiles(false);
+    }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -33,10 +116,7 @@ function ProjectSettingsDrawer({ project, onClose }: { project: Project; onClose
           apiMockPrefix: mockPrefix,
           apiRealPrefix: realPrefix,
           targetBranch: targetBranch.trim() || 'qa',
-          referenceFiles: referenceFiles
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean),
+          referenceFiles,
         },
       });
       if (!ok) return;
@@ -62,6 +142,24 @@ function ProjectSettingsDrawer({ project, onClose }: { project: Project; onClose
           </div>
         </div>
         <div className="panel-body">
+          <div className="row between settings-binding-row">
+            <div>
+              <div className="caption">飞书绑定</div>
+              <div className="strong">
+                {binding
+                  ? `${binding.projectName ?? binding.projectKey} · ${binding.devNodeName ?? binding.devNodeId}`
+                  : '未绑定飞书空间与开发联调节点'}
+              </div>
+            </div>
+            <ActionButton
+              tone="clear"
+              size="sm"
+              onClick={() => actions.openBinding(project.id)}
+              data-testid="project-settings-binding"
+            >
+              {binding ? '修改绑定' : '配置绑定'}
+            </ActionButton>
+          </div>
           <div className="form-grid" style={{ marginTop: 0 }}>
             <FormField label="默认 Code Agent">
               <Select
@@ -96,16 +194,171 @@ function ProjectSettingsDrawer({ project, onClose }: { project: Project; onClose
             </FormField>
           </div>
           <FormField
-            label="默认参考文件（每行一个仓库相对路径或本机绝对路径）"
-            hint="参考文件只读；用于学习项目现有 API 分层、命名与类型风格。"
+            label="默认参考文件"
+            hint="参考文件只读；用于学习项目现有 API 分层、命名与类型风格。选择仓库内文件时保存相对路径。"
           >
-            <Textarea
-              aria-label="默认参考文件"
-              value={referenceFiles}
-              rows={3}
-              onChange={(event) => setReferenceFiles(event.target.value)}
-            />
+            <div className="ref-picker" data-testid="project-ref-list">
+              {referenceFiles.length === 0 ? (
+                <div className="caption">尚未选择参考文件。</div>
+              ) : (
+                <ul className="ref-list">
+                  {referenceFiles.map((file) => (
+                    <li key={file} className="ref-item" data-testid={`project-ref-${file}`}>
+                      <FileText size={14} aria-hidden />
+                      <span className="mono-code ref-path">{file}</span>
+                      <button
+                        type="button"
+                        className="ref-remove"
+                        aria-label={`移除参考文件 ${file}`}
+                        onClick={() => setReferenceFiles((current) => current.filter((item) => item !== file))}
+                        data-testid={`project-ref-remove-${file}`}
+                      >
+                        <X size={13} aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="row gap8 mt8">
+                <ActionButton
+                  tone="clear"
+                  size="sm"
+                  icon={<FolderOpen size={13} aria-hidden />}
+                  loading={pickingFiles}
+                  onClick={() => void pickReferenceFiles()}
+                  data-testid="project-ref-pick"
+                >
+                  选择文件
+                </ActionButton>
+                <span className="caption">打开系统文件选择器，支持多选。</span>
+              </div>
+            </div>
           </FormField>
+        </div>
+      </section>
+      <section className="panel inset" data-testid="project-apifox-section">
+        <div className="panel-head no-border">
+          <div>
+            <div className="panel-title">
+              <KeyRound size={14} aria-hidden /> Apifox MCP（项目级）
+            </div>
+            <div className="panel-sub">
+              访问令牌在「设置 → 连接器与凭证」全局配置；这里选择当前项目使用的 Apifox 项目与分支，迭代与任务自动继承。
+            </div>
+          </div>
+          <Chip tone={apifoxStatus.tone}>{apifoxStatus.label}</Chip>
+        </div>
+        <div className="panel-body">
+          <div className="caption">
+            {apifox?.configured
+              ? `全局 Apifox 访问令牌已配置${apifox.tail ? `（尾号 ${apifox.tail}）` : ''}${apifox.verifiedAt ? ` · 验证于 ${relativeTime(apifox.verifiedAt)}` : ''}`
+              : '尚未配置全局 Apifox 访问令牌'}
+            {apifox?.message ? ` · ${apifox.message}` : ''}
+            {apifox?.detail ? ` · ${apifox.detail}` : ''}
+          </div>
+          {!apifox?.configured ? (
+            <div className="mt6">
+              <button
+                type="button"
+                className="quiet-link is-primary fsp-plain-btn"
+                onClick={() => actions.goSettings('connectors')}
+                data-testid="project-apifox-go-settings"
+              >
+                去全局设置配置 Apifox 凭证 →
+              </button>
+            </div>
+          ) : null}
+          <div className="stack gap12 mt12">
+            <div className="row gap8" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 260px', minWidth: 220 }}>
+                <FormField label="Apifox 项目">
+                  {apifoxProjects.length > 0 ? (
+                    <Select
+                      aria-label="Apifox 项目"
+                      value={apifoxProjectId}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setApifoxProjectId(value);
+                        const matched = apifoxProjects.find((item) => String(item.id) === value);
+                        setApifoxProjectName(matched?.name ?? '');
+                      }}
+                      data-testid="project-apifox-project"
+                    >
+                      <option value="">请选择 Apifox 项目</option>
+                      {apifoxProjectId && !apifoxProjects.some((item) => String(item.id) === apifoxProjectId) ? (
+                        <option value={apifoxProjectId}>
+                          {apifoxProjectName || '当前项目'}（#{apifoxProjectId}）
+                        </option>
+                      ) : null}
+                      {apifoxProjects.map((item) => (
+                        <option key={String(item.id)} value={String(item.id)}>
+                          {item.name || '未命名项目'}（#{item.id}）
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <Input
+                      aria-label="Apifox 项目 ID"
+                      placeholder="可先读取项目列表，或直接填写项目 ID"
+                      value={apifoxProjectId}
+                      onChange={(event) => setApifoxProjectId(event.target.value)}
+                      data-testid="project-apifox-project-id"
+                    />
+                  )}
+                </FormField>
+              </div>
+              <ActionButton
+                tone="clear"
+                size="sm"
+                icon={<RefreshCw size={13} aria-hidden />}
+                loading={apifoxLoading}
+                onClick={() => void loadApifoxProjects()}
+                data-testid="project-apifox-load-projects"
+              >
+                读取项目列表
+              </ActionButton>
+            </div>
+            {apifoxProjects.length === 0 ? (
+              <FormField label="Apifox 项目名称（填写项目 ID 时可选）">
+                <Input
+                  aria-label="Apifox 项目名称"
+                  placeholder="用于提示词与展示，可留空"
+                  value={apifoxProjectName}
+                  onChange={(event) => setApifoxProjectName(event.target.value)}
+                  data-testid="project-apifox-project-name"
+                />
+              </FormField>
+            ) : null}
+            <FormField label="Apifox 分支（可选，默认主分支）">
+              <Input
+                aria-label="Apifox 分支"
+                placeholder="留空使用主分支"
+                value={apifoxBranch}
+                onChange={(event) => setApifoxBranch(event.target.value)}
+                data-testid="project-apifox-branch"
+              />
+            </FormField>
+            <div className="row">
+              <ActionButton
+                tone="primary"
+                size="sm"
+                loading={Boolean(state.busy[`project-apifox:${project.id}`])}
+                onClick={() => void saveApifox()}
+                data-testid="project-apifox-save"
+              >
+                保存并测试 Apifox
+              </ActionButton>
+              <ActionButton
+                tone="clear"
+                size="sm"
+                disabled={!apifox?.configured}
+                onClick={() => void testApifox()}
+                data-testid="project-apifox-test"
+              >
+                测试连接
+              </ActionButton>
+            </div>
+          </div>
         </div>
       </section>
       <section className="panel inset">
@@ -223,7 +476,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   if (!project) {
     return (
       <>
-        <Crumb items={[{ label: '全部项目', onClick: () => actions.goProjects() }, { label: '项目' }]} />
+        <Crumb items={[{ label: '项目' }]} onHome={() => actions.goProjects()} />
         <EmptyState
           icon={<Folder size={20} aria-hidden />}
           title="这个项目已不在关联列表里"
@@ -251,7 +504,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
 
   return (
     <>
-      <Crumb items={[{ label: '全部项目', onClick: () => actions.goProjects() }, { label: project.title }]} />
+      <Crumb items={[{ label: project.title }]} onHome={() => actions.goProjects()} />
       <PageHeader
         tagline="PROJECT DETAIL"
         title={project.title}
@@ -292,57 +545,107 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         }
       />
 
-      <section className="project-settings-card" data-testid="project-settings-card">
-        <div className="panel-head" style={{ borderBottomColor: 'var(--dsw-alias-border-l1)' }}>
-          <div>
-            <div className="panel-title">
-              <SlidersHorizontal size={15} aria-hidden /> 项目设置
-            </div>
-            <div className="panel-sub">飞书绑定、默认 Agent、API 前缀、提测目标和项目级自检提示词。</div>
+      <section className="project-settings-card pcd-card" data-testid="project-settings-card">
+        <header className="pcd-head">
+          <div className="pcd-head-icon" aria-hidden>
+            <SlidersHorizontal size={18} />
           </div>
-          <button type="button" className="quiet-link fsp-plain-btn" onClick={() => setSettingsOpen(true)}>
-            编辑设置 →
-          </button>
-        </div>
-        <div className="panel-body">
-          <div className="split-4">
-            <div className="kv">
-              <div className="k">飞书绑定</div>
-              <div className="v">
-                {binding
-                  ? `${binding.projectName ?? binding.projectKey} · ${binding.devNodeName ?? binding.devNodeId}`
-                  : '未绑定'}
-              </div>
-              <button
-                type="button"
-                className="quiet-link mt6 fsp-plain-btn"
-                onClick={() => actions.openBinding(project.id)}
-              >
-                {binding ? '修改绑定' : '配置绑定 →'}
-              </button>
+          <div className="pcd-headtext">
+            <h2 className="pcd-title">项目设置</h2>
+            <p className="pcd-sub">飞书绑定、默认 Agent、API 前缀、提测目标、Apifox 项目与项目级自检提示词。</p>
+          </div>
+          <Chip tone="brand">新迭代继承</Chip>
+        </header>
+        <dl className="project-config-desc">
+          <div className="pcd-col">
+            <div className="pcd-row">
+              <dt>飞书绑定</dt>
+              <dd>
+                {binding ? (
+                  <>
+                    <span className="pcd-state is-ok">
+                      <i aria-hidden /> 已绑定
+                    </span>
+                    <span className="pcd-strong">
+                      {binding.projectName ?? binding.projectKey} · {binding.devNodeName ?? binding.devNodeId}
+                    </span>
+                  </>
+                ) : (
+                  <span className="pcd-state">
+                    <i aria-hidden /> 未绑定
+                  </span>
+                )}
+              </dd>
             </div>
-            <div className="kv">
-              <div className="k">默认 Agent / 提测目标</div>
-              <div className="v">
-                {agentLabel(project.defaults.agent)} · {project.defaults.targetBranch}
-              </div>
+            <div className="pcd-row">
+              <dt>默认 Agent / 提测目标</dt>
+              <dd>
+                <span className="pcd-strong">{agentLabel(project.defaults.agent)}</span>
+                <span className="pcd-dot" aria-hidden />
+                <span className="pcd-code">{project.defaults.targetBranch}</span>
+              </dd>
             </div>
-            <div className="kv">
-              <div className="k">API 前缀</div>
-              <div className="v mono">
-                {project.defaults.apiRealPrefix} · {project.defaults.apiMockPrefix}
-              </div>
-            </div>
-            <div className="kv">
-              <div className="k">项目级自检提示词</div>
-              <div className="v mono" style={{ fontSize: 10 }}>
-                {project.selfCheckPrompt
-                  ? '已配置 .story-pilot/self-check.md'
-                  : '.story-pilot/self-check.md（继承全局）'}
-              </div>
+            <div className="pcd-row">
+              <dt>API 前缀</dt>
+              <dd>
+                <span className="pcd-muted">Mock</span>
+                <span className="pcd-code">{project.defaults.apiMockPrefix}</span>
+                <span className="pcd-muted">真实</span>
+                <span className="pcd-code">{project.defaults.apiRealPrefix}</span>
+              </dd>
             </div>
           </div>
-        </div>
+          <div className="pcd-col">
+            <div className="pcd-row">
+              <dt>Apifox MCP</dt>
+              <dd>
+                {project.apifox?.configured && project.apifox.projectId ? (
+                  <>
+                    <span className={`pcd-state${project.apifox.status === 'connected' ? ' is-ok' : ' is-warn'}`}>
+                      <i aria-hidden />
+                      {(CONNECTOR_STATUS_CHIP[project.apifox.status] ?? CONNECTOR_STATUS_CHIP.unknown!).label}
+                    </span>
+                    <span className="pcd-strong">{project.apifox.projectName ?? `#${project.apifox.projectId}`}</span>
+                    {project.apifox.branch ? <span className="pcd-muted">分支 {project.apifox.branch}</span> : null}
+                  </>
+                ) : project.apifox?.configured ? (
+                  <>
+                    <span className="pcd-state is-warn">
+                      <i aria-hidden /> 待选择项目
+                    </span>
+                    <span className="pcd-muted">全局访问令牌已配置</span>
+                  </>
+                ) : (
+                  <span className="pcd-state">
+                    <i aria-hidden /> 未配置
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div className="pcd-row">
+              <dt>默认参考文件</dt>
+              <dd>
+                {project.defaults.referenceFiles.length > 0 ? (
+                  <>
+                    <span className="pcd-strong">{project.defaults.referenceFiles.length} 个文件</span>
+                    <span className="pcd-muted pcd-truncate">{project.defaults.referenceFiles[0]}</span>
+                  </>
+                ) : (
+                  <span className="pcd-muted">未选择</span>
+                )}
+              </dd>
+            </div>
+            <div className="pcd-row">
+              <dt>项目级自检提示词</dt>
+              <dd>
+                <span className={`pcd-state${project.selfCheckPrompt ? ' is-ok' : ''}`}>
+                  <i aria-hidden /> {project.selfCheckPrompt ? '项目覆盖' : '继承全局'}
+                </span>
+                <span className="pcd-code">.story-pilot/self-check.md</span>
+              </dd>
+            </div>
+          </div>
+        </dl>
       </section>
 
       {blocked ? (

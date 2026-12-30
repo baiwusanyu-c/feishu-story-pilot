@@ -892,7 +892,7 @@ describe('service branches — credentials, notifications, skills & rpc dispatch
     const { service, base } = host;
 
     await expect(
-      service.saveCredential('apifox', {
+      service.saveCredential('github', {
         value: '',
         storageMode: 'file',
         filePath: path.join(base, 'missing-secret.json'),

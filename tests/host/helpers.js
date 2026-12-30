@@ -615,8 +615,15 @@ export async function createTestHost({
     { kind: 'dsh', label: 'DSH', available: true, version: '0.4.0-rc.1', detail: '本机工作流可用' },
   ];
   const apifoxFake = {
-    async verify() {
-      return { ok: true, message: 'Apifox 连接正常', detail: '2 个项目 · 商品中心', apiOk: true };
+    async verify({ projectId = null } = {}) {
+      return {
+        ok: true,
+        message: 'Apifox 连接正常',
+        detail: 'MCP 可用 · 2 个工具',
+        apiOk: true,
+        projects: [{ id: '1', name: '商品中心' }],
+        ...(projectId ? { project: { id: '1', name: '商品中心' } } : {}),
+      };
     },
     async listProjects() {
       return [{ id: '1', name: '商品中心' }];
@@ -656,6 +663,14 @@ export async function createTestHost({
   let project = null;
   if (seedProject) {
     project = await service.addProject(repoDir, 'demo-app');
+    // Apifox access token is global; each project only selects its Apifox project scope.
+    await service.saveCredential('apifox', { value: 'apifox-token-123456', storageMode: 'dsh' });
+    await service.verifyConnector('apifox');
+    const apifoxSaved = await service.saveProjectApifox(project.id, {
+      projectId: '1',
+      projectName: '商品中心',
+    });
+    project = apifoxSaved.project ?? project;
     if (seedBinding) {
       if (withFeishu) {
         await service.saveCredential('feishuProject', { value: 'feishu-token-123456', storageMode: 'dsh' });
@@ -689,6 +704,7 @@ export async function createTestHost({
     dshCredentials,
     notifications,
     desktopNotifier,
+    apifoxFake,
     project,
   };
 }

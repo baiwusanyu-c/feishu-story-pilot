@@ -1,11 +1,16 @@
 /**
- * Apifox OpenAPI client (project discovery / connectivity check / scope resolution).
+ * Apifox MCP client.
  *
- *   GET {endpoint}/api/v1/projects?page=1&pageSize=20   (Authorization: Bearer <token>)
+ * Apifox's REST project-list endpoint used by earlier versions (`/api/v1/projects`) is retired and
+ * now answers with an HTML help redirect, which surfaced as “响应不是合法 JSON”. The supported
+ * integration is the project-scoped Streamable HTTP MCP server:
  *
- * The response envelope varies between Apifox deployments (`{data:[...]}`, `{data:{list:[...],
- * total}}`, `{data:{items:[...]}}`); `listProjects` unwraps the common shapes and follows `total`
- * up to `maxPages`. This client only reads project metadata — it never mutates Apifox data.
+ *   POST {endpoint}/mcp   Authorization: Bearer <access token>
+ *                         X-Apifox-Api-Version: 2025-09-01
+ *
+ * `initialize` → `tools/list` validates the token; `tools/call readMethod` with
+ * `{ method: 'listProjects', params: {} }` reads the projects the token can access. This client
+ * only reads metadata — it never mutates Apifox data.
  */
 import { fetchWithRetry, HttpError, isAuthStatus } from './http.js';
 import { errorMessage, sanitizeMessage } from '../errors.js';
@@ -21,35 +26,109 @@ export class ApifoxError extends Error {
 }
 
 export const DEFAULT_APIFOX_ENDPOINT = 'https://api.apifox.com';
+export const DEFAULT_APIFOX_API_VERSION = '2025-09-01';
+export const APIFOX_MCP_PROTOCOL_VERSION = '2025-03-26';
+
+/** Parse a JSON-RPC response that may be plain JSON or an SSE stream (`data: {...}` lines). */
+export function parseApifoxMcpBody(text) {
+  const raw = String(text ?? '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return (
+        parsed.find((item) => item && (item.result !== undefined || item.error !== undefined)) ?? parsed[0] ?? null
+      );
+    }
+    return parsed;
+  } catch {
+    /* fall through to SSE */
+  }
+  const messages = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const match = /^data:\s*(.*)$/.exec(line.trim());
+    if (!match || !match[1]) continue;
+    try {
+      messages.push(JSON.parse(match[1]));
+    } catch {
+      /* ignore malformed keep-alive */
+    }
+  }
+  return (
+    messages.find((item) => item && (item.result !== undefined || item.error !== undefined)) ?? messages[0] ?? null
+  );
+}
+
+/** Pull the first text content item out of an MCP tools/call result. */
+function toolText(result) {
+  const content = Array.isArray(result?.content) ? result.content : [];
+  const text = content.find((item) => item && item.type === 'text' && typeof item.text === 'string');
+  return text ? text.text : '';
+}
+
+function normalizeProjects(payload) {
+  const extractItems = (value, depth = 0) => {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== 'object' || depth > 4) return [];
+    for (const key of ['data', 'list', 'projects', 'items', 'rows', 'records']) {
+      const found = extractItems(value[key], depth + 1);
+      if (found.length) return found;
+    }
+    return [];
+  };
+  const items = extractItems(payload);
+  const projects = [];
+  const seen = new Set();
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const id = item.id ?? item.projectId ?? item.project_id ?? item.key ?? null;
+    if (id === null || id === undefined || String(id).trim() === '') continue;
+    const key = String(id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const name = item.name ?? item.projectName ?? item.project_name ?? item.title ?? '';
+    projects.push({ id, name: String(name ?? '') });
+  }
+  return projects;
+}
 
 export class ApifoxClient {
   /**
    * @param {object} options
    * @param {string} options.token
    * @param {string} [options.endpoint]
+   * @param {string} [options.apiVersion]
    * @param {typeof fetch} [options.fetchImpl]
    * @param {number} [options.timeoutMs]
    */
   constructor({
     token,
     endpoint = DEFAULT_APIFOX_ENDPOINT,
+    apiVersion = DEFAULT_APIFOX_API_VERSION,
     fetchImpl = globalThis.fetch,
     timeoutMs = 20_000,
     retryDelayMs = 400,
-    maxPages = 3,
   } = {}) {
     this.token = String(token ?? '');
-    this.endpoint = String(endpoint || DEFAULT_APIFOX_ENDPOINT).replace(/\/+$/, '');
+    const base = String(endpoint || DEFAULT_APIFOX_ENDPOINT).replace(/\/+$/, '');
+    this.mcpUrl = base.endsWith('/mcp') ? base : `${base}/mcp`;
+    this.apiVersion = String(apiVersion || DEFAULT_APIFOX_API_VERSION);
     this.fetchImpl = fetchImpl;
     this.timeoutMs = timeoutMs;
     this.retryDelayMs = retryDelayMs;
-    this.maxPages = Number.isFinite(Number(maxPages)) && Number(maxPages) >= 1 ? Math.trunc(Number(maxPages)) : 3;
+    this._reqId = 0;
+    this._sessionId = null;
+    this._initialized = false;
+    this._tools = [];
   }
 
-  _headers() {
+  _headers(extra = {}) {
     return {
-      accept: 'application/json',
+      accept: 'application/json, text/event-stream',
+      'content-type': 'application/json',
       authorization: `Bearer ${this.token}`,
+      'x-apifox-api-version': this.apiVersion,
+      ...extra,
     };
   }
 
@@ -57,25 +136,19 @@ export class ApifoxClient {
     return sanitizeMessage(message, [this.token]);
   }
 
-  async _get(endpoint, query = {}) {
-    let url = `${this.endpoint}${endpoint}`;
-    const entries = Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== '');
-    if (entries.length) {
-      const qs = new URLSearchParams();
-      for (const [key, value] of entries) qs.set(key, String(value));
-      url += `?${qs.toString()}`;
-    }
+  async _rpc(method, params, { sessionId = null, id = null } = {}) {
+    let response;
     try {
-      const response = await fetchWithRetry(url, {
-        method: 'GET',
-        headers: this._headers(),
+      response = await fetchWithRetry(this.mcpUrl, {
+        method: 'POST',
+        headers: this._headers(sessionId ? { 'mcp-session-id': sessionId } : {}),
+        body: JSON.stringify({ jsonrpc: '2.0', id: id ?? ++this._reqId, method, params }),
         timeoutMs: this.timeoutMs,
         retryDelayMs: this.retryDelayMs,
-        responseType: 'json',
-        attempts: 2,
+        responseType: 'text',
+        attempts: 1,
         fetchImpl: this.fetchImpl,
       });
-      return response.data;
     } catch (error) {
       if (error instanceof HttpError) {
         if (isAuthStatus(error.status)) {
@@ -103,83 +176,123 @@ export class ApifoxClient {
         cause: error,
       });
     }
+    const parsed = parseApifoxMcpBody(response.data);
+    if (!parsed || typeof parsed !== 'object') {
+      throw new ApifoxError('Apifox MCP 返回了无法解析的响应（不是合法 JSON-RPC）', {
+        code: 'apifox_parse_error',
+        status: response.status,
+      });
+    }
+    if (parsed.error) {
+      const message = String(parsed.error.message ?? '未知错误');
+      throw new ApifoxError(`Apifox MCP ${method} 失败：${message}`, {
+        code: 'apifox_mcp_error',
+        status: response.status,
+      });
+    }
+    const responseSessionId =
+      response.headers?.get?.('mcp-session-id') ?? response.headers?.get?.('Mcp-Session-Id') ?? null;
+    return { result: parsed.result ?? null, sessionId: responseSessionId };
   }
 
-  _totalFrom(obj) {
-    if (!obj || typeof obj !== 'object') return null;
-    for (const key of ['total', 'totalCount', 'total_count', 'totalNum', 'total_num']) {
-      const value = obj[key];
-      if (value !== undefined && value !== null && value !== '' && Number.isFinite(Number(value))) return Number(value);
-    }
-    for (const key of ['pagination', 'meta']) {
-      const nested = obj[key];
-      if (nested && typeof nested === 'object') {
-        const total = this._totalFrom(nested);
-        if (total !== null) return total;
-      }
-    }
-    return null;
+  async _initialize() {
+    if (this._initialized) return;
+    const { sessionId } = await this._rpc(
+      'initialize',
+      {
+        protocolVersion: APIFOX_MCP_PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: { name: 'feishu-story-pilot', version: '0.0.1' },
+      },
+      { id: 1 },
+    );
+    this._sessionId = sessionId || this._sessionId;
+    this._initialized = true;
   }
 
-  _unwrapProjects(data) {
-    if (Array.isArray(data)) return { items: data, total: null };
-    const root = data && typeof data === 'object' ? (data.data ?? data) : null;
-    if (Array.isArray(root)) return { items: root, total: this._totalFrom(data) };
-    const candidates = [root, data].filter((item) => item && typeof item === 'object');
-    for (const candidate of candidates) {
-      for (const key of ['list', 'items', 'projects', 'rows', 'records']) {
-        if (Array.isArray(candidate[key])) {
-          return { items: candidate[key], total: this._totalFrom(candidate) ?? this._totalFrom(data) };
-        }
-      }
-      if (Array.isArray(candidate.data)) {
-        return { items: candidate.data, total: this._totalFrom(candidate) ?? this._totalFrom(data) };
-      }
+  async _callTool(name, args) {
+    await this._initialize();
+    const { result } = await this._rpc('tools/call', { name, arguments: args }, { sessionId: this._sessionId });
+    if (result?.isError) {
+      const message = toolText(result) || `工具 ${name} 调用失败`;
+      throw new ApifoxError(`Apifox MCP ${name} 失败：${message}`, { code: 'apifox_mcp_error' });
     }
-    return { items: [], total: this._totalFrom(root) ?? this._totalFrom(data) };
+    return result;
+  }
+
+  /** `tools/list` validates the token and MCP protocol; returns the tool descriptors. */
+  async listTools() {
+    await this._initialize();
+    const { result } = await this._rpc('tools/list', {}, { sessionId: this._sessionId });
+    const tools = Array.isArray(result?.tools) ? result.tools : [];
+    this._tools = tools;
+    return tools;
   }
 
   /**
-   * List Apifox projects, following `total` up to `maxPages` pages of 20.
+   * List Apifox projects through the MCP `readMethod` tool.
    * @returns {Promise<Array<{id: string|number, name: string}>>}
    */
   async listProjects() {
-    const pageSize = 20;
-    const projects = [];
-    const seen = new Set();
-    let total = null;
-    for (let page = 1; page <= this.maxPages; page += 1) {
-      const data = await this._get('/api/v1/projects', { page, pageSize });
-      const { items, total: pageTotal } = this._unwrapProjects(data);
-      if (pageTotal !== null) total = pageTotal;
-      for (const item of items) {
-        if (!item || typeof item !== 'object') continue;
-        const id = item.id ?? item.projectId ?? item.project_id ?? item.key ?? null;
-        if (id === null || id === undefined || String(id).trim() === '') continue;
-        const key = String(id);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const name = item.name ?? item.projectName ?? item.project_name ?? item.title ?? '';
-        projects.push({ id, name: String(name) });
-      }
-      if (!items.length) break;
-      if (total === null || projects.length >= total) break;
+    const result = await this._callTool('readMethod', { method: 'listProjects', params: {} });
+    const text = toolText(result);
+    let payload;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw new ApifoxError('Apifox 项目列表响应无法解析', { code: 'apifox_parse_error' });
     }
-    return projects;
+    if (payload && payload.success === false) {
+      throw new ApifoxError(`Apifox 项目列表读取失败：${payload.message ?? payload.error ?? '未知错误'}`, {
+        code: 'apifox_mcp_error',
+      });
+    }
+    return normalizeProjects(payload);
   }
 
   /**
-   * Verify the token and list visible projects. Never throws for auth/network failures.
-   * @returns {Promise<{ok:boolean, message:string, detail?:string, status?:string, projects?:Array, apiOk?:boolean}>}
+   * Verify the token and MCP connectivity; optionally verify the configured project is visible.
+   * Never throws for auth/network/protocol failures.
+   *
+   * @param {object} [options]
+   * @param {string|number|null} [options.projectId]
+   * @param {string|null} [options.branch]
+   * @returns {Promise<{ok:boolean, message:string, detail?:string, status?:string, projects?:Array, project?:object|null, apiOk?:boolean}>}
    */
-  async verify() {
+  async verify({ projectId = null, branch = null } = {}) {
     try {
-      const projects = await this.listProjects();
+      const tools = await this.listTools();
+      let projects = [];
+      let matched = null;
+      try {
+        projects = await this.listProjects();
+      } catch (error) {
+        // Some tokens may be scoped without project-list permission; the MCP handshake still
+        // proves the token, but an explicitly configured project cannot be validated.
+        if (projectId) throw error;
+        projects = [];
+      }
+      if (projectId !== null && projectId !== undefined && String(projectId).trim() !== '') {
+        matched = projects.find((item) => String(item.id) === String(projectId)) ?? null;
+        if (!matched) {
+          return {
+            ok: false,
+            message: `Apifox 项目中未找到或无权访问：${projectId}`,
+            status: 'permission_denied',
+            projects,
+            apiOk: false,
+          };
+        }
+      }
+      const parts = [`MCP 可用 · ${tools.length} 个工具`];
+      if (matched) parts.push(`项目：${matched.name || matched.id}`);
+      if (branch) parts.push(`分支：${branch}`);
       return {
         ok: true,
         message: 'Apifox 连接正常',
-        detail: `${projects.length} 个项目`,
+        detail: parts.join(' · '),
         projects,
+        project: matched,
         apiOk: true,
       };
     } catch (error) {
@@ -190,6 +303,14 @@ export class ApifoxClient {
         }
         if (error.code === 'apifox_network_error') {
           return { ok: false, message, status: 'unreachable', apiOk: false };
+        }
+        if (error.code === 'apifox_parse_error') {
+          return {
+            ok: false,
+            message: 'Apifox MCP 返回了非 JSON-RPC 响应，请检查令牌与 API 版本头',
+            status: 'unknown',
+            apiOk: false,
+          };
         }
         return { ok: false, message, status: 'unknown', apiOk: false };
       }
@@ -202,12 +323,7 @@ export class ApifoxClient {
     }
   }
 
-  /**
-   * Best-effort mapping of a scope like `商品中心 / 商品 / SKU / 库存` to a visible Apifox project.
-   * Never throws; `projectId` is only present when a matching project was found.
-   *
-   * @returns {Promise<{projectId?: string|number, projectName: string}>}
-   */
+  /** Best-effort match of a scope name to a visible Apifox project. Never throws. */
   async resolveScope({ projectName = '', path = '' } = {}) {
     const rawPath = String(path ?? '').trim();
     const firstSegment =

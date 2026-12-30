@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Keep the default preview port, but allow a different one when another local dev server owns 4173.
+const PORT = Number(process.env.PW_PORT ?? 4173);
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -10,7 +14,7 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 8_000 },
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: BASE_URL,
     // Chrome's screencast trace occasionally races context teardown on Windows; failure screenshots
     // are kept, and a trace can be requested ad hoc with `--trace on`.
     trace: 'off',
@@ -39,8 +43,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm exec vite --host 127.0.0.1 --port 4173',
-    url: 'http://127.0.0.1:4173',
+    command: `pnpm exec vite --host 127.0.0.1 --port ${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

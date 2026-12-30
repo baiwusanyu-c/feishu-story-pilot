@@ -4,7 +4,7 @@
 
 `feishu-story-pilot` is a local plugin for DeepSeek Harness (DSH): a React 19 + Liquid Glass workbench (Client) plus a Cordis Host. It treats **one Feishu story** as the unit of delivery and chains clarification, page design, API implementation, per-task worktrees, human acceptance, self-check archiving and MR / PR creation into a pipeline with gates, durable artifacts and recovery.
 
-- **One story, one pipeline.** A four-step wizard collects configuration once and freezes it into an immutable snapshot; clarify → design ∥ API → sync → implement → accept → self-check → recovery → submit, each stage with artifacts, gates and run records.
+- **One story, one pipeline.** Project settings are maintained once; a three-step wizard picks the story, development branch and API source, then freezes an immutable snapshot; clarify → design ∥ API → sync → implement → accept → self-check → recovery → submit, each stage with artifacts, gates and run records.
 - **Humans decide the key gates; the Runner verifies facts.** Task list, page design, acceptance and mock recovery need a human verdict. Agents return structured results; the Runner cross-checks Git and files, and owns branches, merges, pushes, Feishu tasks and MR / PR creation.
 - **Recoverable, traceable, retryable.** Every task keeps one worktree / branch / session; the validation branch is a real local branch; `.pilot-log` records every round; restarts mark running work as interrupted and never replay it; external writes are idempotent.
 
@@ -20,12 +20,13 @@
 - One local project binds one Feishu space and account (`connectorId`, `projectKey`, dev node `devNodeId`); saving actually calls the API to verify. Stories are linked by stable `workItemId`; titles are display snapshots only.
 - Only one active iteration per project + development branch and per story; the same path cannot be registered twice.
 
-### New iteration: four-step wizard and immutable snapshot
+### New iteration: three-step wizard and immutable snapshot
 
 1. **Story and PRD** — pick a story from "Stories I'm involved in" and paste one Feishu cloud-doc link as the PRD.
-2. **Agent and branches** — pick the Agent (DSH / Claude Code / Codex), an existing development branch and the target branch (default `qa`).
-3. **API configuration** — one primary source (Apifox / Yunxiao / local Markdown / Feishu doc / PRD + code inference), `mock` or `real` mode, both URL prefixes, reference files.
-4. **Confirm and start** — review effective config, skill versions and the PRD snapshot; the frozen snapshot is written and clarification starts immediately.
+2. **Development branch and API** — pick an existing development branch, one primary source (Apifox / Yunxiao / local Markdown / Feishu doc / PRD + code inference) and `mock` or `real` mode.
+3. **Confirm and start** — review the inherited project settings (Agent, target branch, Mock / real prefixes, reference files, Apifox project) and skill versions; the frozen snapshot is written and clarification starts immediately.
+
+Agent, target branch (default `qa`), Mock / real prefixes, reference files and the Apifox project selection are maintained per project in Project settings and inherited by every iteration and task. The Apifox access token is a global connector credential saved under Settings → Connectors & credentials; Project settings only pick the Apifox project and branch.
 
 Configuration is frozen at start; Mock recovery is the only window that accepts additional input.
 
@@ -82,12 +83,13 @@ Configuration is frozen at start; Mock recovery is the only window that accepts 
 
 ### Six built-in skills with upload overrides
 
-- Ships `story-clarify`, `api-apifox`, `api-yunxiao`, `api-local-md`, `api-feishu-doc`, `api-infer`. A JSON package with the same `skillId` can override the active version after a diff preview; you can restore the built-in default or roll back to the previous upload.
+- Ships `story-clarify`, `api-apifox`, `api-yunxiao`, `api-local-md`, `api-feishu-doc`, `api-infer`. Skills are shown as cards, each with an icon-only edit action and Upload override; editing or uploading creates a new override version (used by later iterations) after a diff preview.
 - Overrides freeze per iteration: a new version only applies to iterations created afterwards.
 
 ### Credentials and health
 
-- Five connectors: Feishu Project, Feishu Docs, Apifox, Yunxiao, GitHub; local Agent availability is shown separately.
+- Five global connectors: Feishu Project, Feishu Docs, Apifox MCP, Yunxiao Codeup and GitHub. The Apifox access token is stored globally; Project settings only select the Apifox project and branch.
+- The Connectors & credentials page includes a **Code Agent configuration guide card**; "配置指引 →" opens the matching dialog with local Agent status, installation / login steps and official docs (close button aligned right), instead of a separate Agent settings section.
 - Credentials live in the DSH credential store (default) or a referenced protected JSON file; the Feishu token can be imported from the global MCP config. Saving verifies once and records health.
 - Platform API health (`apiOk`) and the separate `gitPushOk` field are recorded independently (the real push is checked before submit); raw secrets never enter the registry, snapshots, prompts, logs or MR descriptions.
 
@@ -118,7 +120,7 @@ pnpm hooks:install    # (re)install pre-commit / commit-msg hooks
 | `theme`       | `light`, `dark`, `system`                                                                                            |
 | `pick`        | absolute path returned by the preview's folder picker                                                                |
 
-Routes are hash-based: `#/projects`, `#/projects/<id>`, `#/projects/<id>/wizard?step=1..4`, `#/projects/<id>/iterations/<iterationId>/<node>`, `#/settings/<section>`, `#/reminders`. The preview's folder picker is `window.prompt`; DSH uses the system directory picker.
+Routes are hash-based: `#/projects`, `#/projects/<id>`, `#/projects/<id>/wizard?step=1..3`, `#/projects/<id>/iterations/<iterationId>/<node>`, `#/settings/<section>`, `#/reminders`. The preview's folder picker is `window.prompt`; DSH uses the system directory picker.
 
 **Coverage thresholds** (`vitest.config.ts`, v8): lines / statements / functions `95`, branches `90`. Covered: `src/**/*.{ts,tsx,js}`, excluding type declarations, `*.stories.*`, vendored `src/client/components/liquid-glass/**`, the preview bootstrap `src/client/dev/**`, the type-only `src/client/types.ts` and demo data `src/client/lib/fixtures.ts`.
 
@@ -166,8 +168,8 @@ On start the service loads the registry and reconciles work: running stages / ta
 ## Walkthrough
 
 1. **Add a project** — Projects → "Add project" → enter / pick a local folder → review the probe (repo, platform, Trellis, Agents, branches, dirty state) → add.
-2. **Bind Feishu and project defaults** — open the project → the white "Project settings" card sets default Agent, Mock / real prefixes, target branch, default reference files and the project self-check file; the binding drawer takes the Feishu connector, space `projectKey` and dev node, then saves / verifies.
-3. **New iteration** — the four-step wizard picks story and PRD, Agent and branches, API options, then confirms; clarification starts on submit.
+2. **Bind Feishu and project defaults** — clicking anywhere on a project card opens project detail; the detail page presents Feishu binding, default Agent, API prefixes, Apifox project and self-check prompt as a description card with a brand icon, status dots and two-column label/value groups (Artideck design `html/project-settings-card`); the card is read-only and has no Edit or Change binding buttons. The header's "Project settings" button opens the drawer for Feishu binding (Edit / Configure binding), default Agent, Mock / real prefixes, target branch, default reference files and the project self-check file: "Choose files" opens the OS file picker (multi-select; files inside the repo are stored as relative paths), and there is no Mock sample. The project "Apifox MCP" section loads the project list, picks an Apifox project and branch, then saves / tests; the access token is configured globally under Settings → Connectors & credentials, with a shortcut there when missing. The binding drawer takes the Feishu connector, space `projectKey` and dev node, then saves / verifies.
+3. **New iteration** — the three-step wizard picks story and PRD, development branch and API options, then confirms the inherited project settings; clarification starts on submit.
 4. **Clarify** — wait for the Agent's tasks; open a task's drawer to view, edit, approve or reject. Approving everything freezes the list and starts design and API.
 5. **Design & API** — in the `Design` node open Artideck, annotate, submit a change note and confirm the design; in the `API` node inspect files, answer open questions, submit a change note to rerun.
 6. **Implement** — when both gates pass, sync and the task queue start automatically. Task drawers show worktree, branch, session, final prompt and run log; failures can be retried and Feishu task sync can be retried separately.
@@ -176,7 +178,7 @@ On start the service loads the registry and reconciles work: running stages / ta
 9. **Mock recovery** — run "switch prefix" or "configure API docs", review changed files and evidence, then approve or skip.
 10. **Submit** — review preflight checks and create the MR / PR; open the link, or fix the cause and retry (a successful submit is not duplicated).
 
-**Settings** has four sections: connectors & credentials, built-in skills, global defaults & reminders (global self-check prompt, max rounds, reminder switch) and Agent status. The **reminder center** lists all notifications with read / unread, mark-all-read, the reminder switch and a test-notification button.
+**Settings** has four sections: connectors & credentials, built-in skills, global self-check (global prompt and max rounds) and reminder settings (master switch). Built-in skills are shown as a card grid with only an icon edit action and Upload override. The **reminder center** lists all notifications with read / unread, mark-all-read, the reminder switch and a test-notification button. Every page shares one breadcrumb: a liquid-glass "需求领航员" pill → `>` → the current project or page. Inputs, textareas, selects, radios, switches, dialogs and primary actions use the official Liquid Glass v4 kit (GlassInput / GlassSelect / GlassButtonGroup / Switch / GlassDialog / GlassLayer, hybrid/liquid surfaces); DSH's resolved theme is mirrored to `<html data-theme>` so kit portals follow dark mode. Every clickable element shows `cursor: pointer` and disabled controls show `not-allowed`.
 
 ---
 
@@ -245,7 +247,7 @@ Prompts resolve along one explicit chain: **task > project > global custom > bui
 | ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Task          | Task self-check settings drawer in "Self-check & merge"                    | Non-empty text fully overrides this task's prompt; empty inherits project / global; the editor is prefilled with the effective prompt |
 | Project       | "Project settings" card; written to `<project>/.story-pilot/self-check.md` | A normal repository file: never auto-gitignored, never auto-committed; non-empty overrides global                                     |
-| Global custom | Settings → Global defaults & reminders                                     | Edit / reset the global prompt; falls back to the built-in template when empty                                                        |
+| Global custom | Settings → Global self-check                                               | Edit / reset the global prompt; falls back to the built-in template when empty                                                        |
 | Built-in      | `BUILTIN_SELF_CHECK_PROMPT` in `src/host/prompts.js`                       | Read-only fallback                                                                                                                    |
 
 - **Rounds**: max rounds come from Settings (1–10, default 3) and config `selfCheckMaxRounds`, clamped and frozen into `config.selfCheck.maxRounds` at iteration start.

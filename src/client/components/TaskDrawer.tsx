@@ -3,7 +3,7 @@ import { Check, CircleCheck, Play, RotateCcw } from 'lucide-react';
 import { ActionButton } from './ActionButton';
 import { Chip } from './Chip';
 import { Drawer } from './Drawer';
-import { FormField, RadioRow, Textarea, Toggle } from './Form';
+import { FormField, Input, RadioRow, Textarea, Toggle } from './Form';
 import { useApp } from '../state/AppContext';
 import { currentIteration, currentTask } from '../state/appReducer';
 import { toast } from '@/toast';
@@ -326,8 +326,7 @@ function TaskEditBody({ iteration, task }: { iteration: Iteration; task: Task })
       <section className="panel inset">
         <div className="panel-body">
           <FormField label="标题">
-            <input
-              className="fsp-text-input"
+            <Input
               aria-label="标题"
               value={draft.title ?? ''}
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
@@ -344,8 +343,7 @@ function TaskEditBody({ iteration, task }: { iteration: Iteration; task: Task })
           </FormField>
           <div className="form-grid">
             <FormField label="预估工时（小时）">
-              <input
-                className="fsp-text-input"
+              <Input
                 aria-label="预估工时"
                 type="number"
                 min={0.5}
@@ -418,8 +416,7 @@ function TaskEditBody({ iteration, task }: { iteration: Iteration; task: Task })
             />
           </FormField>
           <FormField label="建议依赖（T-01, T-02）">
-            <input
-              className="fsp-text-input"
+            <Input
               aria-label="建议依赖"
               value={depsText}
               onChange={(event) => setDepsText(event.target.value)}

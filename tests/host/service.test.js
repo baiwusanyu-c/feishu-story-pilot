@@ -187,7 +187,7 @@ describe('StoryPilotService — settings & connectors', () => {
   it('saves, verifies and clears credentials for each connector kind', async () => {
     const { service, review, docClient } = await createTestHost();
     // Save without verification for connectors that need a project look-up.
-    for (const kind of ['feishuDoc', 'apifox', 'yunxiao', 'github']) {
+    for (const kind of ['feishuDoc', 'yunxiao', 'github']) {
       const settings = await service.saveCredential(kind, { value: `token-${kind}-9876`, storageMode: 'dsh' });
       const connector = settings.connectors.find((c) => c.kind === kind);
       expect(connector.configured).toBe(true);
@@ -216,10 +216,10 @@ describe('StoryPilotService — settings & connectors', () => {
 
   it('supports external credential-file mode and reports verify failures without throwing', async () => {
     const { service, base } = await createTestHost();
-    const secretFile = path.join(base, 'apifox-secret.json');
-    await fs.writeFile(secretFile, JSON.stringify({ apifox: 'file-token-abcdef' }), 'utf8');
-    const settings = await service.saveCredential('apifox', { value: '', storageMode: 'file', filePath: secretFile });
-    const connector = settings.connectors.find((c) => c.kind === 'apifox');
+    const secretFile = path.join(base, 'yunxiao-secret.json');
+    await fs.writeFile(secretFile, JSON.stringify({ yunxiao: 'file-token-abcdef' }), 'utf8');
+    const settings = await service.saveCredential('yunxiao', { value: '', storageMode: 'file', filePath: secretFile });
+    const connector = settings.connectors.find((c) => c.kind === 'yunxiao');
     expect(connector.storageMode).toBe('file');
     // Verify path with a failing client.
     service._clients.clear();
@@ -291,7 +291,9 @@ describe('StoryPilotService — settings & connectors', () => {
 
 describe('StoryPilotService — iteration creation & validation', () => {
   it('creates an iteration with an immutable config snapshot and starts clarify', async () => {
-    const { service, project, docClient } = await createTestHost();
+    const { service, project, docClient } = await createTestHost({
+      projectDefaults: { referenceFiles: ['packages/panel/src/api/commodity.ts'] },
+    });
     await service.setSettings({ globalSelfCheckPrompt: '全局自检', selfCheckMaxRounds: 4 });
     const input = {
       projectId: project.id,
@@ -353,17 +355,38 @@ describe('StoryPilotService — iteration creation & validation', () => {
       [{ prdUrl: 'ftp://x' }, 'invalid_prd'],
       [{ developmentBranch: 'no-such-branch' }, 'branch_missing'],
       [{ developmentBranch: '' }, 'invalid_branch'],
-      [{ targetBranch: ' ' }, 'invalid_branch'],
-      [{ mockPrefix: 'mock' }, 'invalid_prefix'],
-      [{ realPrefix: 'api' }, 'invalid_prefix'],
       [{ apiSource: 'bogus' }, 'invalid_source'],
-      [{ apiLocation: '', apiLink: '' }, 'invalid_location'],
-      [{ agent: 'unknown' }, 'agent_unavailable'],
-      [{ referenceFiles: ['no/such/file.ts'] }, 'reference_missing'],
+      [{ apiSource: 'local-md', apiLocation: '', apiLink: '' }, 'invalid_location'],
     ];
     for (const [patch, code] of cases) {
       await expect(service.createIteration({ ...base, ...patch })).rejects.toMatchObject({ code });
     }
+    // Project-level defaults are validated the same way when an iteration inherits them.
+    const invalidDefaults = [
+      [{ targetBranch: ' ' }, 'invalid_branch'],
+      [{ apiMockPrefix: 'mock' }, 'invalid_prefix'],
+      [{ apiRealPrefix: 'api' }, 'invalid_prefix'],
+      [{ referenceFiles: ['no/such/file.ts'] }, 'reference_missing'],
+    ];
+    for (const [patch, code] of invalidDefaults) {
+      const host = await createTestHost();
+      await host.service.registry.mutate((draft) => {
+        Object.assign(draft.projects[0].defaults, patch);
+      });
+      await expect(
+        host.service.createIteration({
+          ...base,
+          projectId: host.project.id,
+        }),
+      ).rejects.toMatchObject({ code });
+    }
+    const unavailableHost = await createTestHost();
+    unavailableHost.service.overrides.probeAgents = async () => [
+      { kind: 'codex', label: 'Codex', available: false, version: null, detail: null },
+    ];
+    await expect(
+      unavailableHost.service.createIteration({ ...base, projectId: unavailableHost.project.id }),
+    ).rejects.toMatchObject({ code: 'agent_unavailable' });
     // Active branch / story conflicts after a real iteration exists.
     await createIterationViaRpc(service, project);
     await expect(service.createIteration(base)).rejects.toMatchObject({ code: 'branch_conflict' });

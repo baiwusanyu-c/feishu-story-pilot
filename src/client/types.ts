@@ -44,6 +44,18 @@ export interface ProjectDefaults {
   referenceFiles: string[];
 }
 
+export interface ProjectApifoxState {
+  projectId?: string | null;
+  projectName?: string | null;
+  branch?: string | null;
+  tail?: string | null;
+  configured: boolean;
+  status: 'unconfigured' | 'connected' | 'auth_failed' | 'permission_denied' | 'unreachable' | 'unknown';
+  message?: string | null;
+  detail?: string | null;
+  verifiedAt?: string | null;
+}
+
 export interface ProjectBinding {
   connectorId: string;
   accountLabel: string;
@@ -73,6 +85,8 @@ export interface Project {
   dirtySummary?: string | null;
   binding?: ProjectBinding | null;
   defaults: ProjectDefaults;
+  /** Project-level Apifox MCP configuration + health (token stays in the credential store). */
+  apifox?: ProjectApifoxState;
   /** Project-level self-check override from `<project>/.story-pilot/self-check.md`. */
   selfCheckPrompt?: string | null;
   selfCheckPath?: string;
@@ -207,6 +221,9 @@ export interface IterationConfig {
   mockPrefix: string;
   realPrefix: string;
   referenceFiles: string[];
+  apifoxProjectId?: string | null;
+  apifoxProjectName?: string | null;
+  apifoxBranch?: string | null;
   skills: SkillRef[];
   selfCheck: SelfCheckBaseline;
 }
@@ -432,16 +449,11 @@ export interface CreateIterationInput {
   title: string;
   url?: string;
   prdUrl: string;
-  agent: AgentKind;
   developmentBranch: string;
-  targetBranch: string;
   apiSource: ApiSourceKind;
   apiLocation?: string | null;
   apiLink?: string | null;
   apiMode: ApiMode;
-  mockPrefix?: string;
-  realPrefix?: string;
-  referenceFiles?: string[];
 }
 
 export interface ProjectConfigPatch {
@@ -478,6 +490,17 @@ export interface VerifyResult {
   spaces?: Array<{ id: string; name?: string }>;
   apiOk?: boolean | null;
   gitPushOk?: boolean | null;
+}
+
+export interface ProjectApifoxVerifyResult extends VerifyResult {
+  projects?: Array<{ id: string | number; name: string }>;
+  project?: Project;
+}
+
+export interface ProjectApifoxSaveInput {
+  projectId?: string | null;
+  projectName?: string | null;
+  branch?: string | null;
 }
 
 export interface SaveCredentialInput {
@@ -584,6 +607,12 @@ export interface StoryPilotApi {
   addProject(path: string, title?: string): Promise<Project>;
   removeProject(id: string): Promise<void>;
   updateProjectConfig(id: string, patch: ProjectConfigPatch): Promise<Project>;
+  saveProjectApifox(projectId: string, input: ProjectApifoxSaveInput): Promise<ProjectApifoxVerifyResult>;
+  verifyProjectApifox(projectId: string): Promise<ProjectApifoxVerifyResult>;
+  listProjectApifoxProjects(
+    projectId: string,
+  ): Promise<{ ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> }>;
+  pickReferenceFiles(projectId: string): Promise<{ ok: boolean; files: string[]; cancelled?: boolean }>;
   saveBinding(projectId: string, input: ProjectBindingInput): Promise<Project>;
   verifyBinding(projectId: string): Promise<VerifyResult>;
   loadMyStories(projectId: string): Promise<RemoteStory[]>;
@@ -632,6 +661,7 @@ export interface StoryPilotApi {
   sendTestNotification(): Promise<VerifyResult>;
 
   previewSkillUpload(input: SkillPackageInput): Promise<SkillUploadPreview>;
+  editSkill(skillId: SkillId, input: { files: Record<string, string> }): Promise<SettingsView>;
   confirmSkillUpload(previewId: string): Promise<SettingsView>;
   restoreSkillDefault(skillId: SkillId): Promise<SettingsView>;
   rollbackSkill(skillId: SkillId): Promise<SettingsView>;

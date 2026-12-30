@@ -84,7 +84,7 @@ describe('label maps', () => {
     expect(CONNECTOR_STATUS_CHIP.auth_failed.tone).toBe('red');
     expect(CONNECTOR_STATUS_CHIP.permission_denied.tone).toBe('red');
     expect(CONNECTOR_STATUS_CHIP.unreachable.tone).toBe('amber');
-    expect(CONNECTOR_STATUS_CHIP.unknown.tone).toBe('neutral');
+    expect(CONNECTOR_STATUS_CHIP.unknown.tone).toBe('amber');
   });
 
   it('falls back to the raw id for unknown labels', () => {

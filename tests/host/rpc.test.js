@@ -28,7 +28,7 @@ function stubService(overrides = {}) {
 
 describe('RPC route contract', () => {
   it('lists every UI method once and keeps the route paths stable', () => {
-    expect(RPC_METHODS).toHaveLength(49);
+    expect(RPC_METHODS).toHaveLength(54);
     expect(new Set(RPC_METHODS).size).toBe(RPC_METHODS.length);
     expect(CONTRACT_METHODS).toEqual([...RPC_METHODS, 'watchSnapshot']);
     expect(ROUTES).toEqual({
@@ -38,6 +38,8 @@ describe('RPC route contract', () => {
     expect(RPC_METHODS).toContain('createIteration');
     expect(RPC_METHODS).toContain('submitAcceptance');
     expect(RPC_METHODS).toContain('previewSkillUpload');
+    expect(RPC_METHODS).toContain('editSkill');
+    expect(RPC_METHODS).toContain('saveProjectApifox');
     expect(RPC_METHODS).toContain('readLog');
   });
 

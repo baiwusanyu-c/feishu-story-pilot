@@ -1,29 +1,18 @@
 import { useEffect, useState } from 'react';
-import {
-  Blocks,
-  Check,
-  CloudUpload,
-  Folder,
-  GitBranch,
-  MessageSquare,
-  RefreshCw,
-  Sparkles,
-  Plus,
-  X,
-} from 'lucide-react';
+import { Blocks, Check, CloudUpload, Folder, GitBranch, MessageSquare, RefreshCw, Sparkles } from 'lucide-react';
 import { ActionButton } from '../components/ActionButton';
 import { Chip } from '../components/Chip';
 import { Crumb, PageHeader } from '../components/PageHeader';
 import { EmptyState } from '../components/EmptyState';
+import { Input, RadioRow, Select } from '../components/Form';
 import { useApp } from '../state/AppContext';
 import { API_MODE_LABELS, API_SOURCE_HINTS, API_SOURCE_LABELS, agentLabel, platformLabel } from '../lib/format';
-import type { AgentKind, ApiMode, ApiSourceKind } from '../types';
+import type { ApiMode, ApiSourceKind } from '../types';
 
 const STEPS = [
   { step: 1, name: '需求与 PRD', sub: '选择需求并粘贴 PRD' },
-  { step: 2, name: 'Agent 与分支', sub: 'Agent / 分支 / 目标' },
-  { step: 3, name: 'API 配置', sub: '来源 / 模式 / 前缀' },
-  { step: 4, name: '确认并启动', sub: '写入快照' },
+  { step: 2, name: '开发分支与 API', sub: '分支 / API 来源与模式' },
+  { step: 3, name: '确认并启动', sub: '核对项目级继承配置' },
 ] as const;
 
 const SOURCES: Array<{ kind: ApiSourceKind; icon: typeof Blocks }> = [
@@ -39,11 +28,12 @@ function stepSummary(step: number): { title: string; desc: string } {
     case 1:
       return { title: '需求与 PRD', desc: '通过飞书项目接口选择需求，并粘贴飞书云文档链接作为 PRD。' };
     case 2:
-      return { title: 'Agent 与分支', desc: '选择本次迭代使用的 Agent、开发主分支与提测目标分支。' };
-    case 3:
-      return { title: 'API 配置', desc: '选择一个主数据来源、Mock / 真实模式、两个 URL 前缀与参考文件。' };
+      return { title: '开发分支与 API 配置', desc: '选择本次迭代的开发主分支、API 来源与 Mock / 真实模式。' };
     default:
-      return { title: '确认并启动', desc: '核对本次迭代的有效配置，冻结快照并启动需求澄清。' };
+      return {
+        title: '确认并启动',
+        desc: 'Agent、目标分支、前缀、参考文件与 Apifox 项目均继承项目级配置；核对后冻结快照。',
+      };
   }
 }
 
@@ -53,7 +43,6 @@ export function WizardPage() {
   const project = state.snapshot?.projects.find(
     (p) => p.id === (wizard?.projectId ?? (state.route.page === 'wizard' ? state.route.projectId : '')),
   );
-  const [refInput, setRefInput] = useState('');
   const [touched, setTouched] = useState(false);
   const step = wizard?.step ?? 1;
   const busy = Boolean(state.busy['create-iteration']);
@@ -71,7 +60,7 @@ export function WizardPage() {
   if (!project || !wizard) {
     return (
       <>
-        <Crumb items={[{ label: '全部项目', onClick: () => actions.goProjects() }, { label: '新建迭代' }]} />
+        <Crumb items={[{ label: '新建迭代' }]} onHome={() => actions.goProjects()} />
         <EmptyState
           icon={<Folder size={20} aria-hidden />}
           title="找不到要启动迭代的项目"
@@ -86,64 +75,52 @@ export function WizardPage() {
     );
   }
 
+  const defaults = project.defaults;
   const agents = state.snapshot?.settings.agents ?? [];
-  const selectedAgent = agents.find((agent) => agent.kind === wizard.agent);
+  const selectedAgent = agents.find((agent) => agent.kind === defaults.agent);
+  const apifox = project.apifox;
+  const apifoxReady = Boolean(apifox?.projectId && apifox?.configured);
   const summary = stepSummary(step);
 
   const step1Errors: string[] = [];
   if (!wizard.workItemId) step1Errors.push('请选择一条飞书需求');
   if (!/^https?:\/\//.test(wizard.prdUrl.trim())) step1Errors.push('PRD 需要是飞书云文档链接（https://…）');
   const step2Errors: string[] = [];
-  if (!selectedAgent?.available) step2Errors.push('所选 Agent 当前不可用');
+  if (!selectedAgent?.available) step2Errors.push('项目默认 Agent 当前不可用，请到项目设置更换');
   if (!project.branches.includes(wizard.developmentBranch)) step2Errors.push('开发主分支必须是项目中已存在的分支');
-  if (!wizard.targetBranch.trim()) step2Errors.push('请填写提测目标分支');
-  const step3Errors: string[] = [];
-  if (wizard.apiSource !== 'infer' && !wizard.apiLocation.trim()) {
-    step3Errors.push(wizard.apiSource === 'apifox' ? '请填写连接器与范围' : '请填写文档链接或文件定位');
+  if (wizard.apiSource === 'apifox') {
+    if (!apifoxReady) step2Errors.push('请先在项目设置的 Apifox MCP 中配置访问令牌与 Apifox 项目');
+  } else if (wizard.apiSource !== 'infer' && !wizard.apiLocation.trim() && !wizard.apiLink.trim()) {
+    step2Errors.push('请填写文档链接或文件定位');
   }
-  if (!wizard.mockPrefix.startsWith('/')) step3Errors.push('Mock 前缀必须以 / 开头');
-  if (!wizard.realPrefix.startsWith('/')) step3Errors.push('真实前缀必须以 / 开头');
-  const errors =
-    step === 1
-      ? step1Errors
-      : step === 2
-        ? step2Errors
-        : step === 3
-          ? step3Errors
-          : [...step1Errors, ...step2Errors, ...step3Errors];
+  const errors = step === 1 ? step1Errors : step === 2 ? step2Errors : [...step1Errors, ...step2Errors];
   const canNext = errors.length === 0;
 
   const goNext = () => {
     setTouched(true);
     if (!canNext) return;
     setTouched(false);
-    actions.goWizardStep(Math.min(4, step + 1));
+    actions.goWizardStep(Math.min(3, step + 1));
   };
   const goBack = () => {
     setTouched(false);
     if (step <= 1) actions.cancelWizard();
     else actions.goWizardStep(step - 1);
   };
-  const addReference = () => {
-    const value = refInput.trim();
-    if (!value) return;
-    if (wizard.referenceFiles.includes(value)) return;
-    actions.patchWizard({ referenceFiles: [...wizard.referenceFiles, value] });
-    setRefInput('');
-  };
 
   return (
     <>
       <Crumb
         items={[{ label: project.title, onClick: () => actions.openProject(project.id) }, { label: '新建迭代' }]}
+        onHome={() => actions.goProjects()}
       />
       <PageHeader
         tagline="NEW ITERATION"
         title="新建迭代"
-        subtitle="一条飞书需求 = 一个迭代；配置一次，启动后冻结。"
+        subtitle="一条飞书需求 = 一个迭代；项目级配置只维护一次，启动后冻结快照。"
         actions={
           <>
-            <Chip tone="brand">步骤 {step} / 4</Chip>
+            <Chip tone="brand">步骤 {step} / 3</Chip>
             <ActionButton tone="clear" size="sm" onClick={() => actions.cancelWizard()} data-testid="wizard-cancel">
               取消
             </ActionButton>
@@ -153,7 +130,7 @@ export function WizardPage() {
 
       <div className="simple-summary">
         <div className="ss-main">
-          <div className="ss-kicker">当前步骤 · {step} / 4</div>
+          <div className="ss-kicker">当前步骤 · {step} / 3</div>
           <h2>{summary.title}</h2>
           <p>
             {summary.desc}
@@ -166,8 +143,8 @@ export function WizardPage() {
             <span>数据来源</span>
           </div>
           <div className="ss-metric">
-            <b>{wizard.referenceFiles.length}</b>
-            <span>参考文件</span>
+            <b>{defaults.referenceFiles.length}</b>
+            <span>项目参考文件</span>
           </div>
           <div className="ss-metric ok">
             <b>{canNext ? '通过' : '待补'}</b>
@@ -195,10 +172,8 @@ export function WizardPage() {
                         ? `#${wizard.workItemId}`
                         : '待选择'
                       : item.step === 2
-                        ? `${agentLabel(wizard.agent)} · ${wizard.developmentBranch || '—'}`
-                        : item.step === 3
-                          ? `${API_SOURCE_LABELS[wizard.apiSource]} · ${wizard.apiMode === 'mock' ? 'Mock' : '真实'}`
-                          : '写入快照'}
+                        ? `${agentLabel(defaults.agent)} · ${wizard.developmentBranch || '—'}`
+                        : '写入快照'}
                   </div>
                 </div>
               </div>
@@ -309,9 +284,9 @@ export function WizardPage() {
 
               <div className="form-field mt16">
                 <label htmlFor="wizard-prd-url">PRD 链接</label>
-                <input
+                <Input
                   id="wizard-prd-url"
-                  className="fsp-text-input"
+                  aria-label="PRD 链接"
                   placeholder="https://chapanda.feishu.cn/docx/…"
                   value={wizard.prdUrl}
                   onChange={(event) => actions.patchWizard({ prdUrl: event.target.value })}
@@ -328,50 +303,21 @@ export function WizardPage() {
             <>
               <div className="row between">
                 <div>
-                  <h2>Agent 与分支</h2>
-                  <div className="wf-sub">Code Agent 选定后贯穿整个迭代；首版不支持中途切换。</div>
+                  <h2>开发分支与 API 配置</h2>
+                  <div className="wf-sub">
+                    仅选择本次迭代的开发主分支与 API 来源；Agent、目标分支、前缀等均继承项目设置。
+                  </div>
                 </div>
                 <Chip tone={step2Errors.length === 0 ? 'green' : 'amber'}>
                   {step2Errors.length === 0 ? '全部可用' : '待补充'}
                 </Chip>
               </div>
-              <div className="divider-title mt16">
-                <span>Code Agent</span>
-              </div>
-              <div className="split-3">
-                {agents.map((agent) => {
-                  const selected = agent.kind === wizard.agent;
-                  return (
-                    <button
-                      key={agent.kind}
-                      type="button"
-                      className={`connector agent-card fsp-plain-btn${selected ? ' is-selected' : ''}`}
-                      data-testid={`wizard-agent-${agent.kind}`}
-                      aria-pressed={selected}
-                      disabled={!agent.available}
-                      onClick={() => actions.patchWizard({ agent: agent.kind as AgentKind })}
-                    >
-                      <h4>
-                        <span>{agent.label}</span>
-                        {selected ? (
-                          <Chip tone="brand">已选择</Chip>
-                        ) : agent.available ? (
-                          <Chip tone="green">可用</Chip>
-                        ) : (
-                          <Chip tone="red">不可用</Chip>
-                        )}
-                      </h4>
-                      <p>{agent.available ? (agent.detail ?? `v${agent.version ?? '—'}`) : '本机未探测到该 Agent'}</p>
-                    </button>
-                  );
-                })}
-              </div>
               <div className="form-grid">
                 <div className="form-field">
                   <label htmlFor="wizard-dev-branch">开发主分支</label>
-                  <select
+                  <Select
                     id="wizard-dev-branch"
-                    className="fsp-select"
+                    aria-label="开发主分支"
                     value={wizard.developmentBranch}
                     onChange={(event) => actions.patchWizard({ developmentBranch: event.target.value })}
                     data-testid="wizard-dev-branch"
@@ -381,39 +327,27 @@ export function WizardPage() {
                         {branch}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <div className="caption mt6">阶段分支、任务 worktree、验证分支与最终 MR / PR 都从这条分支切出。</div>
                 </div>
                 <div className="form-field">
-                  <label htmlFor="wizard-target-branch">提测目标分支</label>
-                  <input
-                    id="wizard-target-branch"
-                    className="fsp-text-input"
-                    value={wizard.targetBranch}
-                    onChange={(event) => actions.patchWizard({ targetBranch: event.target.value })}
-                    data-testid="wizard-target-branch"
-                  />
-                  <div className="caption mt6">默认 qa，来自项目配置；随迭代冻结。</div>
+                  <label>项目级配置（自动继承）</label>
+                  <div className="form-value" data-testid="wizard-project-inherited">
+                    <span>
+                      {agentLabel(defaults.agent)} · 目标 {defaults.targetBranch} · Mock {defaults.apiMockPrefix}
+                    </span>
+                    <button
+                      type="button"
+                      className="quiet-link fsp-plain-btn"
+                      onClick={() => actions.openProject(project.id)}
+                    >
+                      去项目设置
+                    </button>
+                  </div>
+                  <div className="caption mt6">
+                    Agent、提测目标分支、Mock / 真实前缀、参考文件在「项目设置」中维护，本向导不再重复询问。
+                  </div>
                 </div>
-              </div>
-              <div className="banner warn mt14">
-                <GitBranch size={14} aria-hidden />
-                <div>
-                  <b>同一项目 + 开发主分支同一时间只允许一个活跃迭代。</b> 远端平台：{platformLabel(project.platform)}
-                  {project.dirty ? ' · 当前工作区有未提交改动，插件不会自动 stash / reset。' : ''}
-                </div>
-              </div>
-            </>
-          ) : null}
-
-          {step === 3 ? (
-            <>
-              <div className="row between">
-                <div>
-                  <h2>API 接口配置</h2>
-                  <div className="wf-sub">任务清单批准后，页面设计与 API 实现并行启动。</div>
-                </div>
-                <Chip tone="brand">步骤 3 / 4</Chip>
               </div>
               <div className="divider-title mt16">
                 <span>主数据来源</span>
@@ -451,147 +385,76 @@ export function WizardPage() {
               </div>
               <div className="form-grid">
                 <div className="form-field">
-                  <label htmlFor="wizard-api-location">
-                    {wizard.apiSource === 'apifox'
-                      ? '连接器与范围'
-                      : wizard.apiSource === 'local-md'
-                        ? '本地 Markdown 路径'
-                        : wizard.apiSource === 'infer'
-                          ? '无需额外资料'
-                          : '文档链接'}
-                  </label>
-                  <input
-                    id="wizard-api-location"
-                    className="fsp-text-input"
-                    disabled={wizard.apiSource === 'infer'}
-                    placeholder={
-                      wizard.apiSource === 'apifox'
-                        ? 'Apifox · 商品中心 / 商品 / SKU / 库存'
-                        : wizard.apiSource === 'local-md'
-                          ? 'docs/api/commodity.md'
+                  {wizard.apiSource === 'apifox' ? (
+                    <>
+                      <label>Apifox 项目（项目级）</label>
+                      <div className="form-value" data-testid="wizard-apifox-summary">
+                        <span>
+                          {apifoxReady
+                            ? `${apifox?.projectName ?? `#${apifox?.projectId}`}（#${apifox?.projectId}）`
+                            : '尚未在项目设置中配置 Apifox 项目'}
+                        </span>
+                        <Chip tone={apifoxReady ? 'green' : 'amber'}>{apifoxReady ? '已配置' : '待配置'}</Chip>
+                      </div>
+                      <div className="caption mt6">
+                        访问令牌在「设置 → 连接器与凭证」全局配置；当前迭代使用的 Apifox 项目在「项目设置 → Apifox
+                        MCP」选择，迭代与任务自动继承。
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <label htmlFor="wizard-api-location">
+                        {wizard.apiSource === 'local-md'
+                          ? '本地 Markdown 路径'
                           : wizard.apiSource === 'infer'
-                            ? '从 PRD 与项目代码推导'
-                            : 'https://…'
-                    }
-                    value={wizard.apiLocation}
-                    onChange={(event) => actions.patchWizard({ apiLocation: event.target.value })}
-                    data-testid="wizard-api-location"
-                  />
+                            ? '无需额外资料'
+                            : '文档链接'}
+                      </label>
+                      <Input
+                        id="wizard-api-location"
+                        aria-label="API 来源位置"
+                        disabled={wizard.apiSource === 'infer'}
+                        placeholder={
+                          wizard.apiSource === 'local-md'
+                            ? 'docs/api/commodity.md'
+                            : wizard.apiSource === 'infer'
+                              ? '从 PRD 与项目代码推导'
+                              : 'https://…'
+                        }
+                        value={wizard.apiLocation}
+                        onChange={(event) => actions.patchWizard({ apiLocation: event.target.value })}
+                        data-testid="wizard-api-location"
+                      />
+                    </>
+                  )}
                 </div>
                 <div className="form-field">
                   <label>模式</label>
-                  <div className="segment" role="radiogroup" aria-label="API 模式">
-                    {(['mock', 'real'] as ApiMode[]).map((mode) => {
-                      const on = wizard.apiMode === mode;
-                      return (
-                        <button
-                          key={mode}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          className={`fsp-plain-btn${on ? ' is-on' : ''}`}
-                          data-testid={`wizard-mode-${mode}`}
-                          onClick={() => actions.patchWizard({ apiMode: mode })}
-                        >
-                          {API_MODE_LABELS[mode]}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <RadioRow<ApiMode>
+                    name="wizard-api-mode"
+                    ariaLabel="API 模式"
+                    value={wizard.apiMode}
+                    onChange={(next) => actions.patchWizard({ apiMode: next })}
+                    options={(['mock', 'real'] as ApiMode[]).map((mode) => ({
+                      value: mode,
+                      label: API_MODE_LABELS[mode],
+                      testId: `wizard-mode-${mode}`,
+                    }))}
+                  />
                   <div className="caption mt6">模式在迭代开始时确定；Mock 回收阶段可以调整。</div>
                 </div>
-                <div className="form-field">
-                  <label htmlFor="wizard-mock-prefix">Mock 前缀</label>
-                  <input
-                    id="wizard-mock-prefix"
-                    className="fsp-text-input"
-                    value={wizard.mockPrefix}
-                    onChange={(event) => actions.patchWizard({ mockPrefix: event.target.value })}
-                    data-testid="wizard-mock-prefix"
-                  />
+              </div>
+              <div className="banner warn mt14">
+                <GitBranch size={14} aria-hidden />
+                <div>
+                  <b>同一项目 + 开发主分支同一时间只允许一个活跃迭代。</b> 远端平台：{platformLabel(project.platform)}
+                  {project.dirty ? ' · 当前工作区有未提交改动，插件不会自动 stash / reset。' : ''}
                 </div>
-                <div className="form-field">
-                  <label htmlFor="wizard-real-prefix">真实前缀</label>
-                  <input
-                    id="wizard-real-prefix"
-                    className="fsp-text-input"
-                    value={wizard.realPrefix}
-                    onChange={(event) => actions.patchWizard({ realPrefix: event.target.value })}
-                    data-testid="wizard-real-prefix"
-                  />
-                </div>
-              </div>
-              <div className="divider-title mt16">
-                <span>参考文件</span>
-                <span className="caption">只读；用于学习项目现有 API 分层、命名与类型风格</span>
-              </div>
-              <div className="row">
-                <input
-                  className="fsp-text-input grow"
-                  aria-label="添加参考文件"
-                  placeholder="packages/panel/src/api/commodity.ts（回车添加）"
-                  value={refInput}
-                  onChange={(event) => setRefInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      addReference();
-                    }
-                  }}
-                  data-testid="wizard-ref-input"
-                />
-                <ActionButton
-                  tone="clear"
-                  size="sm"
-                  icon={<Plus size={13} aria-hidden />}
-                  onClick={addReference}
-                  data-testid="wizard-ref-add"
-                >
-                  添加文件
-                </ActionButton>
-              </div>
-              <div className="panel flat mt12" style={{ borderRadius: 12 }}>
-                {wizard.referenceFiles.length === 0 ? (
-                  <div className="task-row compact">
-                    <div className="task-main">
-                      <div className="task-desc">还没有参考文件；可以留空，Agent 将只依据 API 来源与项目代码。</div>
-                    </div>
-                  </div>
-                ) : (
-                  wizard.referenceFiles.map((file) => (
-                    <div key={file} className="diff-row">
-                      <span className="sign" aria-hidden>
-                        R
-                      </span>
-                      <div>
-                        <b className="mono" style={{ fontSize: 10.5 }}>
-                          {file}
-                        </b>
-                        <div className="caption">只读参考 · 阶段开始时校验存在并记录摘要</div>
-                      </div>
-                      <div className="row">
-                        <Chip tone="green">已校验</Chip>
-                        <button
-                          type="button"
-                          className="quiet-link fsp-plain-btn"
-                          aria-label={`移除参考文件 ${file}`}
-                          onClick={() =>
-                            actions.patchWizard({
-                              referenceFiles: wizard.referenceFiles.filter((item) => item !== file),
-                            })
-                          }
-                        >
-                          <X size={12} aria-hidden />
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
               </div>
             </>
           ) : null}
 
-          {step === 4 ? (
+          {step === 3 ? (
             <>
               <div className="row between">
                 <div>
@@ -621,27 +484,58 @@ export function WizardPage() {
                   style={{ padding: 13, textAlign: 'left' }}
                   onClick={() => actions.goWizardStep(2)}
                 >
-                  <div className="strong">Agent 与分支</div>
+                  <div className="strong">开发分支与 API</div>
                   <div className="task-desc mt8">
-                    {agentLabel(wizard.agent)} · {wizard.developmentBranch} · {wizard.targetBranch}
+                    {wizard.developmentBranch} · {API_SOURCE_LABELS[wizard.apiSource]} ·{' '}
+                    {wizard.apiMode === 'mock' ? 'Mock' : '真实'}
                   </div>
-                  <div className="task-desc">提测目标：{platformLabel(project.platform)}</div>
-                </button>
-                <button
-                  type="button"
-                  className="panel flat fsp-plain-btn wizard-review"
-                  style={{ padding: 13, textAlign: 'left' }}
-                  onClick={() => actions.goWizardStep(3)}
-                >
-                  <div className="strong">API 配置</div>
-                  <div className="task-desc mt8">
-                    {API_SOURCE_LABELS[wizard.apiSource]} · {wizard.apiLocation || '无需额外资料'}
-                  </div>
-                  <div className="task-desc mono" style={{ fontSize: 10.5 }}>
-                    {wizard.apiMode === 'mock' ? wizard.mockPrefix : wizard.realPrefix} · 参考文件{' '}
-                    {wizard.referenceFiles.length} 个
+                  <div className="task-desc">
+                    {wizard.apiSource === 'apifox'
+                      ? apifoxReady
+                        ? `${apifox?.projectName ?? `#${apifox?.projectId}`}（#${apifox?.projectId}）`
+                        : 'Apifox 项目尚未配置'
+                      : wizard.apiLocation || '无需额外资料'}
                   </div>
                 </button>
+                <div className="panel flat" style={{ padding: 13, gridColumn: '1 / -1' }}>
+                  <div className="row between">
+                    <div className="strong">项目级配置（自动继承）</div>
+                    <button
+                      type="button"
+                      className="quiet-link fsp-plain-btn"
+                      onClick={() => actions.openProject(project.id)}
+                    >
+                      去项目设置修改 →
+                    </button>
+                  </div>
+                  <div className="split-2 mt8">
+                    <div className="task-desc">
+                      <div>
+                        <b>Agent：</b>
+                        {agentLabel(defaults.agent)}
+                      </div>
+                      <div>
+                        <b>提测目标分支：</b>
+                        {defaults.targetBranch}
+                      </div>
+                      <div>
+                        <b>API 前缀：</b>
+                        Mock <span className="mono-code">{defaults.apiMockPrefix}</span> / Real{' '}
+                        <span className="mono-code">{defaults.apiRealPrefix}</span>
+                      </div>
+                    </div>
+                    <div className="task-desc">
+                      <div>
+                        <b>参考文件：</b>
+                        {defaults.referenceFiles.length} 个
+                      </div>
+                      <div>
+                        <b>Apifox：</b>
+                        {apifoxReady ? `${apifox?.projectName ?? `#${apifox?.projectId}`}` : '未配置'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
                 <div className="panel flat" style={{ padding: 13 }}>
                   <div className="strong">生效技能版本</div>
                   <div className="mt8 stack gap8">
@@ -664,7 +558,7 @@ export function WizardPage() {
               <div className="banner mt14">
                 <Sparkles size={14} aria-hidden />
                 <div>
-                  <b>启动后第一项动作：需求澄清。</b> 使用选定 Agent
+                  <b>启动后第一项动作：需求澄清。</b> 使用项目级 Agent
                   与「需求澄清任务拆分」技能当前生效版本，以架构师视角输出结构化任务清单，随后进入逐条审批。
                 </div>
               </div>
@@ -679,7 +573,7 @@ export function WizardPage() {
             </>
           ) : null}
 
-          {touched && errors.length > 0 && step !== 4 ? (
+          {touched && errors.length > 0 && step !== 3 ? (
             <div className="banner error mt12" role="alert" data-testid="wizard-errors">
               <div>
                 <b>请先补齐：</b>
@@ -691,8 +585,8 @@ export function WizardPage() {
           <div className="wizard-foot">
             <span className="caption">
               {step === 1
-                ? 'PRD、Agent、分支、API 方案与技能版本会一起冻结。'
-                : step === 4
+                ? 'PRD、分支、API 方案、项目级配置与技能版本会一起冻结。'
+                : step === 3
                   ? '启动失败不会产生半初始化迭代。'
                   : '每一步都会校验后再进入下一步。'}
             </span>
@@ -711,15 +605,15 @@ export function WizardPage() {
                   取消
                 </ActionButton>
               )}
-              {step < 4 ? (
+              {step < 3 ? (
                 <ActionButton
                   tone="primary"
                   size="sm"
                   onClick={goNext}
                   data-testid="wizard-next"
-                  icon={step === 3 ? <RefreshCw size={13} aria-hidden /> : undefined}
+                  icon={step === 2 ? <RefreshCw size={13} aria-hidden /> : undefined}
                 >
-                  {step === 3 ? '下一步：确认并启动' : '下一步'}
+                  {step === 2 ? '下一步：确认并启动' : '下一步'}
                 </ActionButton>
               ) : (
                 <ActionButton

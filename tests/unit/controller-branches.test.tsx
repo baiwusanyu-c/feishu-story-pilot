@@ -91,8 +91,8 @@ describe('useAppController — success paths', () => {
       actionsRef().goSettings('skills');
     });
     expect(controller().state.route).toEqual({ page: 'settings', section: 'skills' });
-    await act(async () => actionsRef().setSettingsSection('defaults'));
-    expect(controller().state.settingsSection).toBe('defaults');
+    await act(async () => actionsRef().setSettingsSection('self-check'));
+    expect(controller().state.settingsSection).toBe('self-check');
     await act(async () => actionsRef().goReminders());
     expect(controller().state.route.page).toBe('reminders');
     await act(async () => actionsRef().openProject('p-panda'));
@@ -274,9 +274,9 @@ describe('useAppController — success paths', () => {
     expect(await call(() => a().toggleNotifications(false))).toBe(true);
     expect(controller().state.snapshot?.settings.notificationsEnabled).toBe(false);
     expect(await call(() => a().toggleNotifications(true))).toBe(true);
-    expect(await call(() => a().saveCredential('apifox', { value: 'token-123456', storageMode: 'dsh' }))).toBe(true);
-    expect(await call(() => a().verifyConnector('apifox'))).toBe(true);
-    expect(await call(() => a().clearCredential('apifox'))).toBe(true);
+    expect(await call(() => a().saveCredential('github', { value: 'token-123456', storageMode: 'dsh' }))).toBe(true);
+    expect(await call(() => a().verifyConnector('github'))).toBe(true);
+    expect(await call(() => a().clearCredential('github'))).toBe(true);
     expect(await call(() => a().importGlobalFeishu())).toBe(true);
     expect(await call(() => a().sendTestNotification())).toBe(true);
 

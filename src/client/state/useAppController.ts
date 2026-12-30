@@ -8,6 +8,8 @@ import {
   type FlowNodeKey,
   type Iteration,
   type NotificationRecord,
+  type ProjectApifoxSaveInput,
+  type ProjectApifoxVerifyResult,
   type ProjectBindingInput,
   type ProjectConfigPatch,
   type SaveCredentialInput,
@@ -71,6 +73,12 @@ export interface AppActions {
   addProject(path: string, title?: string): Promise<boolean>;
   requestRemoveProject(projectId: string): void;
   updateProjectDefaults(projectId: string, patch: ProjectConfigPatch): Promise<boolean>;
+  saveProjectApifox(projectId: string, input: ProjectApifoxSaveInput): Promise<ProjectApifoxVerifyResult | null>;
+  verifyProjectApifox(projectId: string): Promise<ProjectApifoxVerifyResult | null>;
+  listProjectApifoxProjects(
+    projectId: string,
+  ): Promise<{ ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> } | null>;
+  pickReferenceFiles(projectId: string): Promise<{ ok: boolean; files: string[]; cancelled?: boolean } | null>;
   saveProjectSelfCheck(projectId: string, prompt: string | null): Promise<boolean>;
   openBinding(projectId: string): void;
   saveBinding(projectId: string, input: ProjectBindingInput): Promise<boolean>;
@@ -132,6 +140,8 @@ export interface AppActions {
   requestRestoreSkillDefault(skillId: SkillId): void;
   requestRollbackSkill(skillId: SkillId): void;
   openSkillContent(skillId: SkillId, version?: string): Promise<boolean>;
+  openSkillEdit(skillId: SkillId): void;
+  saveSkillEdit(skillId: SkillId, files: Record<string, string>): Promise<boolean>;
 
   openLog(iterationId: string, title: string, relPath?: string): Promise<boolean>;
   markNotificationRead(id: string): Promise<void>;
@@ -380,6 +390,65 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
           },
           '项目设置保存失败',
         ),
+      saveProjectApifox: async (projectId, input) => {
+        let result: ProjectApifoxVerifyResult | null = null;
+        await run(
+          `project-apifox:${projectId}`,
+          async () => {
+            result = await apiRef.current.saveProjectApifox(projectId, input);
+            if (result?.ok) toast.success(result.message, result.detail ? { description: result.detail } : undefined);
+            else
+              toast.error(
+                result?.message ?? 'Apifox 连接测试失败',
+                result?.detail ? { description: result.detail } : undefined,
+              );
+          },
+          '保存 Apifox 配置失败',
+        );
+        return result;
+      },
+      verifyProjectApifox: async (projectId) => {
+        let result: ProjectApifoxVerifyResult | null = null;
+        await run(
+          `project-apifox:${projectId}`,
+          async () => {
+            result = await apiRef.current.verifyProjectApifox(projectId);
+            if (result?.ok) toast.success(result.message, result.detail ? { description: result.detail } : undefined);
+            else
+              toast.error(
+                result?.message ?? 'Apifox 连接测试失败',
+                result?.detail ? { description: result.detail } : undefined,
+              );
+          },
+          'Apifox 连接测试失败',
+        );
+        return result;
+      },
+      listProjectApifoxProjects: async (projectId) => {
+        let result: { ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> } | null =
+          null;
+        await run(
+          `project-apifox-list:${projectId}`,
+          async () => {
+            result = await apiRef.current.listProjectApifoxProjects(projectId);
+            if (result?.ok) toast.success(result.message);
+            else toast.error(result?.message ?? '读取 Apifox 项目失败');
+          },
+          '读取 Apifox 项目失败',
+        );
+        return result;
+      },
+      pickReferenceFiles: async (projectId) => {
+        let result: { ok: boolean; files: string[]; cancelled?: boolean } | null = null;
+        await run(
+          `project-ref-pick:${projectId}`,
+          async () => {
+            result = await apiRef.current.pickReferenceFiles(projectId);
+          },
+          '打开系统文件选择器失败',
+        );
+        return result;
+      },
       saveProjectSelfCheck: (projectId, prompt) =>
         run(
           `project-self-check:${projectId}`,
@@ -493,16 +562,11 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
               title: wizard.storyTitle,
               url: wizard.storyUrl || undefined,
               prdUrl: wizard.prdUrl,
-              agent: wizard.agent,
               developmentBranch: wizard.developmentBranch,
-              targetBranch: wizard.targetBranch,
               apiSource: wizard.apiSource,
               apiLocation: wizard.apiLocation || null,
               apiLink: wizard.apiLink || null,
               apiMode: wizard.apiMode,
-              mockPrefix: wizard.mockPrefix,
-              realPrefix: wizard.realPrefix,
-              referenceFiles: wizard.referenceFiles,
             };
             const iteration = await apiRef.current.createIteration(input);
             ok = true;
@@ -967,6 +1031,19 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
             });
           },
           '读取技能内容失败',
+        ),
+      openSkillEdit: (skillId) => dispatch({ type: 'open-dialog', dialog: { kind: 'skill-edit', skillId } }),
+      saveSkillEdit: (skillId, files) =>
+        run(
+          `skill-edit:${skillId}`,
+          async () => {
+            await apiRef.current.editSkill(skillId, { files });
+            dispatch({ type: 'close-dialog' });
+            toast.success('技能内容已保存', {
+              description: '已生成新的覆盖版本；之后的新迭代使用，运行中的迭代保持启动快照。',
+            });
+          },
+          '保存技能内容失败',
         ),
 
       openLog: (iterationId, title, relPath) =>

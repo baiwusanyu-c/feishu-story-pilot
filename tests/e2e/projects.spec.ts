@@ -58,6 +58,24 @@ test.describe('项目列表与项目详情', () => {
     await expect(page.getByTestId('add-project-button')).toBeVisible();
   });
 
+  test('项目卡片整卡可点击进入详情，卡片内按钮保持各自动作', async ({ page }) => {
+    await openProjects(page, 'clarify');
+    const card = page.getByTestId('project-card-p-data');
+    await expect(card).toHaveCSS('cursor', 'pointer');
+    await card.click({ position: { x: 18, y: 18 } });
+    await expect(page).toHaveURL(/#\/projects\/p-data$/);
+    await expect(page.getByTestId('page-header')).toContainText('data-panel-front');
+    await expect(page.getByTestId('project-settings-card')).toBeVisible();
+
+    // 胶囊 home 返回项目列表
+    await page.getByRole('link', { name: '需求领航员' }).click();
+    await expect(page).toHaveURL(/#\/projects$/);
+
+    // 新建迭代按钮不会冒泡成整卡跳转，仍直接进入向导
+    await page.getByTestId('new-iteration-p-data').click();
+    await expect(page).toHaveURL(/#\/projects\/p-data\/wizard/);
+  });
+
   test('添加项目：非法路径报错，合法路径探测后关联并进入项目详情', async ({ page }) => {
     await openProjects(page, 'clarify');
 
@@ -96,7 +114,7 @@ test.describe('项目列表与项目详情', () => {
     await expect(page.getByTestId('page-header')).toContainText('D:\\chapanda-project\\new-project');
 
     // 返回列表后新项目卡片出现
-    await page.getByRole('link', { name: '全部项目' }).click();
+    await page.getByRole('link', { name: '需求领航员' }).click();
     await expect(page.getByTestId('app-project-count')).toHaveText('3');
     await expect(page.getByTestId('project-grid').locator('[data-testid^="project-card-"]')).toHaveCount(3);
     await expect(page.getByTestId('project-grid')).toContainText('new-project');
@@ -137,8 +155,15 @@ test.describe('项目列表与项目详情', () => {
     await openProject(page, 'clarify', PROJECT_ID);
 
     await expect(page.getByRole('heading', { level: 1, name: 'panda-claw-web' })).toBeVisible();
-    await expect(page.getByTestId('project-settings-card')).toContainText('Chapanda 前端');
-    await expect(page.getByTestId('project-settings-card')).toContainText('开发联调');
+    const settingsCard = page.getByTestId('project-settings-card');
+    await expect(settingsCard).toHaveClass(/pcd-card/);
+    await expect(settingsCard).toContainText('Chapanda 前端');
+    await expect(settingsCard).toContainText('开发联调');
+    await expect(settingsCard).toContainText('新迭代继承');
+    await expect(settingsCard.locator('.pcd-col')).toHaveCount(2);
+    await expect(settingsCard.locator('.pcd-row')).toHaveCount(6);
+    await expect(settingsCard.locator('.pcd-state')).toHaveCount(3);
+    await expect(settingsCard.getByRole('button')).toHaveCount(0);
     await expect(page.getByTestId('project-iterations')).toContainText('3 个活跃 · 共 4 个');
     await expect(page.locator('[data-testid^="iteration-row-"]')).toHaveCount(4);
 
@@ -179,14 +204,21 @@ test.describe('项目列表与项目详情', () => {
     await drawer.getByLabel('Mock 前缀').fill('/mock-v2/');
     await drawer.getByLabel('真实前缀').fill('/gateway/');
     await drawer.getByLabel('默认 Code Agent').selectOption('claude');
+    await drawer.getByTestId('project-ref-pick').click();
+    await expect(drawer.getByTestId('project-ref-list')).toContainText('packages/panel/src/pages/sku/SkuDialog.tsx');
     await drawer.getByLabel('项目级自检提示词').fill('项目级自检：核对路由与权限边界。');
     await page.getByTestId('save-project-settings').click();
 
     await expect(drawer).toBeHidden();
     const card = page.getByTestId('project-settings-card');
-    await expect(card).toContainText('Claude Code · staging');
-    await expect(card).toContainText('/gateway/ · /mock-v2/');
-    await expect(card).toContainText('已配置 .story-pilot/self-check.md');
+    await expect(card).toContainText('Claude Code');
+    await expect(card).toContainText('staging');
+    await expect(card).toContainText('/mock-v2/');
+    await expect(card).toContainText('/gateway/');
+    await expect(card).toContainText('3 个');
+    await expect(card).toContainText('项目覆盖');
+    await expect(card).toContainText('.story-pilot/self-check.md');
+    await expect(card.getByRole('button', { name: '编辑设置 →' })).toHaveCount(0);
 
     // 再次打开抽屉，回填已保存的值
     await page.getByTestId('open-project-settings').click();
@@ -208,7 +240,7 @@ test.describe('项目列表与项目详情', () => {
     await expect(page.getByTestId('approve-all-tasks')).toBeEnabled();
 
     // 面包屑回到项目列表，再进入提醒中心
-    await page.getByRole('link', { name: '全部项目' }).click();
+    await page.getByRole('link', { name: '需求领航员' }).click();
     await expect(page).toHaveURL(/#\/projects$/);
     await page.getByTestId('pending-panel').getByRole('button', { name: '查看全部 →' }).click();
     await expect(page).toHaveURL(/#\/reminders$/);

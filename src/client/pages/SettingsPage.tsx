@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { Bell, Blocks, CloudUpload, Info, KeyRound, Layers, ShieldCheck, Sparkles, Plus } from 'lucide-react';
+import { Bell, Info, KeyRound, Layers, Pencil, Plus, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { ActionButton } from '../components/ActionButton';
 import { Chip } from '../components/Chip';
 import { Crumb, PageHeader } from '../components/PageHeader';
+import { GlassButton } from '../components/liquid-glass/glass-button';
 import { Switch } from '../components/liquid-glass/controls/Switch';
-import { Textarea } from '../components/Form';
+import { Input, Textarea } from '../components/Form';
 import { useApp } from '../state/AppContext';
 import { CONNECTOR_DESCRIPTIONS, CONNECTOR_LABELS, CONNECTOR_STATUS_CHIP, relativeTime } from '../lib/format';
 import type { ConnectorKind } from '../types';
@@ -13,8 +14,8 @@ import type { SettingsSection } from '../lib/route';
 const NAV_ITEMS: Array<{ section: SettingsSection; label: string }> = [
   { section: 'connectors', label: '连接器与凭证' },
   { section: 'skills', label: '内置技能' },
-  { section: 'defaults', label: '全局默认与提醒' },
-  { section: 'agents', label: 'Agent 状态' },
+  { section: 'self-check', label: '全局自检配置' },
+  { section: 'reminders', label: '提醒设置' },
 ];
 
 function SettingsNav({ section, note }: { section: SettingsSection; note?: React.ReactNode }) {
@@ -54,33 +55,21 @@ function ConnectorsSection() {
   const settings = state.snapshot?.settings;
   if (!settings) return null;
   const connectors = settings.connectors;
-  const availableAgents = settings.agents.filter((agent) => agent.available);
   const unconfigured = connectors.find((item) => !item.configured);
 
   return (
     <>
-      <nav className="setting-nav" aria-label="设置分区">
-        {NAV_ITEMS.map((item) => (
-          <a
-            key={item.section}
-            href={`#/settings/${item.section}`}
-            className={item.section === 'connectors' ? 'is-active' : undefined}
-            aria-current={item.section === 'connectors' ? 'page' : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              actions.setSettingsSection(item.section);
-            }}
-          >
-            {item.label}
-          </a>
-        ))}
-        <div className="sn-note">
-          原始凭证只存宿主凭据库或外部文件引用。
-          <br />
-          <br />
-          Git push 与平台 API 凭据分开检查。
-        </div>
-      </nav>
+      <SettingsNav
+        section="connectors"
+        note={
+          <>
+            原始凭证只存宿主凭据库或外部文件引用。
+            <br />
+            <br />
+            Apifox 访问令牌在这里全局配置；具体 Apifox 项目与分支在「项目设置」中选择。
+          </>
+        }
+      />
       <section className="card settings-card lean" data-testid="connectors-section">
         <div className="sh">
           <div>
@@ -145,29 +134,24 @@ function ConnectorsSection() {
               </div>
             );
           })}
-          <div className="connector" data-testid="connector-agents">
+          <div className="connector agent-card" data-testid="connector-agents">
             <h4>
               <span>Code Agent</span>
-              <Chip tone="brand">{availableAgents.length} 个可用</Chip>
             </h4>
-            <p>只读探测 DSH / Claude Code / Codex 的安装与可执行状态。</p>
+            <p>
+              本机只读探测 Agent 可用性与版本；迭代默认 Agent
+              在「项目设置」中选择。需要安装、登录或检查本机环境时，打开配置指引。
+            </p>
             <div className="conn-foot">
-              <span>当前默认：{availableAgents[0]?.label ?? '无可用 Agent'}</span>
-              <span className="right fsp-inline-actions">
+              <span>Codex / Claude Code / DSH</span>
+              <span className="right row">
                 <button
                   type="button"
-                  className="quiet-link fsp-plain-btn"
+                  className="quiet-link is-primary fsp-plain-btn"
                   onClick={() => actions.openAgentConfigDialog()}
                   data-testid="configure-agent"
                 >
-                  配置
-                </button>
-                <button
-                  type="button"
-                  className="quiet-link fsp-plain-btn"
-                  onClick={() => actions.setSettingsSection('agents')}
-                >
-                  查看状态
+                  配置指引 →
                 </button>
               </span>
             </div>
@@ -187,8 +171,6 @@ function SkillsSection() {
   const settings = state.snapshot?.settings;
   const fileRef = useRef<HTMLInputElement>(null);
   if (!settings) return null;
-  const left = settings.skills.filter((_, index) => index % 2 === 0);
-  const right = settings.skills.filter((_, index) => index % 2 === 1);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -197,57 +179,51 @@ function SkillsSection() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const skillRow = (skill: (typeof settings.skills)[number]) => (
-    <div key={skill.skillId} className="skill-row" data-testid={`skill-${skill.skillId}`}>
-      <div className="skill-ico">
-        <Sparkles size={13} aria-hidden />
-      </div>
-      <div className="skill-main">
-        <div className="skill-name">{skill.name}</div>
-        <div className="skill-meta">
-          <span className="mono-code">{skill.skillId}</span> · {skill.stageLabel} · v{skill.version}{' '}
-          <Chip tone={skill.source === 'upload' ? 'brand' : 'neutral'}>
-            {skill.source === 'upload' ? '上传覆盖' : '内置默认'}
-          </Chip>
-          {skill.hasOverride && skill.builtinVersion !== skill.version ? (
-            <span className="caption"> · 内置 v{skill.builtinVersion}</span>
-          ) : null}
-        </div>
-        <div className="row wrap mt6">
-          <button
-            type="button"
-            className="quiet-link fsp-plain-btn"
-            onClick={() => void actions.openSkillContent(skill.skillId)}
-            data-testid={`skill-view-${skill.skillId}`}
+  const skillCard = (skill: (typeof settings.skills)[number]) => (
+    <div key={skill.skillId} className="connector skill-card" data-testid={`skill-${skill.skillId}`}>
+      <h4>
+        <span className="skill-card-title">
+          <span className="skill-ico">
+            <Sparkles size={13} aria-hidden />
+          </span>
+          {skill.name}
+        </span>
+        <Chip tone={skill.source === 'upload' ? 'brand' : 'neutral'}>
+          {skill.source === 'upload' ? '上传覆盖' : '内置默认'}
+        </Chip>
+      </h4>
+      <p className="skill-card-meta">
+        <span className="mono-code">{skill.skillId}</span> · {skill.stageLabel} · v{skill.version}
+      </p>
+      {skill.hasOverride && skill.builtinVersion !== skill.version ? (
+        <div className="caption skill-card-note">内置 v{skill.builtinVersion} · 当前覆盖仅用于之后的新迭代</div>
+      ) : (
+        <div className="caption skill-card-note">内置默认 · 覆盖版本仅用于之后的新迭代</div>
+      )}
+      <div className="conn-foot skill-card-foot">
+        <span>v{skill.version} 生效</span>
+        <span className="right row fsp-skill-actions">
+          <GlassButton
+            size="sm"
+            material="clear"
+            className="fsp-skill-icon-btn"
+            icon={<Pencil size={13} aria-hidden />}
+            aria-label="编辑"
+            title="编辑"
+            onClick={() => actions.openSkillEdit(skill.skillId)}
+            data-testid={`skill-edit-${skill.skillId}`}
+          />
+          <ActionButton
+            tone="primary"
+            size="sm"
+            className="fsp-skill-action-btn"
+            icon={<Upload size={13} aria-hidden />}
+            onClick={() => fileRef.current?.click()}
+            data-testid={`skill-upload-${skill.skillId}`}
           >
-            查看内容
-          </button>
-          <button type="button" className="quiet-link fsp-plain-btn" onClick={() => fileRef.current?.click()}>
             上传覆盖
-          </button>
-          {skill.hasOverride ? (
-            <>
-              <button
-                type="button"
-                className="quiet-link fsp-plain-btn"
-                onClick={() => actions.requestRestoreSkillDefault(skill.skillId)}
-                data-testid={`skill-restore-${skill.skillId}`}
-              >
-                恢复内置默认
-              </button>
-              {skill.previousVersion ? (
-                <button
-                  type="button"
-                  className="quiet-link fsp-plain-btn"
-                  onClick={() => actions.requestRollbackSkill(skill.skillId)}
-                  data-testid={`skill-rollback-${skill.skillId}`}
-                >
-                  回退上一覆盖 v{skill.previousVersion}
-                </button>
-              ) : null}
-            </>
-          ) : null}
-        </div>
+          </ActionButton>
+        </span>
       </div>
     </div>
   );
@@ -269,45 +245,26 @@ function SkillsSection() {
           data-testid="skill-upload-input"
           onChange={(event) => void onFile(event.target.files?.[0])}
         />
-        <div className="upload-zone">
-          <div className="icon-tile">
-            <CloudUpload size={15} aria-hidden />
+        <div className="sh">
+          <div>
+            <h3>
+              <Sparkles size={16} aria-hidden /> 内置技能
+            </h3>
+            <p>直接编辑技能内容，或上传技能包覆盖；覆盖版本只用于之后的新迭代。</p>
           </div>
-          <div className="grow">
-            <div className="strong">上传技能包覆盖内置版本</div>
-            <div className="caption">先校验并展示文件、版本与差异，再确认覆盖；非法包不会替换当前版本。</div>
-          </div>
-          <ActionButton
-            tone="primary"
-            size="sm"
-            icon={<CloudUpload size={13} aria-hidden />}
-            onClick={() => fileRef.current?.click()}
-            data-testid="skill-upload-button"
-          >
-            选择技能包
-          </ActionButton>
         </div>
-        <div className="split-2 mt14">
-          <div>{left.map(skillRow)}</div>
-          <div>{right.map(skillRow)}</div>
-        </div>
-        <div className="row wrap mt14">
-          <Chip tone="brand">上传版本 &gt; 内置默认</Chip>
-          <Chip tone="outline">恢复内置默认</Chip>
-          <Chip tone="outline">回退上一覆盖</Chip>
-          <Chip tone="neutral">无在线代码编辑器</Chip>
-        </div>
+        <div className="connector-grid skill-card-grid mt14">{settings.skills.map(skillCard)}</div>
       </section>
     </>
   );
 }
 
-function DefaultsSection() {
+function SelfCheckSection() {
   const { state, actions } = useApp();
   const settings = state.snapshot?.settings;
   const [text, setText] = useState(settings?.globalSelfCheckPrompt ?? '');
   const [rounds, setRounds] = useState(String(settings?.selfCheckMaxRounds ?? 3));
-  const saving = Boolean(state.busy['settings']) || Boolean(state.busy['settings:notifications']);
+  const saving = Boolean(state.busy['settings']);
 
   if (!settings) return null;
   const roundsNumber = Number(rounds);
@@ -328,7 +285,7 @@ function DefaultsSection() {
   return (
     <>
       <SettingsNav
-        section="defaults"
+        section="self-check"
         note={
           <>
             项目级自检在「项目设置」中配置；
@@ -338,11 +295,11 @@ function DefaultsSection() {
         }
       />
       <div className="settings-col">
-        <section className="card settings-card lean" data-testid="defaults-section">
+        <section className="card settings-card lean" data-testid="self-check-section">
           <div className="sh">
             <div>
               <h3>
-                <Layers size={16} aria-hidden /> 全局自检默认
+                <Layers size={16} aria-hidden /> 全局自检配置
               </h3>
               <p>仅在项目没有覆盖时使用；留空则回退内置模板。修改只影响新迭代。</p>
             </div>
@@ -360,9 +317,9 @@ function DefaultsSection() {
           </div>
           <div className="form-field mt12" style={{ maxWidth: 220 }}>
             <label htmlFor="selfcheck-max-rounds">自检最大轮次（1–10）</label>
-            <input
+            <Input
               id="selfcheck-max-rounds"
-              className="fsp-text-input"
+              aria-label="自检最大轮次"
               type="number"
               min={1}
               max={10}
@@ -383,7 +340,7 @@ function DefaultsSection() {
               onClick={() => void save()}
               data-testid="save-global-defaults"
             >
-              保存全局默认
+              保存全局自检配置
             </ActionButton>
             <button
               type="button"
@@ -405,14 +362,27 @@ function DefaultsSection() {
             <Info size={13} aria-hidden /> 项目级自检在项目设置中维护；任务级覆盖在「自检与合入」时设置。
           </div>
         </section>
+      </div>
+    </>
+  );
+}
 
+function RemindersSection() {
+  const { state, actions } = useApp();
+  const settings = state.snapshot?.settings;
+  const saving = Boolean(state.busy['settings:notifications']);
+  if (!settings) return null;
+  return (
+    <>
+      <SettingsNav section="reminders" note={<>强提醒只保留一个总开关；所有项目、所有需求共用。</>} />
+      <div className="settings-col">
         <section className="card settings-card lean" data-testid="reminder-toggle-section">
           <div className="sh">
             <div>
               <h3>
-                <Bell size={16} aria-hidden /> 阶段强提醒
+                <Bell size={16} aria-hidden /> 提醒设置
               </h3>
-              <p>只保留一个总开关。</p>
+              <p>只保留一个总开关；阶段完成时在应用内与桌面提醒。</p>
             </div>
             <Chip tone={settings.notificationsEnabled ? 'green' : 'neutral'}>
               {settings.notificationsEnabled ? '已开启' : '已关闭'}
@@ -426,6 +396,7 @@ function DefaultsSection() {
             <Switch
               label=""
               size="md"
+              color="#42b883"
               checked={settings.notificationsEnabled}
               disabled={saving}
               onChange={(next) => void actions.toggleNotifications(next)}
@@ -438,66 +409,6 @@ function DefaultsSection() {
           </div>
         </section>
       </div>
-    </>
-  );
-}
-
-function AgentsSection() {
-  const { actions } = useApp();
-  const snapshot = useApp().state.snapshot;
-  const settings = snapshot?.settings;
-  if (!settings) return null;
-  return (
-    <>
-      <SettingsNav section="agents" note={<>Agent 状态为只读探测；不保存登录凭证。</>} />
-      <section className="card settings-card lean" data-testid="agents-section">
-        <div className="sh">
-          <div>
-            <h3>
-              <Blocks size={16} aria-hidden /> Code Agent 状态
-            </h3>
-            <p>只读探测安装与可执行状态；登录由各 Agent / DSH 自行管理。</p>
-          </div>
-          <Chip tone={settings.agents.some((agent) => agent.available) ? 'green' : 'red'}>
-            {settings.agents.filter((agent) => agent.available).length} 个可用
-          </Chip>
-        </div>
-        <div className="connector-grid">
-          {settings.agents.map((agent) => (
-            <div key={agent.kind} className="connector">
-              <h4>
-                <span>{agent.label}</span>
-                <Chip tone={agent.available ? 'green' : 'red'}>{agent.available ? '可用' : '不可用'}</Chip>
-              </h4>
-              <p>{agent.detail ?? (agent.available ? '本机已探测到该 Agent' : '本机未探测到该 Agent 或未登录')}</p>
-              <div className="conn-foot">
-                <span>版本：{agent.version ?? '—'}</span>
-                <span className="right caption">只读探测</span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="subtle-note mt12">
-          <ShieldCheck size={13} aria-hidden /> Agent 选定后贯穿整个迭代；首版不支持中途切换。
-        </div>
-        <div className="row between mt12">
-          <button
-            type="button"
-            className="quiet-link is-primary fsp-plain-btn"
-            onClick={() => actions.openAgentConfigDialog()}
-            data-testid="agent-config-open"
-          >
-            配置指引
-          </button>
-          <button
-            type="button"
-            className="quiet-link fsp-plain-btn"
-            onClick={() => actions.setSettingsSection('connectors')}
-          >
-            ← 返回连接器与凭证
-          </button>
-        </div>
-      </section>
     </>
   );
 }
@@ -515,28 +426,28 @@ export function SettingsPage() {
         return {
           tagline: 'SETTINGS · SKILLS',
           title: '内置技能',
-          subtitle: '支持同 skillId 上传覆盖；覆盖版本只用于之后的新迭代。',
+          subtitle: '直接编辑技能内容，或上传技能包覆盖；覆盖版本只用于之后的新迭代。',
           actions: <Chip tone="brand">{settings.skills.filter((skill) => skill.hasOverride).length} 个覆盖生效</Chip>,
         };
-      case 'defaults':
+      case 'self-check':
         return {
-          tagline: 'SETTINGS · DEFAULTS',
-          title: '全局默认与提醒',
-          subtitle: '全局只维护默认值和一个阶段提醒总开关。',
+          tagline: 'SETTINGS · SELF-CHECK',
+          title: '全局自检配置',
+          subtitle: '全局只维护自检提示词默认值与最大轮次。',
           actions: null,
         };
-      case 'agents':
+      case 'reminders':
         return {
-          tagline: 'SETTINGS · AGENTS',
-          title: 'Agent 状态',
-          subtitle: '只读探测 DSH / Claude Code / Codex 的安装与可执行状态。',
-          actions: <Chip tone="brand">{settings.agents.filter((agent) => agent.available).length} 个可用</Chip>,
+          tagline: 'SETTINGS · REMINDERS',
+          title: '提醒设置',
+          subtitle: '阶段强提醒只保留一个总开关。',
+          actions: null,
         };
       default:
         return {
           tagline: 'SETTINGS · CONNECTIONS',
           title: '连接器与凭证',
-          subtitle: '飞书项目与飞书云文档分别配置；保存后自动测试连接。',
+          subtitle: '飞书项目、飞书云文档、Apifox、云效与 GitHub 的凭证都在全局配置；Apifox 项目在项目设置中选择。',
           actions: (
             <Chip tone={connected === settings.connectors.length ? 'green' : 'amber'}>
               {connected} / {settings.connectors.length} 已连接
@@ -548,17 +459,17 @@ export function SettingsPage() {
 
   return (
     <>
-      <Crumb items={[{ label: '需求领航员', onClick: () => actions.goProjects() }, { label: '设置' }]} />
+      <Crumb items={[{ label: '设置' }]} onHome={() => actions.goProjects()} />
       <PageHeader tagline={head.tagline} title={head.title} subtitle={head.subtitle} actions={head.actions} />
       <div className="settings-layout">
-        {section === 'connectors' ? (
-          <ConnectorsSection />
-        ) : section === 'skills' ? (
+        {section === 'skills' ? (
           <SkillsSection />
-        ) : section === 'defaults' ? (
-          <DefaultsSection />
+        ) : section === 'self-check' ? (
+          <SelfCheckSection />
+        ) : section === 'reminders' ? (
+          <RemindersSection />
         ) : (
-          <AgentsSection />
+          <ConnectorsSection />
         )}
       </div>
     </>

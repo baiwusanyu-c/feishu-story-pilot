@@ -5,6 +5,7 @@ import { Chip } from '../components/Chip';
 import { EmptyState } from '../components/EmptyState';
 import { TaskRow } from '../components/TaskRow';
 import { StoryPilotMark } from '../components/StoryPilotMark';
+import { Crumb } from '../components/PageHeader';
 import { useApp } from '../state/AppContext';
 import { pendingTodoOf } from '../lib/flow';
 import { agentLabel, formatDateTime, platformLabel } from '../lib/format';
@@ -19,7 +20,12 @@ function ProjectCard({ project }: { project: Project }) {
   const active = project.activeIterations > 0;
   const latestBranch = ownActive[0]?.developmentBranch ?? project.defaultBranch;
   return (
-    <article className={`card project-card${active ? ' is-primary' : ''}`} data-testid={`project-card-${project.id}`}>
+    <article
+      className={`card project-card${active ? ' is-primary' : ''}`}
+      data-testid={`project-card-${project.id}`}
+      aria-labelledby={`project-title-${project.id}`}
+      onClick={() => actions.openProject(project.id)}
+    >
       <div className="pc-glow" aria-hidden />
       <div className="project-head">
         <div className="project-icon">
@@ -29,7 +35,11 @@ function ProjectCard({ project }: { project: Project }) {
           <button
             type="button"
             className="project-title fsp-plain-btn"
-            onClick={() => actions.openProject(project.id)}
+            id={`project-title-${project.id}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              actions.openProject(project.id);
+            }}
             data-testid={`open-project-${project.id}`}
           >
             {project.title}
@@ -65,7 +75,10 @@ function ProjectCard({ project }: { project: Project }) {
           <button
             type="button"
             className="quiet-link is-primary right fsp-plain-btn"
-            onClick={() => actions.openWorkbench(project.id, ownActive[0]!.id, ownActive[0]!.stage)}
+            onClick={(event) => {
+              event.stopPropagation();
+              actions.openWorkbench(project.id, ownActive[0]!.id, ownActive[0]!.stage);
+            }}
             data-testid={`open-workbench-${project.id}`}
           >
             打开工作台 →
@@ -74,7 +87,10 @@ function ProjectCard({ project }: { project: Project }) {
           <button
             type="button"
             className="quiet-link right fsp-plain-btn"
-            onClick={() => actions.openWizard(project.id)}
+            onClick={(event) => {
+              event.stopPropagation();
+              actions.openWizard(project.id);
+            }}
             data-testid={`new-iteration-${project.id}`}
           >
             新建迭代 →
@@ -117,6 +133,7 @@ export function ProjectsPage() {
 
   return (
     <div className="fsp-home-page" data-testid="home-page">
+      <Crumb items={[{ label: '项目' }]} />
       <header className="fsp-home-hero" aria-label="需求领航员首页">
         <div className="fsp-home-top">
           <div className="fsp-home-brand">

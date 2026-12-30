@@ -7,6 +7,8 @@ import {
   type Iteration,
   type NotificationRecord,
   type Project,
+  type ProjectApifoxSaveInput,
+  type ProjectApifoxVerifyResult,
   type ProjectBindingInput,
   type ProjectConfigPatch,
   type ProjectProbe,
@@ -205,6 +207,16 @@ export function createHttpStoryPilotApi(options: HttpStoryPilotApiOptions = {}):
       await call<void>('removeProject', [id]);
     },
     updateProjectConfig: (id, patch: ProjectConfigPatch) => call<Project>('updateProjectConfig', [id, patch]),
+    saveProjectApifox: (projectId: string, input: ProjectApifoxSaveInput) =>
+      call<ProjectApifoxVerifyResult>('saveProjectApifox', [projectId, input]),
+    verifyProjectApifox: (projectId: string) => call<ProjectApifoxVerifyResult>('verifyProjectApifox', [projectId]),
+    listProjectApifoxProjects: (projectId: string) =>
+      call<{ ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> }>(
+        'listProjectApifoxProjects',
+        [projectId],
+      ),
+    pickReferenceFiles: (projectId: string) =>
+      call<{ ok: boolean; files: string[]; cancelled?: boolean }>('pickReferenceFiles', [projectId]),
     saveBinding: (projectId, input: ProjectBindingInput) => call<Project>('saveBinding', [projectId, input]),
     verifyBinding: (projectId) => call<VerifyResult>('verifyBinding', [projectId]),
     loadMyStories: (projectId) => call<RemoteStory[]>('loadMyStories', [projectId]),
@@ -259,6 +271,8 @@ export function createHttpStoryPilotApi(options: HttpStoryPilotApiOptions = {}):
     sendTestNotification: () => call<VerifyResult>('sendTestNotification'),
 
     previewSkillUpload: (input: SkillPackageInput) => call<SkillUploadPreview>('previewSkillUpload', [input]),
+    editSkill: (skillId: SkillId, input: { files: Record<string, string> }) =>
+      call<SettingsView>('editSkill', [skillId, input]),
     confirmSkillUpload: (previewId) => call<SettingsView>('confirmSkillUpload', [previewId]),
     restoreSkillDefault: (skillId: SkillId) => call<SettingsView>('restoreSkillDefault', [skillId]),
     rollbackSkill: (skillId: SkillId) => call<SettingsView>('rollbackSkill', [skillId]),

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { RefreshCw, TriangleAlert, Sparkles, X } from 'lucide-react';
-import { AppearanceProvider, type AppearanceState } from './appearance';
+import { AppearanceProvider, useDocumentTheme, type AppearanceState } from './appearance';
 import { ActionButton } from './components/ActionButton';
 import { EmptyState, SkeletonPage } from './components/EmptyState';
 import { DialogHost } from './components/Dialogs';
@@ -204,6 +204,7 @@ export function StoryPilotApp({
   syncHash = true,
   appearance,
 }: StoryPilotAppProps) {
+  useDocumentTheme(appearance);
   return (
     <AppearanceProvider value={appearance ?? null}>
       <StoryPilotAppInner

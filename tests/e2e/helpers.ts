@@ -80,7 +80,7 @@ export async function openReminders(
 
 export async function openSettings(
   page: Page,
-  section: 'connectors' | 'skills' | 'defaults' | 'agents' = 'connectors',
+  section: 'connectors' | 'skills' | 'self-check' | 'reminders' = 'connectors',
   scenario: DemoScenario = 'clarify',
   extraQuery: ExtraQuery = {},
 ): Promise<void> {
@@ -282,31 +282,28 @@ export async function readIteration(page: Page, iterationId = ITERATION_ID): Pro
   }, iterationId);
 }
 
-/** Fill the wizard through all four steps and submit. Returns the new iteration's id. */
+/**
+ * Fill the three-step wizard and submit. Agent, target branch, prefixes, Mock sample and
+ * reference files are project-level settings and are no longer asked in the wizard.
+ */
 export async function fillWizardAndSubmit(
   page: Page,
   options: {
     storyId: string;
     prdUrl: string;
-    agent?: 'codex' | 'claude' | 'dsh';
     developmentBranch?: string;
-    targetBranch?: string;
     apiSource?: 'apifox' | 'yunxiao' | 'local-md' | 'feishu-doc' | 'infer';
     apiMode?: 'mock' | 'real';
     apiLocation?: string;
-    referenceFiles?: string[];
   },
 ): Promise<void> {
   const {
     storyId,
     prdUrl,
-    agent = 'claude',
     developmentBranch = 'main',
-    targetBranch = 'qa',
     apiSource = 'feishu-doc',
     apiMode = 'real',
     apiLocation = 'https://chapanda.feishu.cn/docx/E2eApiSpec',
-    referenceFiles = [],
   } = options;
 
   await expect(page.getByTestId('wizard-step-1')).toBeVisible();
@@ -319,21 +316,12 @@ export async function fillWizardAndSubmit(
   await page.getByTestId('wizard-next').click();
   await expect(page.getByTestId('wizard-step-2')).toBeVisible();
 
-  await page.getByTestId(`wizard-agent-${agent}`).click();
   await page.getByTestId('wizard-dev-branch').selectOption(developmentBranch);
-  await page.getByTestId('wizard-target-branch').fill(targetBranch);
-  await page.getByTestId('wizard-next').click();
-  await expect(page.getByTestId('wizard-step-3')).toBeVisible();
-
   await page.getByTestId(`wizard-source-${apiSource}`).click();
   await page.getByTestId(`wizard-mode-${apiMode}`).click();
   if (apiLocation) await page.getByTestId('wizard-api-location').fill(apiLocation);
-  for (const file of referenceFiles) {
-    await page.getByTestId('wizard-ref-input').fill(file);
-    await page.getByTestId('wizard-ref-add').click();
-  }
   await page.getByTestId('wizard-next').click();
-  await expect(page.getByTestId('wizard-step-4')).toBeVisible();
+  await expect(page.getByTestId('wizard-step-3')).toBeVisible();
   await page.getByTestId('wizard-submit').click();
 }
 

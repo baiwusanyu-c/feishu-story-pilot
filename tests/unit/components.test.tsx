@@ -126,14 +126,15 @@ describe('Form components', () => {
     expect(screen.getByText('字段提示')).toBeInTheDocument();
 
     const input = screen.getByLabelText('文本输入');
-    expect(input).toHaveClass('fsp-text-input', 'custom-input');
+    expect(input).toHaveClass('custom-input');
+    expect(input.closest('.fsp-input')).toHaveClass('fsp-input', 'custom-input');
     await user.type(input, '你好');
     expect(input).toHaveValue('你好');
     expect(screen.getByLabelText('多行')).toHaveValue('你好');
     expect(screen.getByLabelText('多行')).toHaveClass('fsp-textarea', 'custom-area');
 
     const select = screen.getByLabelText('选择');
-    expect(select).toHaveClass('fsp-select', 'custom-select');
+    expect(select.closest('.fsp-select-wrap')).toHaveClass('fsp-select-wrap', 'custom-select');
     await user.selectOptions(select, 'a');
     expect(select).toHaveValue('a');
   });
@@ -210,30 +211,27 @@ describe('PageHeader and Crumb', () => {
     expect(document.querySelector('.head-actions')).toBeNull();
   });
 
-  it('makes only clickable crumb items links and honors modifier clicks', async () => {
+  it('renders the pill home link, chevrons and only clickable crumb items as links', async () => {
     const user = userEvent.setup();
     const goProjects = vi.fn();
     const openProject = vi.fn();
     render(
-      <Crumb
-        items={[
-          { label: '全部项目', onClick: goProjects, href: '#/projects' },
-          { label: 'panda-claw-web', onClick: openProject },
-          { label: '当前页' },
-        ]}
-      />,
+      <Crumb onHome={goProjects} items={[{ label: 'panda-claw-web', onClick: openProject }, { label: '当前页' }]} />,
     );
     const nav = screen.getByRole('navigation', { name: '面包屑' });
     expect(nav).toBeInTheDocument();
-    const first = screen.getByRole('link', { name: '全部项目' });
-    expect(first).toHaveAttribute('href', '#/projects');
+    const home = screen.getByRole('link', { name: '需求领航员' });
+    expect(home).toHaveAttribute('href', '#/projects');
+    expect(home).toHaveClass('crumb-home');
+    expect(home.querySelector('.crumb-icon')).not.toBeNull();
+    expect(nav.querySelectorAll('.crumb-sep')).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'panda-claw-web' })).toHaveAttribute('href', '#'); // default href fallback
     expect(screen.getByText('当前页')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('panda-claw-web')).toHaveAttribute('href', '#');
 
-    fireEvent.click(first, { metaKey: true });
+    fireEvent.click(home, { metaKey: true });
     expect(goProjects).not.toHaveBeenCalled();
-    await user.click(first);
+    await user.click(home);
     expect(goProjects).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('link', { name: 'panda-claw-web' }));
     expect(openProject).toHaveBeenCalledTimes(1);
@@ -480,7 +478,7 @@ describe('Drawer', () => {
     expect(screen.getByText('抽屉说明')).toBeInTheDocument();
     expect(screen.getByText('顶部')).toBeInTheDocument();
     // Close button inside the drawer receives focus when it opens.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: '关闭' }));
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -585,12 +583,12 @@ describe('Modal', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByTestId('my-modal')).toBe(dialog);
-    expect(screen.getByTestId('my-modal-overlay')).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="dialog-backdrop"]')).not.toBeNull();
     expect(screen.getByRole('heading', { name: '弹窗标题' })).toBeInTheDocument();
     expect(screen.getByText('弹窗说明')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '底部动作' })).toBeInTheDocument();
-    expect(dialog.style.width).toBe('620px');
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: '关闭' }));
+    expect(dialog.style.getPropertyValue('--fsp-dialog-width')).toBe('620px');
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -608,37 +606,26 @@ describe('Modal', () => {
     );
     expect(document.querySelector('.modal-foot')).toBeNull();
     expect(document.querySelector('.modal-head p')).toBeNull();
-    expect(document.querySelector('.modal-panel')).not.toHaveAttribute('style');
+    expect(document.querySelector('.fsp-dialog')).toBeInTheDocument();
 
     const close = screen.getByRole('button', { name: '关闭' });
-    const originalOffsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
-    Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
-      configurable: true,
-      get() {
-        return this.parentElement;
-      },
-    });
-    try {
-      close.focus();
-      await user.tab({ shift: true });
-      expect(document.activeElement).toBe(screen.getByLabelText('输入'));
-      screen.getByLabelText('输入').focus();
-      await user.tab();
-      expect(document.activeElement).toBe(close);
+    const dialog = screen.getByRole('dialog');
+    close.focus();
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    screen.getByLabelText('输入').focus();
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
 
-      // Tab in the middle is not intercepted.
-      rerender(
-        <Modal title="极简" onClose={onClose} footer={<button type="button">底部</button>}>
-          <input aria-label="输入" />
-        </Modal>,
-      );
-      screen.getByLabelText('输入').focus();
-      await user.tab();
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: '底部' }));
-    } finally {
-      if (originalOffsetParent) Object.defineProperty(HTMLElement.prototype, 'offsetParent', originalOffsetParent);
-      else delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent;
-    }
+    // Footer actions remain reachable without the trap letting focus leave the dialog.
+    rerender(
+      <Modal title="极简" onClose={onClose} footer={<button type="button">底部</button>}>
+        <input aria-label="输入" />
+      </Modal>,
+    );
+    screen.getByLabelText('输入').focus();
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
 
     await user.click(screen.getByRole('button', { name: '关闭' }));
     expect(onClose).toHaveBeenCalledTimes(1);

@@ -14,6 +14,8 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { CONNECTOR_KINDS, resolveConfig } from './config.js';
 import { NOT_CONFIGURED_MESSAGES, StoryPilotError, credentialTail, sanitizeMessage } from './errors.js';
 import { Registry } from './registry.js';
@@ -59,6 +61,7 @@ const API_SOURCE_LABELS = Object.freeze({
 });
 
 const AGENT_LABELS = Object.freeze({ codex: 'Codex', claude: 'Claude Code', dsh: 'DSH' });
+const execFileAsync = promisify(execFile);
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -92,12 +95,68 @@ function defaultAgents() {
 }
 
 function defaultProjectDefaults() {
-  return { agent: 'codex', apiMockPrefix: '/mock/', apiRealPrefix: '/api/', targetBranch: 'qa', referenceFiles: [] };
+  return {
+    agent: 'codex',
+    apiMockPrefix: '/mock/',
+    apiRealPrefix: '/api/',
+    targetBranch: 'qa',
+    referenceFiles: [],
+  };
+}
+
+function normalizeProjectApifox(value) {
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const text = (key) => (raw[key] === undefined || raw[key] === null ? null : String(raw[key]).trim() || null);
+  return {
+    projectId: text('projectId'),
+    projectName: text('projectName'),
+    branch: text('branch'),
+    tail: text('tail'),
+    status: ['connected', 'auth_failed', 'permission_denied', 'unreachable', 'unknown', 'unconfigured'].includes(
+      raw.status,
+    )
+      ? raw.status
+      : 'unconfigured',
+    message: text('message'),
+    detail: text('detail'),
+    verifiedAt: text('verifiedAt'),
+  };
 }
 
 function normalizeReferenceFiles(value) {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.map((item) => String(item ?? '').trim()).filter(Boolean))];
+}
+
+/** Open the OS file chooser for project reference files (Windows native dialog). */
+async function defaultPickFiles(execFileImpl = execFileAsync) {
+  if (process.platform !== 'win32') {
+    throw new StoryPilotError('picker_unavailable', '当前系统暂不支持原生文件选择器，请手动填写参考文件路径');
+  }
+  const script = [
+    '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8',
+    'Add-Type -AssemblyName System.Windows.Forms',
+    '$dialog = New-Object System.Windows.Forms.OpenFileDialog',
+    '$dialog.Multiselect = $true',
+    "$dialog.Title = '选择参考文件'",
+    'if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $dialog.FileNames -join [Environment]::NewLine }',
+  ].join('; ');
+  const { stdout } = await execFileImpl('powershell.exe', ['-NoProfile', '-STA', '-Command', script], {
+    windowsHide: true,
+    timeout: 120_000,
+    maxBuffer: 2 * 1024 * 1024,
+    encoding: 'utf8',
+  });
+  return String(stdout ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function bumpSkillPatch(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version ?? '').trim());
+  if (!match) return '1.0.1';
+  return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
 }
 
 export class StoryPilotService {
@@ -364,6 +423,7 @@ export class StoryPilotService {
     return {
       ...clone(project),
       defaults: { ...defaultProjectDefaults(), ...(project.defaults ?? {}) },
+      apifox: this._projectApifoxView(project, state),
       trellisWarnings: project.trellisWarnings ?? [],
       branches: project.branches ?? [],
       binding: project.binding ?? null,
@@ -372,6 +432,23 @@ export class StoryPilotService {
       activeIterations: active.length,
       totalIterations: own.length,
       pendingCount: pending,
+    };
+  }
+
+  _projectApifoxView(project, state = this.registry.state) {
+    const config = normalizeProjectApifox(project?.apifox);
+    const globalMeta = state.credentialMeta?.apifox ?? {};
+    const tail = globalMeta.tail ?? config.tail ?? null;
+    const configured = Boolean(tail);
+    return {
+      ...config,
+      tail,
+      configured,
+      status: !configured
+        ? 'unconfigured'
+        : !config.projectId || config.status === 'unconfigured'
+          ? 'unknown'
+          : config.status,
     };
   }
 
@@ -535,7 +612,7 @@ export class StoryPilotService {
       };
       draft.projects.push(created);
     });
-    return clone(created);
+    return this._projectView(created, this.registry.state);
   }
 
   async removeProject(id) {
@@ -556,6 +633,9 @@ export class StoryPilotService {
       const target = this._requireProject(draft, id);
       const defaults = patch?.defaults && typeof patch.defaults === 'object' ? patch.defaults : null;
       if (defaults) {
+        if (defaults.agent !== undefined && !['dsh', 'claude', 'codex'].includes(defaults.agent)) {
+          throw new StoryPilotError('invalid_agent', '默认 Code Agent 只能是 DSH / Claude Code / Codex');
+        }
         if (defaults.apiMockPrefix !== undefined && !String(defaults.apiMockPrefix).startsWith('/')) {
           throw new StoryPilotError('invalid_prefix', 'Mock 前缀必须以 / 开头');
         }
@@ -584,6 +664,207 @@ export class StoryPilotService {
       }
     }
     return this._projectView(updated ?? this._requireProject(this.registry.state, id), this.registry.state);
+  }
+
+  /* ------------------------------------------------------- project-level Apifox MCP */
+
+  async _projectApifoxToken(project) {
+    const meta = this.registry.state.credentialMeta?.apifox ?? null;
+    const global = await this.credentialStore.read('apifox', meta).catch(() => null);
+    if (global) return { token: global, migrated: false };
+    const scoped = await this.credentialStore.readScoped('apifox', project.id).catch(() => null);
+    if (scoped) {
+      // Older builds stored the Apifox token per project; lift it back into the global connector.
+      await this.credentialStore.write('apifox', scoped, 'dsh').catch(() => undefined);
+      return { token: scoped, migrated: true };
+    }
+    return null;
+  }
+
+  async _updateProjectApifox(projectId, patch) {
+    let updated;
+    await this.registry.mutate((draft) => {
+      const target = this._requireProject(draft, projectId);
+      target.apifox = { ...normalizeProjectApifox(target.apifox), ...patch };
+      target.updatedAt = this._nowIso();
+      updated = target;
+    });
+    return updated ?? this._requireProject(this.registry.state, projectId);
+  }
+
+  /** Save the Apifox project scope (the token is a global connector credential), then verify. */
+  async saveProjectApifox(projectId, input = {}) {
+    const project = this._requireProject(this.registry.state, projectId);
+    const patch = {};
+    if (input?.projectId !== undefined) patch.projectId = input.projectId ? String(input.projectId).trim() : null;
+    if (input?.projectName !== undefined) {
+      patch.projectName = input.projectName ? String(input.projectName).trim() : null;
+    }
+    if (input?.branch !== undefined) patch.branch = input.branch ? String(input.branch).trim() : null;
+    if (Object.keys(patch).length) {
+      patch.status = 'unknown';
+      patch.message = '已保存，等待测试连接';
+      patch.detail = null;
+      patch.verifiedAt = null;
+    }
+    await this._updateProjectApifox(project.id, patch);
+    const verify = await this.verifyProjectApifox(project.id);
+    return {
+      ...verify,
+      project: this._projectView(this._requireProject(this.registry.state, project.id), this.registry.state),
+    };
+  }
+
+  /** Verify the project's Apifox MCP token and configured Apifox project; never throws. */
+  async verifyProjectApifox(projectId) {
+    const project = this._requireProject(this.registry.state, projectId);
+    const auth = await this._projectApifoxToken(project);
+    if (!auth) {
+      const message = '请先在设置 → 连接器与凭证中配置 Apifox 访问令牌';
+      await this._updateProjectApifox(projectId, {
+        status: 'unconfigured',
+        message,
+        detail: null,
+        verifiedAt: this._nowIso(),
+      });
+      return {
+        ok: false,
+        message,
+        detail: null,
+        status: 'unconfigured',
+        at: this._nowIso(),
+        projects: [],
+      };
+    }
+    if (auth.migrated) {
+      await this.registry.mutate((draft) => {
+        draft.credentialMeta = draft.credentialMeta ?? defaultCredentialMeta();
+        draft.credentialMeta.apifox = {
+          ...(draft.credentialMeta.apifox ?? {}),
+          tail: credentialTail(auth.token),
+          storageMode: 'dsh',
+          status: 'unknown',
+          message: '已从项目凭据迁移到全局',
+        };
+      });
+    }
+    const latest = this._requireProject(this.registry.state, projectId);
+    const config = normalizeProjectApifox(latest.apifox);
+    if (!config.projectId) {
+      const message = '请选择 Apifox 项目';
+      await this._updateProjectApifox(projectId, {
+        status: 'unknown',
+        message,
+        detail: null,
+        verifiedAt: this._nowIso(),
+      });
+      return {
+        ok: false,
+        message,
+        detail: null,
+        status: 'unknown',
+        at: this._nowIso(),
+        projects: [],
+      };
+    }
+    const client = this._clientFactory('apifox', auth.token, latest);
+    if (!client) {
+      return {
+        ok: false,
+        message: 'Apifox 连接器不可用',
+        detail: null,
+        status: 'unreachable',
+        at: this._nowIso(),
+        projects: [],
+      };
+    }
+    let result;
+    try {
+      result = await client.verify({ projectId: config.projectId || null, branch: config.branch || null });
+    } catch (error) {
+      result = { ok: false, message: sanitizeMessage(error?.message ?? error), status: 'unreachable' };
+    }
+    const ok = Boolean(result?.ok);
+    const status = ok ? 'connected' : (result?.status ?? 'unknown');
+    const verifiedAt = this._nowIso();
+    const matchedName = result?.project?.name ?? result?.project?.projectName ?? null;
+    const patch = {
+      status,
+      message: result?.message ?? (ok ? '连接正常' : '连接失败'),
+      detail: result?.detail ?? null,
+      verifiedAt,
+      ...(matchedName ? { projectName: matchedName } : {}),
+    };
+    await this._updateProjectApifox(projectId, patch);
+    // Project verification goes through the same global Apifox credential; keep the connector
+    // card in Settings in sync so a healthy token does not linger as "待验证".
+    if (ok) {
+      await this.registry.mutate((draft) => {
+        draft.credentialMeta = draft.credentialMeta ?? defaultCredentialMeta();
+        draft.credentialMeta.apifox = {
+          ...(draft.credentialMeta.apifox ?? {}),
+          tail: credentialTail(auth.token),
+          storageMode: draft.credentialMeta.apifox?.storageMode ?? 'dsh',
+          status: 'connected',
+          message: result?.message ?? 'Apifox 连接正常',
+          detail: result?.detail ?? null,
+          apiOk: true,
+          verifiedAt,
+        };
+      });
+    }
+    return {
+      ok,
+      message: result?.message ?? (ok ? 'Apifox 连接正常' : 'Apifox 连接失败'),
+      detail: result?.detail ?? null,
+      status,
+      at: verifiedAt,
+      projects: Array.isArray(result?.projects) ? result.projects : [],
+    };
+  }
+
+  /** List Apifox projects visible to the global Apifox token. */
+  async listProjectApifoxProjects(projectId) {
+    const project = this._requireProject(this.registry.state, projectId);
+    const auth = await this._projectApifoxToken(project);
+    const token = auth?.token ?? '';
+    if (!token) {
+      return { ok: false, projects: [], message: '请先在设置 → 连接器与凭证中配置 Apifox 访问令牌' };
+    }
+    const client = this._clientFactory('apifox', token, project);
+    if (!client) return { ok: false, projects: [], message: 'Apifox 连接器不可用' };
+    try {
+      const projects = await client.listProjects();
+      return { ok: true, projects, message: `读取到 ${projects.length} 个 Apifox 项目` };
+    } catch (error) {
+      return { ok: false, projects: [], message: sanitizeMessage(error?.message ?? error) };
+    }
+  }
+
+  /** Open the native file chooser and return project-relative (or absolute) reference paths. */
+  async pickReferenceFiles(projectId) {
+    const project = this._requireProject(this.registry.state, projectId);
+    let picked;
+    try {
+      picked =
+        typeof this.overrides.pickFiles === 'function'
+          ? await this.overrides.pickFiles({ project, config: this.config })
+          : await defaultPickFiles();
+    } catch (error) {
+      if (error instanceof StoryPilotError) throw error;
+      const stderr = String(error?.stderr ?? '').trim();
+      const fallback = error?.cmd || error?.spawnfile ? '未能启动系统文件选择器' : String(error?.message ?? error);
+      const reason = stderr.split(/\r?\n/).find(Boolean) || (error?.killed ? '等待选择超时' : fallback);
+      throw new StoryPilotError('picker_unavailable', `无法打开系统文件选择器：${sanitizeMessage(reason)}`);
+    }
+    const files = [];
+    for (const raw of Array.isArray(picked) ? picked : []) {
+      const abs = path.resolve(String(raw));
+      const rel = path.relative(project.path, abs);
+      const normalized = rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : abs;
+      if (normalized && !files.includes(normalized)) files.push(normalized);
+    }
+    return { ok: true, files, cancelled: files.length === 0 };
   }
 
   async saveBinding(projectId, input = {}) {
@@ -828,7 +1109,11 @@ export class StoryPilotService {
     if (project.platform === 'unsupported')
       throw new StoryPilotError('platform_unsupported', '远端平台不受支持，不能启动需要自动提交 MR / PR 的迭代');
     if (!project.trellisOk) throw new StoryPilotError('trellis_missing', '项目缺少 Trellis 能力，无法启动迭代');
-    const agent = input.agent;
+    const defaults = { ...defaultProjectDefaults(), ...(project.defaults ?? {}) };
+    const projectApifox = normalizeProjectApifox(project.apifox);
+    // Agent, branches, prefixes, reference files and Mock sample are project-level settings:
+    // iterations inherit them at creation instead of asking for them again in the wizard.
+    const agent = defaults.agent;
     const agents = await this._probeAgents().catch(() => this._agentsCache);
     this._agentsCache = agents;
     const chosen = agents.find((item) => item.kind === agent);
@@ -839,10 +1124,10 @@ export class StoryPilotService {
     if (!developmentBranch) throw new StoryPilotError('invalid_branch', '请选择开发主分支');
     if (!branches.includes(developmentBranch))
       throw new StoryPilotError('branch_missing', `开发主分支不存在：${developmentBranch}`);
-    const targetBranch = String(input.targetBranch ?? 'qa').trim();
+    const targetBranch = String(defaults.targetBranch ?? 'qa').trim();
     if (!targetBranch) throw new StoryPilotError('invalid_branch', '请确认提测目标分支');
-    const mockPrefix = String(input.mockPrefix ?? '/mock/');
-    const realPrefix = String(input.realPrefix ?? '/api/');
+    const mockPrefix = String(defaults.apiMockPrefix ?? '/mock/');
+    const realPrefix = String(defaults.apiRealPrefix ?? '/api/');
     if (!mockPrefix.startsWith('/')) throw new StoryPilotError('invalid_prefix', 'Mock 前缀必须以 / 开头');
     if (!realPrefix.startsWith('/')) throw new StoryPilotError('invalid_prefix', '真实前缀必须以 / 开头');
     if (
@@ -867,8 +1152,18 @@ export class StoryPilotService {
       ? input.apiSource
       : null;
     if (!apiSource) throw new StoryPilotError('invalid_source', '请选择一个 API 主数据来源');
-    const apiLocation = input.apiLocation ? String(input.apiLocation).trim() : '';
+    let apiLocation = input.apiLocation ? String(input.apiLocation).trim() : '';
     const apiLink = input.apiLink ? String(input.apiLink).trim() : '';
+    if (apiSource === 'apifox') {
+      if (!projectApifox.projectId) {
+        throw new StoryPilotError('apifox_unconfigured', '请先在项目设置的 Apifox MCP 中配置访问令牌与 Apifox 项目');
+      }
+      if (!apiLocation) {
+        apiLocation = projectApifox.projectName
+          ? `${projectApifox.projectName}（#${projectApifox.projectId}）`
+          : `Apifox #${projectApifox.projectId}`;
+      }
+    }
     if (apiSource !== 'infer' && !apiLocation && !apiLink) {
       throw new StoryPilotError(
         'invalid_location',
@@ -876,7 +1171,7 @@ export class StoryPilotService {
       );
     }
     const apiMode = input.apiMode === 'real' ? 'real' : 'mock';
-    const referenceFiles = normalizeReferenceFiles(input.referenceFiles ?? project.defaults?.referenceFiles ?? []);
+    const referenceFiles = normalizeReferenceFiles(defaults.referenceFiles ?? []);
     for (const ref of referenceFiles) {
       const resolved = path.isAbsolute(ref) ? ref : path.resolve(project.path, ref);
       try {
@@ -934,6 +1229,9 @@ export class StoryPilotService {
       mockPrefix,
       realPrefix,
       referenceFiles,
+      apifoxProjectId: projectApifox.projectId,
+      apifoxProjectName: projectApifox.projectName,
+      apifoxBranch: projectApifox.branch,
       skills,
       selfCheck: baseline,
       connectorId: project.binding.connectorId,
@@ -1964,6 +2262,50 @@ export class StoryPilotService {
     });
   }
 
+  /**
+   * Edit a built-in skill in place: merges the submitted file contents into the currently
+   * effective version, bumps the patch version and installs the result as an upload override.
+   */
+  async editSkill(skillId, input = {}) {
+    const filesInput = input?.files;
+    if (!filesInput || typeof filesInput !== 'object' || Array.isArray(filesInput) || !Object.keys(filesInput).length) {
+      throw new StoryPilotError('invalid_skill_package', '请提供要保存的技能文件内容');
+    }
+    const current = await this.skillStore.read(skillId);
+    const files = {};
+    for (const file of current.files ?? []) {
+      if (file && typeof file.path === 'string') files[file.path] = String(file.content ?? '');
+    }
+    for (const [filePath, content] of Object.entries(filesInput)) {
+      if (typeof content !== 'string' || !content.trim()) {
+        throw new StoryPilotError('invalid_skill_package', `文件内容不能为空：${filePath}`);
+      }
+      files[filePath] = content;
+    }
+    const filePaths = Object.keys(files);
+    const entry = Object.prototype.hasOwnProperty.call(files, 'entry.md') ? 'entry.md' : filePaths[0];
+    const views = listSkillViews(this.registry.state.skillState ?? {});
+    const view = views.find((item) => item.skillId === skillId);
+    const usedVersions = new Set(
+      [
+        view?.version,
+        view?.builtinVersion,
+        ...(this.registry.state.skillState?.[skillId]?.history ?? []).map((item) => item?.version),
+      ]
+        .filter(Boolean)
+        .map(String),
+    );
+    let version = bumpSkillPatch(view?.version ?? view?.builtinVersion ?? '1.0.0');
+    while (usedVersions.has(version)) version = bumpSkillPatch(version);
+    const content = JSON.stringify({ skillId, version, entry, files });
+    const preview = await this.skillStore.previewUpload({ fileName: `${skillId}.json`, content });
+    if (!preview.valid) {
+      throw new StoryPilotError('invalid_skill_package', preview.errors.join('；') || '技能内容不合法');
+    }
+    await this.skillStore.confirmUpload(preview.previewId);
+    return this.buildSettingsView(this.registry.state);
+  }
+
   async confirmSkillUpload(previewId) {
     await this.skillStore.confirmUpload(previewId);
     return this.buildSettingsView(this.registry.state);
@@ -2108,9 +2450,14 @@ const INVOKABLE = new Set([
   'saveCredential',
   'clearCredential',
   'verifyConnector',
+  'saveProjectApifox',
+  'verifyProjectApifox',
+  'listProjectApifoxProjects',
+  'pickReferenceFiles',
   'importGlobalFeishu',
   'sendTestNotification',
   'previewSkillUpload',
+  'editSkill',
   'confirmSkillUpload',
   'restoreSkillDefault',
   'rollbackSkill',

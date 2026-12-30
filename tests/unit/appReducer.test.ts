@@ -92,7 +92,7 @@ describe('createInitialState', () => {
   it('adopts the settings section from a settings route', () => {
     expect(createInitialState({ route: { page: 'settings', section: 'skills' } }).settingsSection).toBe('skills');
     expect(createInitialState({ route: { page: 'settings' } }).settingsSection).toBe('connectors');
-    expect(createInitialState({ route: { page: 'settings', section: 'agents' } }).settingsSection).toBe('agents');
+    expect(createInitialState({ route: { page: 'settings', section: 'reminders' } }).settingsSection).toBe('reminders');
   });
 
   it('keeps the drawer only on workbench routes', () => {
@@ -461,9 +461,9 @@ describe('navigation, drawer, dialog, busy and settings actions', () => {
     const state = stateWith({ settingsSection: 'skills' });
     const explicit = appReducer(state, {
       type: 'navigate',
-      route: { page: 'settings', section: 'agents' },
+      route: { page: 'settings', section: 'reminders' },
     });
-    expect(explicit.settingsSection).toBe('agents');
+    expect(explicit.settingsSection).toBe('reminders');
     const bare = appReducer(state, { type: 'navigate', route: { page: 'settings' } });
     expect(bare.settingsSection).toBe('connectors');
   });
@@ -499,13 +499,13 @@ describe('navigation, drawer, dialog, busy and settings actions', () => {
 
   it('updates the settings route and section from set-settings-section', () => {
     const onSettings = stateWith({ route: { page: 'settings', section: 'connectors' } });
-    const updated = appReducer(onSettings, { type: 'set-settings-section', section: 'defaults' });
-    expect(updated.settingsSection).toBe('defaults');
-    expect(updated.route).toEqual({ page: 'settings', section: 'defaults' });
+    const updated = appReducer(onSettings, { type: 'set-settings-section', section: 'self-check' });
+    expect(updated.settingsSection).toBe('self-check');
+    expect(updated.route).toEqual({ page: 'settings', section: 'self-check' });
 
     const elsewhere = stateWith({ route: { page: 'projects' } });
-    const updatedElsewhere = appReducer(elsewhere, { type: 'set-settings-section', section: 'agents' });
-    expect(updatedElsewhere.settingsSection).toBe('agents');
+    const updatedElsewhere = appReducer(elsewhere, { type: 'set-settings-section', section: 'reminders' });
+    expect(updatedElsewhere.settingsSection).toBe('reminders');
     expect(updatedElsewhere.route).toEqual({ page: 'projects' });
   });
 });

@@ -60,9 +60,7 @@ function validCreateInput(overrides: Partial<CreateIterationInput> = {}): Create
     workItemId: '712374900',
     title: '新增筛选能力',
     prdUrl: 'https://chapanda.feishu.cn/docx/NewPrd',
-    agent: 'codex',
     developmentBranch: 'main',
-    targetBranch: 'qa',
     apiSource: 'apifox',
     apiMode: 'mock',
     ...overrides,
@@ -454,6 +452,13 @@ describe('bindings and remote stories', () => {
 describe('createIteration', () => {
   it('creates an iteration in clarify waiting state', async () => {
     const api = makeApi();
+    await api.updateProjectConfig('p-panda', {
+      defaults: {
+        apiMockPrefix: '/m/',
+        apiRealPrefix: '/r/',
+        referenceFiles: ['a.ts'],
+      },
+    });
     const frames = subscribe(api);
     const before = frames.length;
     const created = await api.createIteration(
@@ -461,9 +466,6 @@ describe('createIteration', () => {
         url: 'https://project.feishu.cn/chapanda_project/story/detail/712374900',
         apiLocation: '商品中心 / 商品',
         apiLink: 'https://apifox.com/x',
-        mockPrefix: '/m/',
-        realPrefix: '/r/',
-        referenceFiles: ['a.ts'],
       }),
     );
     expect(created).toMatchObject({
@@ -505,6 +507,7 @@ describe('createIteration', () => {
       mockPrefix: '/m/',
       realPrefix: '/r/',
       referenceFiles: ['a.ts'],
+      apifoxProjectId: '6299214',
     });
     expect(created.config.skills).toHaveLength(6);
     expect(created.config.skills[0]).toMatchObject({
@@ -546,8 +549,8 @@ describe('createIteration', () => {
     expect(created.url).toBe('https://project.feishu.cn/chapanda_project/story/detail/712374901');
     expect(created.config.mockPrefix).toBe('/mock/');
     expect(created.config.realPrefix).toBe('/api/');
-    expect(created.config.referenceFiles).toEqual([]);
-    expect(created.config.apiLocation).toBeNull();
+    expect(created.config.referenceFiles).toEqual(api.getSnapshot().projects[0].defaults.referenceFiles);
+    expect(created.config.apiLocation).toBe('chapanda-website-service（#6299214）');
     expect(created.config.apiLink).toBeNull();
   });
 
@@ -571,9 +574,18 @@ describe('createIteration', () => {
     await expectApiError(api.createIteration(validCreateInput({ prdUrl: 'ftp://x' })), 'invalid_prd');
     await expectApiError(api.createIteration(validCreateInput({ developmentBranch: '  ' })), 'invalid_branch');
     await expectApiError(api.createIteration(validCreateInput({ developmentBranch: 'nope' })), 'branch_missing');
-    await expectApiError(api.createIteration(validCreateInput({ targetBranch: '' })), 'invalid_branch');
-    await expectApiError(api.createIteration(validCreateInput({ mockPrefix: 'mock/' })), 'invalid_prefix');
-    await expectApiError(api.createIteration(validCreateInput({ realPrefix: 'api/' })), 'invalid_prefix');
+    const emptyTarget = apiFrom((snapshot) => {
+      snapshot.projects[0].defaults.targetBranch = '';
+    });
+    await expectApiError(emptyTarget.createIteration(validCreateInput()), 'invalid_branch');
+    const badMock = apiFrom((snapshot) => {
+      snapshot.projects[0].defaults.apiMockPrefix = 'mock/';
+    });
+    await expectApiError(badMock.createIteration(validCreateInput()), 'invalid_prefix');
+    const badReal = apiFrom((snapshot) => {
+      snapshot.projects[0].defaults.apiRealPrefix = 'api/';
+    });
+    await expectApiError(badReal.createIteration(validCreateInput()), 'invalid_prefix');
   });
 
   it('rejects unsupported platforms and projects without Trellis', async () => {
@@ -603,7 +615,7 @@ describe('createIteration', () => {
         agent.kind === 'codex' ? { ...agent, available: false } : agent,
       );
     });
-    await expectApiError(api.createIteration(validCreateInput({ agent: 'codex' })), 'agent_unavailable');
+    await expectApiError(api.createIteration(validCreateInput()), 'agent_unavailable');
   });
 
   it('allows a second active iteration on a different branch and story', async () => {
@@ -2060,12 +2072,12 @@ describe('settings', () => {
   it('saves and clears credentials', async () => {
     const api = makeApi();
     await expectApiError(api.saveCredential('nope' as never, { value: 'x' }), 'connector_not_found');
-    await expectApiError(api.saveCredential('apifox', { value: '' }), 'invalid_credential');
-    await expectApiError(api.saveCredential('apifox', { value: '   ' }), 'invalid_credential');
-    await expectApiError(api.saveCredential('apifox', undefined as never), 'invalid_credential');
+    await expectApiError(api.saveCredential('github', { value: '' }), 'invalid_credential');
+    await expectApiError(api.saveCredential('github', { value: '   ' }), 'invalid_credential');
+    await expectApiError(api.saveCredential('github', undefined as never), 'invalid_credential');
 
-    const saved = await api.saveCredential('apifox', { value: 'secret-1234', storageMode: 'file' });
-    const connector = saved.connectors.find((candidate) => candidate.kind === 'apifox')!;
+    const saved = await api.saveCredential('github', { value: 'secret-1234', storageMode: 'file' });
+    const connector = saved.connectors.find((candidate) => candidate.kind === 'github')!;
     expect(connector).toMatchObject({
       configured: true,
       status: 'connected',
@@ -2076,12 +2088,12 @@ describe('settings', () => {
       gitPushOk: null,
     });
     expect(connector.verifiedAt).toEqual(expect.any(String));
-    const defaultMode = await api.saveCredential('github', { value: 'abcdef' });
-    expect(defaultMode.connectors.find((candidate) => candidate.kind === 'github')?.storageMode).toBe('dsh');
+    const defaultMode = await api.saveCredential('yunxiao', { value: 'abcdef' });
+    expect(defaultMode.connectors.find((candidate) => candidate.kind === 'yunxiao')?.storageMode).toBe('dsh');
 
     await expectApiError(api.clearCredential('nope' as never), 'connector_not_found');
-    const cleared = await api.clearCredential('apifox');
-    expect(cleared.connectors.find((candidate) => candidate.kind === 'apifox')).toMatchObject({
+    const cleared = await api.clearCredential('github');
+    expect(cleared.connectors.find((candidate) => candidate.kind === 'github')).toMatchObject({
       configured: false,
       status: 'unconfigured',
       tail: null,
@@ -2125,15 +2137,14 @@ describe('settings', () => {
     await api.saveBinding('p-panda', { connectorId: 'feishuProject', projectKey: 'space', devNodeId: 'node' });
     expect((await api.verifyConnector('feishuProject', 'p-panda')).detail).toBe('space · node');
 
-    const apifox = await api.verifyConnector('apifox');
-    expect(apifox).toMatchObject({
+    // Apifox access token is a global connector; project selection is verified separately.
+    expect(await api.verifyConnector('apifox')).toMatchObject({
       ok: true,
-      message: 'Apifox 连接正常',
+      message: 'Apifox MCP 连接正常',
       status: 'connected',
-      apiOk: true,
-      gitPushOk: null,
     });
-    expect(apifox.detail).toBe('3 个项目 · 商品中心');
+    const apifox = await api.verifyProjectApifox('p-panda');
+    expect(apifox).toMatchObject({ ok: true, message: 'Apifox 连接正常', status: 'connected' });
 
     const doc = await api.verifyConnector('feishuDoc');
     expect(doc).toMatchObject({

@@ -356,6 +356,17 @@ export class MockStoryPilotApi implements StoryPilotApi {
           targetBranch: 'qa',
           referenceFiles: [],
         },
+        apifox: {
+          projectId: null,
+          projectName: null,
+          branch: null,
+          tail: null,
+          configured: false,
+          status: 'unconfigured',
+          message: null,
+          detail: null,
+          verifiedAt: null,
+        },
         selfCheckPrompt: null,
         selfCheckPath: '.story-pilot/self-check.md',
         activeIterations: 0,
@@ -382,6 +393,9 @@ export class MockStoryPilotApi implements StoryPilotApi {
     this.mutate((draft) => {
       const project = this.getProject(draft, id);
       if (patch.defaults) {
+        if (patch.defaults.agent !== undefined && !['dsh', 'claude', 'codex'].includes(patch.defaults.agent)) {
+          fail('invalid_agent', '默认 Code Agent 只能是 DSH / Claude Code / Codex');
+        }
         project.defaults = { ...project.defaults, ...patch.defaults };
         if (patch.defaults.apiMockPrefix !== undefined && !patch.defaults.apiMockPrefix.startsWith('/')) {
           fail('invalid_prefix', 'Mock 前缀必须以 / 开头');
@@ -398,6 +412,151 @@ export class MockStoryPilotApi implements StoryPilotApi {
       updated = project;
     });
     return clone(updated);
+  }
+
+  async listProjectApifoxProjects(
+    projectId: string,
+  ): Promise<{ ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> }> {
+    this.getProject(this.snapshot, projectId);
+    if (!this.snapshot.settings.connectors.find((c) => c.kind === 'apifox')?.configured) {
+      return { ok: false, message: '请先在设置 → 连接器与凭证中配置 Apifox 访问令牌', projects: [] };
+    }
+    const projects = [
+      { id: '6299214', name: 'chapanda-website-service' },
+      { id: '2621533', name: 'CDP平台' },
+      { id: '2623809', name: '门店智能补货' },
+    ];
+    return { ok: true, message: `读取到 ${projects.length} 个 Apifox 项目`, projects };
+  }
+
+  async pickReferenceFiles(projectId: string): Promise<{ ok: boolean; files: string[]; cancelled?: boolean }> {
+    this.getProject(this.snapshot, projectId);
+    return { ok: true, files: ['packages/panel/src/pages/sku/SkuDialog.tsx'], cancelled: false };
+  }
+
+  async saveProjectApifox(
+    projectId: string,
+    input: import('../types').ProjectApifoxSaveInput,
+  ): Promise<import('../types').ProjectApifoxVerifyResult> {
+    let updated!: Project;
+    this.mutate((draft) => {
+      const project = this.getProject(draft, projectId);
+      const current = project.apifox ?? {
+        projectId: null,
+        projectName: null,
+        branch: null,
+        configured: false,
+        status: 'unconfigured',
+        message: null,
+        detail: null,
+        verifiedAt: null,
+      };
+      project.apifox = {
+        ...current,
+        ...(input.projectId !== undefined ? { projectId: input.projectId || null } : {}),
+        ...(input.projectName !== undefined ? { projectName: input.projectName || null } : {}),
+        ...(input.branch !== undefined ? { branch: input.branch || null } : {}),
+        status: 'unknown',
+        message: '已保存，等待测试连接',
+        detail: null,
+        verifiedAt: null,
+      };
+      project.updatedAt = NOW();
+      updated = project;
+    });
+    const verify = await this.verifyProjectApifox(projectId);
+    return { ...verify, project: clone(updated) };
+  }
+
+  async verifyProjectApifox(projectId: string): Promise<import('../types').ProjectApifoxVerifyResult> {
+    let result: import('../types').ProjectApifoxVerifyResult = {
+      ok: false,
+      message: '请先在设置 → 连接器与凭证中配置 Apifox 访问令牌',
+      status: 'unconfigured',
+      projects: [],
+    };
+    this.mutate((draft) => {
+      const project = this.getProject(draft, projectId);
+      const current = project.apifox ?? {
+        projectId: null,
+        projectName: null,
+        branch: null,
+        configured: false,
+        status: 'unconfigured' as const,
+        message: null,
+        detail: null,
+        verifiedAt: null,
+      };
+      const globalApifox = draft.settings.connectors.find((c) => c.kind === 'apifox');
+      if (!globalApifox?.configured) {
+        project.apifox = {
+          projectId: current?.projectId ?? null,
+          projectName: current?.projectName ?? null,
+          branch: current?.branch ?? null,
+          configured: false,
+          status: 'unconfigured',
+          message: result.message,
+          detail: null,
+          verifiedAt: NOW(),
+        };
+        return;
+      }
+      const projects = [
+        { id: '6299214', name: 'chapanda-website-service' },
+        { id: '2621533', name: 'CDP平台' },
+        { id: '2623809', name: '门店智能补货' },
+      ];
+      if (!current.projectId) {
+        result = {
+          ok: false,
+          message: '请选择 Apifox 项目',
+          status: 'unknown',
+          projects,
+        };
+        project.apifox = {
+          ...current,
+          status: 'unknown',
+          message: '请选择 Apifox 项目',
+          detail: null,
+          verifiedAt: NOW(),
+        };
+        return;
+      }
+      const matched = projects.find((item) => String(item.id) === String(current.projectId));
+      if (!matched) {
+        result = {
+          ok: false,
+          message: `Apifox 项目中未找到或无权访问：${current.projectId}`,
+          status: 'permission_denied',
+          projects,
+        };
+        project.apifox = {
+          ...current,
+          status: 'permission_denied',
+          message: result.message,
+          detail: null,
+          verifiedAt: NOW(),
+        };
+        return;
+      }
+      result = {
+        ok: true,
+        message: 'Apifox 连接正常',
+        detail: `MCP 可用 · 4 个工具 · 项目：${matched.name}`,
+        status: 'connected',
+        projects,
+      };
+      project.apifox = {
+        ...current,
+        configured: true,
+        projectName: matched.name,
+        status: 'connected',
+        message: 'Apifox 连接正常',
+        detail: `MCP 可用 · 4 个工具 · 项目：${matched.name}`,
+        verifiedAt: NOW(),
+      };
+    });
+    return result;
   }
 
   async saveBinding(projectId: string, input: ProjectBindingInput): Promise<Project> {
@@ -489,9 +648,16 @@ export class MockStoryPilotApi implements StoryPilotApi {
       if (!input.developmentBranch.trim()) fail('invalid_branch', '请选择开发主分支');
       if (!project.branches.includes(input.developmentBranch))
         fail('branch_missing', `开发主分支不存在：${input.developmentBranch}`);
-      if (!input.targetBranch.trim()) fail('invalid_branch', '请确认提测目标分支');
-      if (!(input.mockPrefix ?? '/mock/').startsWith('/')) fail('invalid_prefix', 'Mock 前缀必须以 / 开头');
-      if (!(input.realPrefix ?? '/api/').startsWith('/')) fail('invalid_prefix', '真实前缀必须以 / 开头');
+      const defaults = project.defaults;
+      const targetBranch = String(defaults.targetBranch ?? 'qa').trim();
+      if (!targetBranch) fail('invalid_branch', '请确认提测目标分支');
+      const mockPrefix = String(defaults.apiMockPrefix ?? '/mock/');
+      const realPrefix = String(defaults.apiRealPrefix ?? '/api/');
+      if (!mockPrefix.startsWith('/')) fail('invalid_prefix', 'Mock 前缀必须以 / 开头');
+      if (!realPrefix.startsWith('/')) fail('invalid_prefix', '真实前缀必须以 / 开头');
+      if (input.apiSource === 'apifox' && !(project.apifox?.configured && project.apifox.projectId)) {
+        fail('apifox_unconfigured', '请先在项目设置的 Apifox MCP 中配置访问令牌与 Apifox 项目');
+      }
       if (project.platform === 'unsupported')
         fail('platform_unsupported', '远端平台不受支持，不能启动需要自动提交 MR / PR 的迭代');
       if (!project.trellisOk) fail('trellis_missing', '项目缺少 Trellis 能力，无法启动迭代');
@@ -510,8 +676,9 @@ export class MockStoryPilotApi implements StoryPilotApi {
       ) {
         fail('story_conflict', '该需求在此项目中已有未结束的迭代');
       }
-      const agent = draft.settings.agents.find((a) => a.kind === input.agent);
-      if (!agent?.available) fail('agent_unavailable', `所选 Agent 不可用：${input.agent}`);
+      const agentKind = defaults.agent;
+      const agent = draft.settings.agents.find((a) => a.kind === agentKind);
+      if (!agent?.available) fail('agent_unavailable', `所选 Agent 不可用：${agentKind}`);
       const storyKey = input.workItemId;
       const tasks = createInitialTasks(storyKey);
       const stage: StageState = {
@@ -544,7 +711,7 @@ export class MockStoryPilotApi implements StoryPilotApi {
           content: 'PRD 内容快照。',
           fetchedAt: NOW(),
         },
-        agent: input.agent,
+        agent: agentKind,
         status: 'active',
         stage: 'clarify',
         blockedReason: null,
@@ -553,19 +720,26 @@ export class MockStoryPilotApi implements StoryPilotApi {
         startedAt: NOW(),
         finishedAt: null,
         developmentBranch: input.developmentBranch,
-        targetBranch: input.targetBranch,
+        targetBranch,
         config: {
-          agent: input.agent,
+          agent: agentKind,
           developmentBranch: input.developmentBranch,
-          targetBranch: input.targetBranch,
+          targetBranch,
           apiSource: input.apiSource,
           apiSourceLabel: input.apiSource,
-          apiLocation: input.apiLocation ?? null,
+          apiLocation:
+            input.apiLocation ??
+            (input.apiSource === 'apifox' && project.apifox?.projectId
+              ? `${project.apifox.projectName ?? `#${project.apifox.projectId}`}（#${project.apifox.projectId}）`
+              : null),
           apiLink: input.apiLink ?? null,
           apiMode: input.apiMode,
-          mockPrefix: input.mockPrefix ?? '/mock/',
-          realPrefix: input.realPrefix ?? '/api/',
-          referenceFiles: input.referenceFiles ?? [],
+          mockPrefix,
+          realPrefix,
+          referenceFiles: defaults.referenceFiles ?? [],
+          apifoxProjectId: project.apifox?.projectId ?? null,
+          apifoxProjectName: project.apifox?.projectName ?? null,
+          apifoxBranch: project.apifox?.branch ?? null,
           skills: draft.settings.skills.map((s) => ({
             skillId: s.skillId,
             name: s.name,
@@ -1569,8 +1743,7 @@ export class MockStoryPilotApi implements StoryPilotApi {
       if (c) {
         c.status = 'connected';
         c.verifiedAt = NOW();
-        c.message =
-          kind === 'apifox' ? '可见 3 个项目' : kind === 'feishuDoc' ? '可读取目标文档' : '仓库与 MR / PR 权限正常';
+        c.message = kind === 'feishuDoc' ? '可读取目标文档' : '仓库与 MR / PR 权限正常';
         c.apiOk = true;
         if (kind === 'yunxiao' || kind === 'github') c.gitPushOk = true;
       }
@@ -1578,8 +1751,8 @@ export class MockStoryPilotApi implements StoryPilotApi {
     });
     return {
       ok: true,
-      message: kind === 'apifox' ? 'Apifox 连接正常' : `${connector.label} 连接正常`,
-      detail: kind === 'apifox' ? '3 个项目 · 商品中心' : undefined,
+      message: `${connector.label} 连接正常`,
+      detail: undefined,
       status: 'connected',
       at: NOW(),
       apiOk: true,
@@ -1777,6 +1950,36 @@ export class MockStoryPilotApi implements StoryPilotApi {
     };
     this.previews.set(previewId, { ...preview, filesMap, skillId: preview.skillId, version });
     return clone(preview);
+  }
+
+  async editSkill(skillId: SkillId, input: { files: Record<string, string> }): Promise<SettingsView> {
+    const skill = this.snapshot.settings.skills.find((s) => s.skillId === skillId);
+    if (!skill) fail('skill_not_found', `未知内置技能：${skillId}`);
+    const current = this.skillFilesOf(skillId);
+    const files: Record<string, string> = { ...current.files };
+    for (const [filePath, content] of Object.entries(input.files ?? {})) {
+      if (typeof content !== 'string' || !content.trim())
+        fail('invalid_skill_package', `文件内容不能为空：${filePath}`);
+      files[filePath] = content;
+    }
+    const used = new Set<string>([
+      skill.version,
+      skill.builtinVersion,
+      ...(this.uploads[skillId] ?? []).map((item) => item.version),
+    ]);
+    const bump = (value: string) => {
+      const match = /^(\d+)\.(\d+)\.(\d+)/.exec(value);
+      return match ? `${match[1]}.${match[2]}.${Number(match[3]) + 1}` : '1.0.1';
+    };
+    let version = bump(skill.version);
+    while (used.has(version)) version = bump(version);
+    const entry = files['entry.md'] ? 'entry.md' : Object.keys(files)[0];
+    const preview = await this.previewSkillUpload({
+      fileName: `${skillId}.json`,
+      content: JSON.stringify({ skillId, version, entry, files }),
+    });
+    if (!preview.valid) fail('invalid_skill_package', preview.errors.join('；') || '技能内容不合法');
+    return this.confirmSkillUpload(preview.previewId);
   }
 
   async confirmSkillUpload(previewId: string): Promise<SettingsView> {
