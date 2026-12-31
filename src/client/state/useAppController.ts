@@ -107,6 +107,7 @@ export interface AppActions {
 
   startClarify(iterationId: string): Promise<boolean>;
   reworkClarify(iterationId: string): Promise<boolean>;
+  retryStage(iterationId: string, node: FlowNodeKey): Promise<boolean>;
   updateTask(iterationId: string, taskId: string, patch: TaskPatch): Promise<boolean>;
   approveTask(iterationId: string, taskId: string): Promise<boolean>;
   rejectTask(iterationId: string, taskId: string, feedback: string): Promise<boolean>;
@@ -658,6 +659,19 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
             toast.success('已退回并重新拆解', { description: '只重拆被退回的任务；已通过任务保持锁定。' });
           },
           '重新拆解失败',
+        ),
+      retryStage: (iterationId, node) =>
+        run(
+          `retry:${node}:${iterationId}`,
+          async () => {
+            const iteration = await apiRef.current.retryStage(iterationId, node);
+            withIteration(
+              iteration,
+              `已重新启动「${NODE_LABEL[node]}」；进度会显示在流程导航下方，完成后继续后续流程。`,
+              `重试${NODE_LABEL[node]}`,
+            );
+          },
+          `重试${NODE_LABEL[node]}失败`,
         ),
       updateTask: (iterationId, taskId, patch) =>
         run(

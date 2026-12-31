@@ -992,3 +992,132 @@ describe('Workbench stage views rendered directly', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('node-level retry banner', () => {
+  it('offers a retry for a failed clarify stage and recovers through the API', async () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    const iteration = snapshot.iterations.find((item) => item.id === 'it-712374811')!;
+    iteration.stages.clarify = {
+      ...iteration.stages.clarify!,
+      status: 'failed',
+      gate: 'blocked',
+      error: 'Agent 未回传结构化结果',
+      summary: 'Agent 未回传结构化结果',
+    };
+    iteration.blockedReason = 'Agent 未回传结构化结果';
+    const { user } = setupWorkbench({ snapshot, node: 'clarify' });
+    const banner = screen.getByTestId('stage-retry');
+    expect(banner).toHaveTextContent('需求澄清阻塞');
+    expect(banner).toHaveTextContent('Agent 未回传结构化结果');
+    expect(banner).toHaveAttribute('data-retry-node', 'clarify');
+    // The node-level retry card carries the error; the global banner must not repeat it.
+    expect(screen.queryByText('当前阻塞：')).toBeNull();
+    expect(screen.getByTestId('retry-stage')).toHaveClass('fsp-gbtn-clear');
+    await user.click(screen.getByTestId('retry-stage'));
+    await waitFor(() => expect(screen.queryByTestId('stage-retry')).toBeNull());
+    expect(flowButton('clarify')).toHaveAttribute('data-visual', 'waiting');
+  });
+
+  it('offers a retry for a blocked implement node once no task is running or queued', async () => {
+    const snapshot = createFixedDemoSnapshot('implement');
+    const iteration = snapshot.iterations.find((item) => item.id === 'it-712374811')!;
+    iteration.stages.implement = {
+      ...iteration.stages.implement!,
+      status: 'blocked',
+      gate: 'blocked',
+      error: 'T-02 未能完成',
+      summary: 'T-02 未能完成',
+    };
+    for (const task of iteration.tasks) {
+      if (task.taskId === 'T-01') continue;
+      task.execution = { ...task.execution, status: 'failed', error: '失败' };
+    }
+    const { user } = setupWorkbench({ snapshot, node: 'implement' });
+    expect(screen.getByTestId('stage-retry')).toHaveTextContent('T-02 未能完成');
+    await user.click(screen.getByTestId('retry-stage'));
+    await waitFor(() => expect(screen.queryByTestId('stage-retry')).toBeNull());
+    expect(flowButton('accept')).toHaveAttribute('data-visual', 'waiting');
+  });
+
+  it('hides the retry banner when the implement stage still has a running task', () => {
+    const snapshot = createFixedDemoSnapshot('implement');
+    const iteration = snapshot.iterations.find((item) => item.id === 'it-712374811')!;
+    iteration.stages.implement = {
+      ...iteration.stages.implement!,
+      status: 'blocked',
+      gate: 'blocked',
+      error: 'T-02 未能完成',
+    };
+    setupWorkbench({ snapshot, node: 'implement' });
+    expect(screen.queryByTestId('stage-retry')).toBeNull();
+  });
+
+  it('reuses the error card without a retry button when the active node has no retry offer', () => {
+    const snapshot = createFixedDemoSnapshot('accept');
+    const iteration = snapshot.iterations.find((item) => item.id === 'it-712374811')!;
+    iteration.blockedReason = 'T-04 在自检中发生行为变化，请回到验收复验。';
+    setupWorkbench({ snapshot, node: 'accept' });
+    expect(screen.queryByTestId('stage-retry')).toBeNull();
+    expect(screen.getByTestId('stage-error')).toHaveTextContent('当前阻塞：');
+    expect(screen.queryByTestId('retry-stage')).toBeNull();
+    expect(screen.getByText('当前阻塞：')).toBeInTheDocument();
+    expect(screen.getByText(/T-04 在自检中发生行为变化/)).toBeInTheDocument();
+  });
+
+  it('keeps showing the same error card without a retry button after switching to another node', async () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    const iteration = snapshot.iterations.find((item) => item.id === 'it-712374811')!;
+    iteration.stages.clarify = {
+      ...iteration.stages.clarify!,
+      status: 'failed',
+      gate: 'blocked',
+      error: 'Agent 未回传结构化结果（未调用 story_pilot_report）',
+      summary: 'Agent 未回传结构化结果',
+    };
+    iteration.blockedReason = 'Agent 未回传结构化结果（未调用 story_pilot_report）';
+    const { user } = setupWorkbench({ snapshot, node: 'clarify' });
+    expect(screen.getByTestId('stage-retry')).toHaveAttribute('data-retry-node', 'clarify');
+    await user.click(flowButton('design'));
+    await waitFor(() => expect(nodeView()).toHaveAttribute('data-node', 'design'));
+    const card = screen.getByTestId('stage-error');
+    expect(card).toHaveTextContent('需求澄清阻塞：');
+    expect(card).toHaveTextContent('Agent 未回传结构化结果（未调用 story_pilot_report）');
+    expect(card).toHaveAttribute('data-error-node', 'clarify');
+    expect(card).toHaveTextContent('当前在查看「页面设计」节点；回到「需求澄清」节点后可重试。');
+    expect(screen.queryByTestId('retry-stage')).toBeNull();
+    expect(screen.queryByTestId('stage-retry')).toBeNull();
+  });
+});
+
+describe('Agent run progress (approved design)', () => {
+  it('shows an indeterminate progress strip for a running API stage and hides it when idle', () => {
+    setupWorkbench({ scenario: 'parallel', node: 'api' });
+    expect(screen.getByTestId('run-progress')).toHaveAttribute('data-running-count', '1');
+    expect(screen.getByTestId('run-progress-api')).toHaveTextContent('接口与类型生成中，8/12 完成。');
+    expect(screen.getByRole('progressbar', { name: 'API 实现进度' })).toHaveAttribute('aria-valuetext', '进行中');
+  });
+
+  it('does not show a progress strip when nothing is running', () => {
+    setupWorkbench({ scenario: 'clarify', node: 'clarify' });
+    expect(screen.queryByTestId('run-progress')).toBeNull();
+  });
+
+  it('shows task-queue progress and the task row step/time hint during implementation', () => {
+    setupWorkbench({ scenario: 'implement', node: 'implement' });
+    const strip = screen.getByTestId('run-progress');
+    expect(strip).toHaveTextContent('需求实现');
+    expect(strip).toHaveTextContent('1/4');
+    expect(screen.getByTestId('run-progress-implement')).toHaveTextContent('T-02 · 商品列表筛选与分页');
+    expect(screen.getByRole('progressbar', { name: '需求实现进度' })).toHaveAttribute('aria-valuenow', '25');
+    expect(screen.getByTestId('implement-task-T-02')).toHaveTextContent('40:00');
+  });
+
+  it('shows the self-check round and row hint while a task is being checked', () => {
+    setupWorkbench({ scenario: 'self-check', node: 'self-check' });
+    expect(screen.getByTestId('run-progress-self-check')).toHaveTextContent('T-03 第 2/3 轮');
+    expect(screen.getByTestId('run-progress-self-check')).toHaveTextContent('0/4');
+    const row = screen.getByTestId('selfcheck-task-T-03');
+    expect(row).toHaveTextContent('第 2 轮');
+    expect(row).toHaveTextContent('12:00');
+  });
+});

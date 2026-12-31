@@ -299,6 +299,29 @@ export interface DesignArtifact {
   approvedAt?: string | null;
 }
 
+/** Live progress of one Agent session, persisted by the Runner for the workbench UI. */
+export interface AgentProgress {
+  /** Sub-phase key, e.g. self-check `review` / `fix` / `finish-work`. */
+  phase?: string | null;
+  /** Human-readable current step (stage summary or task/round label). */
+  message?: string | null;
+  /** Assistant steps observed in the DSH session so far. */
+  steps?: number | null;
+  /** DSH session event cursor (monotonic while the session runs). */
+  cursor?: number | null;
+  /** Completed items when the stage is a queue (tasks / self-check rounds). */
+  done?: number | null;
+  total?: number | null;
+  /** Current self-check round. */
+  round?: number | null;
+  /** DSH session id to re-attach to after a Host restart (self-check sub-phases). */
+  sessionId?: string | null;
+  /** Elapsed running time in milliseconds. */
+  elapsedMs?: number | null;
+  startedAt?: string | null;
+  updatedAt?: string | null;
+}
+
 export interface StageState {
   key: StageKey;
   status: StageStatus;
@@ -318,6 +341,7 @@ export interface StageState {
   skipReason?: string | null;
   link?: string | null;
   endpoints?: { total: number; done: number } | null;
+  progress?: AgentProgress | null;
 }
 
 export interface TaskExecution {
@@ -338,6 +362,7 @@ export interface TaskExecution {
   startedAt?: string | null;
   finishedAt?: string | null;
   reworkCount?: number;
+  progress?: AgentProgress | null;
 }
 
 export interface SelfCheckRound {
@@ -363,6 +388,7 @@ export interface TaskSelfCheck {
   startedAt?: string | null;
   finishedAt?: string | null;
   finishWork?: { status: 'pending' | 'running' | 'done' | 'failed'; message?: string | null } | null;
+  progress?: AgentProgress | null;
 }
 
 export interface TaskAcceptance {
@@ -425,6 +451,8 @@ export interface MrLink {
 export interface RecoveryState {
   status: 'pending' | 'running' | 'done' | 'approved' | 'skipped';
   action?: 'prefix' | 'docs' | null;
+  /** Last docs configuration, kept so a failed recovery can be retried with the same input. */
+  lastInput?: ApiDocsInput | null;
   mode?: ApiMode | null;
   apiSource?: ApiSourceKind | null;
   apiLocation?: string | null;
@@ -667,6 +695,8 @@ export interface StoryPilotApi {
 
   startClarify(iterationId: string): Promise<Iteration>;
   reworkClarify(iterationId: string): Promise<Iteration>;
+  /** Retry a node (stage) that ended blocked / failed / interrupted after the cause was fixed. */
+  retryStage(iterationId: string, node: FlowNodeKey): Promise<Iteration>;
   updateTask(iterationId: string, taskId: string, patch: TaskPatch): Promise<Iteration>;
   approveTask(iterationId: string, taskId: string): Promise<Iteration>;
   rejectTask(iterationId: string, taskId: string, feedback: string): Promise<Iteration>;

@@ -5,6 +5,7 @@ import { TaskRow } from '../../components/TaskRow';
 import { SimpleSummary } from '../../components/SimpleSummary';
 import { useApp } from '../../state/AppContext';
 import { SELF_CHECK_CHIP } from '../../lib/format';
+import { selfCheckTaskHint, snapshotNowMs } from '../../lib/progress';
 import type { Iteration, TaskSelfCheck } from '../../types';
 
 export function selfCheckSourceLabel(source: TaskSelfCheck['source'] | undefined): string {
@@ -29,6 +30,7 @@ export function SelfCheckView({ iteration }: { iteration: Iteration }) {
   const overrides = tasks.filter((task) => Boolean(task.selfCheck?.prompt)).length;
   const notStarted = tasks.filter((task) => (task.selfCheck?.status ?? 'not_started') !== 'passed');
   const busy = Boolean(state.busy[`selfcheck:all:${iteration.id}`]);
+  const nowMs = snapshotNowMs(state.snapshot);
 
   if (!stage) return null;
 
@@ -79,7 +81,8 @@ export function SelfCheckView({ iteration }: { iteration: Iteration }) {
             const rounds = selfCheck?.rounds ?? [];
             const runningRound = [...rounds].reverse().find((round) => round.status === 'running');
             const source = selfCheck?.source ?? 'project';
-            const desc =
+            const live = selfCheckTaskHint(task, nowMs);
+            const baseDesc =
               status === 'running'
                 ? `自检规则：${selfCheckSourceLabel(source)} · 第 ${runningRound?.round ?? rounds.length} 轮`
                 : `自检规则：${selfCheckSourceLabel(source)}${selfCheck?.promptSha256 ? ` · 提示词 ${selfCheck.promptSha256.slice(0, 8)}` : ''}`;
@@ -101,7 +104,15 @@ export function SelfCheckView({ iteration }: { iteration: Iteration }) {
                     {selfCheck?.behaviorChanged ? <Chip tone="amber">行为已变化</Chip> : null}
                   </>
                 }
-                description={desc}
+                description={
+                  live ? (
+                    <>
+                      {baseDesc} · <span className="task-live-hint">{live}</span>
+                    </>
+                  ) : (
+                    baseDesc
+                  )
+                }
                 actions={
                   <>
                     <button

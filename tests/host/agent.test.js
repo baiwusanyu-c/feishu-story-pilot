@@ -100,6 +100,123 @@ describe('AgentDriver — DSH sessions', () => {
     expect(reportStore.get('sess-1')).toBeNull();
   });
 
+  it('emits live progress (steps, cursor, elapsed) on a short wait window while someone watches', async () => {
+    const controller = makeController({
+      sessionId: 'sess-progress',
+      onWait: (_params, call) => {
+        if (call === 1) {
+          return {
+            reason: 'timeout',
+            state: { cursor: 4 },
+            output: {
+              records: [
+                { type: 'event', event: { seq: 3 } },
+                { type: 'event', event: { seq: 2 } },
+              ],
+            },
+          };
+        }
+        return {
+          reason: 'idle',
+          state: { cursor: 7 },
+          output: {
+            records: [
+              { type: 'event', event: { seq: 6 } },
+              { type: 'event', event: { seq: 3 } },
+              { type: 'event', event: { seq: 2 } },
+            ],
+          },
+        };
+      },
+    });
+    const { driver } = makeDriver({
+      getSessionController: () => controller,
+      waitTimeoutMs: 10_000,
+      progressIntervalMs: 1_234,
+    });
+    const progress = [];
+    const result = await driver.launch({
+      cwd: '/tmp/wt',
+      prompt: 'p',
+      onProgress: (info) => progress.push(info),
+    });
+    expect(result.outcome).toBe('failed');
+    expect(progress).toHaveLength(2);
+    expect(progress[0]).toMatchObject({ reason: 'timeout', cursor: 4, steps: 2 });
+    expect(progress[1]).toMatchObject({ reason: 'idle', cursor: 7, steps: 3 });
+    expect(progress[1].elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(controller.calls.find(([name]) => name === 'wait')[1].timeoutMs).toBe(1_234);
+
+    const unwatched = makeController({ sessionId: 'sess-unwatched' });
+    const { driver: quietDriver } = makeDriver({
+      getSessionController: () => unwatched,
+      waitTimeoutMs: 10_000,
+    });
+    await quietDriver.launch({ cwd: '/tmp/wt', prompt: 'p' });
+    expect(unwatched.calls.find(([name]) => name === 'wait')[1].timeoutMs).toBe(10_000);
+  });
+
+  it('attaches to an existing session without prompting and consumes its report', async () => {
+    const reportStore = new ReportStore();
+    reportStore.submit(
+      { status: 'completed', summary: 'resumed clarify', data: { tasks: [{ taskId: 'T-01' }] } },
+      { sessionId: 'sess-attach' },
+    );
+    const controller = makeController({ onWait: () => ({ reason: 'idle', state: { cursor: 3 } }) });
+    const { driver } = makeDriver({ getSessionController: () => controller, reportStore });
+    const progress = [];
+    const attached = await driver.attach({
+      sessionId: 'sess-attach',
+      cwd: '/tmp/wt',
+      onProgress: (info) => progress.push(info),
+    });
+    expect(attached).toMatchObject({
+      sessionId: 'sess-attach',
+      outcome: 'completed',
+      summary: 'resumed clarify',
+      data: { tasks: [{ taskId: 'T-01' }] },
+      sessionReused: true,
+      sessionCreated: false,
+    });
+    expect(controller.calls.map(([name]) => name)).toEqual(['resolveAgent', 'wait']);
+    expect(controller.calls.some(([name]) => name === 'prompt')).toBe(false);
+    expect(progress).toEqual([expect.objectContaining({ reason: 'idle', cursor: 3, steps: 0 })]);
+    expect(reportStore.get('sess-attach')).toBeNull();
+  });
+
+  it('returns null from attach when the session cannot be resolved', async () => {
+    const controller = makeController({ resolveAgent: () => ({}) });
+    const { driver } = makeDriver({ getSessionController: () => controller });
+    expect(await driver.attach({ sessionId: 'missing', cwd: '/tmp/wt' })).toBeNull();
+    expect(controller.calls).toEqual([['resolveAgent', 'missing']]);
+  });
+
+  it('attaches only when the session is in the project workspace and binds the worktree', async () => {
+    const reportStore = new ReportStore();
+    reportStore.submit({ status: 'completed', summary: 'task resumed' }, { sessionId: 'sess-task' });
+    const controller = makeController({ onWait: () => ({ reason: 'idle' }) });
+    const binds = [];
+    const workspace = { id: 'ws-1', attachSession: async () => undefined };
+    const registry = {
+      resolveByPath: async () => workspace,
+      create: async () => workspace,
+      resolveBySession: async () => workspace,
+    };
+    const { driver } = makeDriver({
+      getSessionController: () => controller,
+      reportStore,
+      getWorkspaceRegistry: () => registry,
+      getWorkingDirectory: () => ({ set: async (agent, cwd) => binds.push([agent.id, cwd]) }),
+    });
+    const attached = await driver.attach({
+      sessionId: 'sess-task',
+      cwd: '/tmp/wt-task',
+      project: { path: '/tmp/project', title: 'demo' },
+    });
+    expect(attached?.summary).toBe('task resumed');
+    expect(binds).toEqual([['agent-1', '/tmp/wt-task']]);
+  });
+
   it('reuses a prior session when it resolves and can be bound to the worktree', async () => {
     const reportStore = new ReportStore();
     const controller = makeController({

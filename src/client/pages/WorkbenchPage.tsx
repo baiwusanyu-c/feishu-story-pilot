@@ -5,9 +5,12 @@ import { Chip } from '../components/Chip';
 import { Crumb } from '../components/PageHeader';
 import { EmptyState } from '../components/EmptyState';
 import { FlowBoard } from '../components/FlowBoard';
+import { AgentRunProgress } from '../components/AgentRunProgress';
+import { StageRetryBanner } from '../components/StageRetryBanner';
 import { SimpleSummary } from '../components/SimpleSummary';
 import { useApp } from '../state/AppContext';
 import { NODE_LABELS, NODE_TAGLINES, deriveFlow, resolveActiveNode } from '../lib/flow';
+import { snapshotNowMs } from '../lib/progress';
 import { agentLabel, platformLabel } from '../lib/format';
 import { ClarifyView } from './workbench/ClarifyView';
 import { DesignView } from './workbench/DesignView';
@@ -172,17 +175,9 @@ export function WorkbenchPage({ projectId, iterationId }: { projectId: string; i
         </div>
       </div>
 
-      {iteration.blockedReason ? (
-        <div className="banner error mt14" role="alert">
-          <TriangleAlert size={14} aria-hidden />
-          <div>
-            <b>当前阻塞：</b>
-            {iteration.blockedReason}
-          </div>
-        </div>
-      ) : null}
-
       <FlowBoard flow={flow} active={active} onSelect={(key) => actions.openNode(key)} />
+      <AgentRunProgress iteration={iteration} nowMs={snapshotNowMs(snapshot)} />
+      <StageRetryBanner iteration={iteration} node={active} />
 
       <div data-testid="node-view" data-node={active} data-visual={activeFlow?.visual ?? 'future'}>
         {nodeView(iteration, active, activeFlow)}

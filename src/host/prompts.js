@@ -153,7 +153,7 @@ function formatPrdContent(iteration, max = 12_000) {
     '',
     '### PRD 正文快照',
     '',
-    '（快照未包含 PRD 正文；请基于已冻结的 PRD 信息与项目代码工作。信息不足时写入结构化报告的 `openQuestions`，不要臆造需求。）',
+    '（快照未包含 PRD 正文；请用飞书文档工具读取上面的 PRD 链接并基于正文工作。信息不足时写入结构化报告的 `openQuestions`，不要臆造需求。）',
   ].join('\n');
 }
 
@@ -202,15 +202,6 @@ function formatTasks(iteration, { filter = null } = {}) {
   const lines = [];
   for (const task of tasks) lines.push(...formatTaskBrief(task));
   return lines;
-}
-
-function formatSkillRefs(iteration) {
-  const refs = Array.isArray(configOf(iteration).skills) ? configOf(iteration).skills : [];
-  if (!refs.length) return [];
-  return refs.map((ref) => {
-    const source = ref?.source === 'upload' ? '上传覆盖' : '内置';
-    return `- ${asText(ref?.skillId, '未知技能')} v${asText(ref?.version, '?')}（${source}，sha256 ${asText(ref?.sha256, '—')}）`;
-  });
 }
 
 function formatTaskVerificationPoints(task) {
@@ -301,58 +292,57 @@ function formatFeedback(feedback, empty = '（无）') {
 /**
  * Architect-perspective task breakdown prompt. The clarify session only reads and returns
  * `{tasks:[...]}`; it must never modify code.
+ *
+ * Deliberately compact: the PRD body is NOT injected here. The agent fetches the linked Feishu
+ * document itself, so a long or stale snapshot never bloats the prompt.
  */
 export function buildClarifyPrompt({ iteration, project, rework = null } = {}) {
   const rejectedTasks = Array.isArray(rework?.rejected) ? rework.rejected : [];
   const lockedTasks = Array.isArray(rework?.locked) ? rework.locked : [];
+  const prd = iteration?.prd && typeof iteration.prd === 'object' ? iteration.prd : {};
+  const refs = asStringArray(project?.defaults?.referenceFiles);
   const lines = [];
-  lines.push('# 需求澄清 · 任务拆分（架构师视角）');
+  lines.push('# 需求澄清 · 任务拆分');
   lines.push('');
   lines.push(
-    '你是资深架构师。请先澄清需求边界、风险与依赖，再把这条需求拆成可独立实现、可独立验收、可独立自检的开发任务。',
+    '你是资深架构师。先读 PRD 与项目代码，澄清范围、边界、依赖与风险，再拆成可独立实现、可独立验收、可独立自检的任务。',
   );
-  lines.push('**本阶段只做需求澄清与任务拆分，不写代码、不修改仓库中的任何文件。**');
+  lines.push('**只做需求澄清与任务拆分：不写代码、不修改任何文件、不提交 Git。**');
   lines.push('');
-  lines.push('## 迭代信息');
-  lines.push(...formatIterationHeader(iteration));
-  const skillLines = formatSkillRefs(iteration);
-  if (skillLines.length) {
-    lines.push('', '## 冻结的技能版本', ...skillLines);
-  }
-  lines.push('', '## PRD 快照', ...formatPrd(iteration));
-  lines.push(formatPrdContent(iteration));
-  lines.push('', '## 项目信息', ...formatProject(project));
+  lines.push('## 上下文');
+  lines.push(`- 需求：${iterationTitle(iteration)}（#${asText(iteration?.workItemId, '（未提供）')}）`);
+  lines.push(`- 需求链接：${asText(iteration?.url, '（未提供）')}`);
+  lines.push(`- PRD：${asText(prd.url, '（未提供）')}`);
+  lines.push(`- 项目：${asText(project?.title, '未提供')}${project?.path ? `（${asText(project.path)}）` : ''}`);
+  if (refs.length) lines.push(`- 参考文件（只读）：${refs.join('、')}`);
+  lines.push(`- 开发分支：${asText(iteration?.developmentBranch, '（未提供）')}`);
   lines.push('');
-  lines.push('## 拆分要求');
+  lines.push('## 自行读取 PRD');
   lines.push('');
-  lines.push('1. 先厘清范围、边界、依赖与风险，再拆分任务；不要按文件或技术层机械切分。');
-  lines.push('2. 每个任务必须能独立实现、独立验收、独立自检，粒度适中（通常 3–8 个任务，单个任务约 2–8 小时）。');
-  lines.push('3. `taskId` 按顺序使用 `T-01`、`T-02`…（两位数编号），不要跳号或重复。');
-  lines.push('4. 每个任务必须包含以下字段：');
-  lines.push('   - `taskId`：`T-01` 形式的任务编号；');
-  lines.push('   - `title`：简洁的任务标题；');
-  lines.push('   - `goal`：任务目标（要交付什么）；');
-  lines.push('   - `types`：任务类型数组，如 `["page","logic","api","integration","engineering"]`；');
-  lines.push('   - `scope`：本次包含的范围；');
-  lines.push('   - `nonGoals`：明确不做的内容，防止范围蔓延；');
-  lines.push('   - `description`：给实现者的任务说明（约束、依赖、注意点）；');
   lines.push(
-    '   - `verificationPoints`：验证点数组，**至少 1 条**，必须可执行、可验证（写明验证的行为与预期结果，不要写“功能正常”这类空话）；',
+    '请直接读取上面的 PRD 链接，获取最新正文（wiki 链接先解析节点；可使用飞书文档 / 飞书项目相关工具）。不要只凭标题或需求摘要猜测。若链接缺失、无权限或读取失败，把情况写入 `openQuestions`，不要臆造需求。',
   );
-  lines.push('   - `estimateHours`：预估工时（小时），必须 **> 0**；');
-  lines.push(
-    '   - `needsDesign`：是否需要 Artideck 设计；涉及 UI/交互/视觉/信息架构的任务为 `true`，纯逻辑/接口/配置任务可为 `false`；',
-  );
-  lines.push('   - `basePrompt`：给实现者的任务级补充要求（角色、边界、验收口径）；');
-  lines.push('   - `dependencies`：依赖的 `taskId` 数组；只能引用本次拆分中出现的 `taskId`，无依赖写 `[]`。');
-  lines.push('5. 任务之间不要重复；依赖关系必须无环，并且按 `taskId` 顺序可执行。');
-  lines.push(
-    '6. 若需求存在关键歧义或缺失信息，不要臆造：在任务中写明假设，并在结构化报告的 `openQuestions` 中列出待用户确认的问题。',
-  );
-  lines.push('7. 所有任务都需要用户批准后才会进入设计与实现；不要修改任何代码或文档，不要提交 Git。');
+  lines.push('');
+  lines.push('## 任务要求');
+  lines.push('');
+  lines.push('每个任务是一个对象，包含：');
+  lines.push('- `taskId`：`T-01` 起连续编号；`title`、`goal`、`description`；');
+  lines.push('- `types`：`page` / `logic` / `api` / `integration` / `engineering` 的子集；');
+  lines.push('- `scope`（本次范围）、`nonGoals`（明确不做）；');
+  lines.push('- `verificationPoints`：**至少 1 条**可执行、可验证的预期结果，不写“功能正常”；');
+  lines.push('- `estimateHours`：预估工时（小时），必须 **> 0**；');
+  lines.push('- `needsDesign`：涉及 UI / 交互 / 视觉 / 信息架构为 `true`，纯逻辑 / 接口 / 配置可为 `false`；');
+  lines.push('- `basePrompt`：给实现者的补充要求（角色、边界、验收口径）；');
+  lines.push('- `dependencies`：依赖的 `taskId` 数组，只能引用本次拆分出的任务，无依赖写 `[]`。');
+  lines.push('');
+  lines.push('拆分原则：');
+  lines.push('- 3–8 个任务；按可交付边界拆分，不按文件或技术层机械切分；');
+  lines.push('- 任务互不重复；依赖无环，并按 `taskId` 顺序可执行；');
+  lines.push('- 关键歧义不要臆造：在任务中写明假设，并把待用户确认的问题放进 `openQuestions`；');
+  lines.push('- 所有任务经用户批准后才进入设计与实现。');
   lines.push('');
   if (rejectedTasks.length || lockedTasks.length) {
-    lines.push('## 返工说明（上一轮任务未通过）');
+    lines.push('## 返工说明');
     lines.push('');
     if (rejectedTasks.length) {
       lines.push('以下任务被用户驳回，必须按驳回反馈修改后重新提交：');
@@ -365,44 +355,27 @@ export function buildClarifyPrompt({ iteration, project, rework = null } = {}) {
       lines.push('- 可以调整被驳回任务的拆分、范围、验证点或 basePrompt；不要无故重写其它已通过的任务。');
     }
     if (lockedTasks.length) {
-      lines.push('以下任务已获批准并锁定（locked）：除非用户明确解锁，不要修改它们的 taskId、范围、验证点或依赖关系：');
+      lines.push('以下任务已获批准并锁定（locked）；除非用户明确解锁，不要改动其 taskId、范围、验证点或依赖：');
       for (const task of lockedTasks) lines.push(`- ${taskLabel(task)}（taskId ${asText(task?.taskId, '?')}）`);
       lines.push('');
     }
     lines.push(
-      '- 本次是返工拆分：仍然输出完整的 `{ "tasks": [...] }`（包含所有任务，保持已批准任务的 taskId 稳定），不要只输出变更部分。',
+      '- 仍然输出完整的 `{ "tasks": [...] }`（包含已锁定任务，保持已批准任务的 taskId 稳定），不要只输出变更部分。',
     );
-    lines.push('- 仍然不要修改任何代码或文档。');
     lines.push('');
   }
   lines.push('## 输出');
   lines.push('');
-  lines.push('只输出结构化 JSON，形状如下：');
-  lines.push('');
-  lines.push('```json');
-  lines.push('{');
-  lines.push('  "tasks": [');
-  lines.push('    {');
-  lines.push('      "taskId": "T-01",');
-  lines.push('      "title": "……",');
-  lines.push('      "goal": "……",');
-  lines.push('      "types": ["page", "logic"],');
-  lines.push('      "scope": "……",');
-  lines.push('      "nonGoals": "……",');
-  lines.push('      "description": "……",');
-  lines.push('      "verificationPoints": ["……"],');
-  lines.push('      "estimateHours": 4,');
-  lines.push('      "needsDesign": true,');
-  lines.push('      "basePrompt": "……",');
-  lines.push('      "dependencies": []');
-  lines.push('    }');
-  lines.push('  ]');
-  lines.push('}');
-  lines.push('```');
-  lines.push('');
+  lines.push('调用 `story_pilot_report` 提交结构化结果：');
+  lines.push('- `status`：`completed`（无法完成用 `blocked` / `failed`）；');
+  lines.push('- `summary`：一句话说明拆分结论；');
   lines.push(
-    '请把 `{ "tasks": [...] }` 作为本次结构化报告的返回内容（`tasks` 数组即任务拆分结果）。不要输出代码或额外说明。',
+    '- `data`：`{ "tasks": [ ... ] }`，形状例如 `[{ "taskId": "T-01", "title": "…", "types": ["page"], "verificationPoints": ["…"], "estimateHours": 4, "needsDesign": true, "dependencies": [] }]`；',
   );
+  lines.push('- `openQuestions`：待用户确认的问题数组，没有写 `[]`；');
+  lines.push('- `evidence`：支撑判断的只读检查（可选）。');
+  lines.push('');
+  lines.push('最终回复用一两句话概括即可，不要重复贴完整 JSON；不要输出代码或额外说明。');
   return lines.join('\n');
 }
 

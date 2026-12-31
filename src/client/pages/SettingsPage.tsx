@@ -54,6 +54,16 @@ function ConnectorsSection() {
   const settings = state.snapshot?.settings;
   if (!settings) return null;
   const connectors = settings.connectors;
+  const agents = settings.agents ?? [];
+  const availableAgents = agents.filter((agent) => agent.available).length;
+  const agentsTone: 'green' | 'amber' | 'red' | 'neutral' =
+    agents.length === 0
+      ? 'neutral'
+      : availableAgents === agents.length
+        ? 'green'
+        : availableAgents === 0
+          ? 'red'
+          : 'amber';
 
   return (
     <>
@@ -102,17 +112,15 @@ function ConnectorsSection() {
                       : ''}
                   </span>
                   <span className="right row fsp-connector-actions">
-                    <GlassButton
+                    <ActionButton
+                      tone="clear"
                       size="sm"
-                      material="tinted"
-                      className="fsp-gbtn fsp-connector-test-btn"
                       icon={<PlugZap aria-hidden />}
-                      iconPosition="start"
                       onClick={() => void actions.verifyConnector(connector.kind)}
                       data-testid={`verify-connector-${connector.kind}`}
                     >
                       测试
-                    </GlassButton>
+                    </ActionButton>
                     <ActionButton
                       tone="primary"
                       size="sm"
@@ -130,6 +138,7 @@ function ConnectorsSection() {
           <div className="connector agent-card" data-testid="connector-agents">
             <h4>
               <span>Code Agent</span>
+              <Chip tone={agentsTone}>{`可用 ${availableAgents}/${agents.length}`}</Chip>
             </h4>
             <p>
               本机只读探测 Agent 可用性与版本；迭代默认 Agent

@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { ReportStore, buildStoryPilotReportTool, buildStoryPilotStatusTool } from '../../src/host/report.js';
 import { registerStoryPilotTools } from '../../src/host/tools.js';
 
@@ -57,6 +60,28 @@ describe('ReportStore', () => {
     expect(store.history[0].summary).toBe('r5');
     expect(store.latest().summary).toBe('r204');
   });
+
+  it('persists unconsumed reports so a restarted Host can still take them', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fsp-report-store-'));
+    const filePath = path.join(dir, 'reports.json');
+    const first = new ReportStore({ filePath });
+    first.submit(
+      { status: 'completed', summary: 'survived restart', data: { tasks: [{ taskId: 'T-01' }] } },
+      { sessionId: 'sess-persisted' },
+    );
+    await first.flush();
+    expect(JSON.parse(await fs.readFile(filePath, 'utf8')).bySession['sess-persisted'].summary).toBe(
+      'survived restart',
+    );
+    const second = new ReportStore({ filePath });
+    await second.load();
+    expect(second.take('sess-persisted')).toMatchObject({ status: 'completed', summary: 'survived restart' });
+    await second.flush();
+    const third = new ReportStore({ filePath });
+    await third.load();
+    expect(third.take('sess-persisted')).toBeNull();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
 });
 
 describe('story_pilot_report tool', () => {
@@ -80,6 +105,37 @@ describe('story_pilot_report tool', () => {
     // A default store works when none is injected.
     const fallbackTool = buildStoryPilotReportTool();
     expect((await fallbackTool.execute({ status: 'completed' })).ok).toBe(true);
+  });
+
+  it('keys the report by the executing DSH session when session_id is not passed', async () => {
+    const store = new ReportStore();
+    const tool = buildStoryPilotReportTool({ reportStore: store });
+    // DSH tool execution exposes the Agent, not a sessionId: `agent.session.id` is the key the
+    // AgentDriver later reads with reportStore.take(sessionId).
+    const result = await tool.execute(
+      { status: 'completed', summary: 'clarify done', data: { tasks: [{ taskId: 'T-01' }] } },
+      { agent: { session: { id: 'session-real-1' } } },
+    );
+    expect(result.ok).toBe(true);
+    expect(store.take('session-real-1')).toMatchObject({
+      sessionId: 'session-real-1',
+      status: 'completed',
+      summary: 'clarify done',
+    });
+    // Minimal Agent stubs only carry the session id directly.
+    await tool.execute({ status: 'completed', summary: 'fallback id' }, { agent: { id: 'session-real-2' } });
+    expect(store.take('session-real-2')?.summary).toBe('fallback id');
+  });
+
+  it('flushes a persisted report before execute() resolves', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fsp-report-tool-'));
+    const filePath = path.join(dir, 'reports.json');
+    const store = new ReportStore({ filePath });
+    const tool = buildStoryPilotReportTool({ reportStore: store });
+    await tool.execute({ status: 'completed', summary: 'durable' }, { agent: { session: { id: 'sess-durable' } } });
+    const onDisk = JSON.parse(await fs.readFile(filePath, 'utf8'));
+    expect(onDisk.bySession['sess-durable'].summary).toBe('durable');
+    await fs.rm(dir, { recursive: true, force: true });
   });
 });
 

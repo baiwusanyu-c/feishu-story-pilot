@@ -73,7 +73,8 @@ describe('FlowBoard', () => {
     expect(clarify).toHaveAttribute('aria-current', 'step');
     expect(clarify).toHaveAttribute('data-visual', 'waiting');
     expect(clarify).toHaveAccessibleName('需求澄清：2 项待审批');
-    expect(clarify.textContent).toContain('!');
+    expect(clarify.textContent).toBe('需求澄清');
+    expect(clarify.querySelector('.fn-dot')).not.toBeNull();
 
     const design = document.querySelector('[data-node="design"]') as HTMLElement;
     expect(design).not.toHaveAttribute('aria-current');
@@ -99,22 +100,26 @@ describe('FlowBoard', () => {
     expect(skipped.visual).toBe('done');
   });
 
-  it('uses the step glyph for future nodes from a real flow', () => {
+  it('renders future nodes as label pills without step numbers', () => {
     render(<FlowBoard flow={deriveFlow(iteration)} active="clarify" onSelect={() => undefined} />);
     const submit = document.querySelector('[data-node="submit"]') as HTMLElement;
     expect(submit).toHaveAttribute('data-visual', 'future');
-    expect(submit.textContent).toContain('7');
+    expect(submit.textContent).toBe('完成提测');
   });
 
-  it('maps skipped and running visuals to their glyphs', () => {
+  it('keeps the label and visual state for skipped and running nodes', () => {
     const flow: FlowNodeView[] = [
       { key: 'design', step: '2A', label: '页面设计', visual: 'skipped', meta: '无需设计' },
       { key: 'api', step: '2B', label: 'API 实现', visual: 'running', meta: '运行中' },
     ];
     const active: FlowNodeKey = 'design';
     render(<FlowBoard flow={flow} active={active} onSelect={() => undefined} />);
-    expect(document.querySelector('[data-node="design"]')!.textContent).toContain('–');
-    expect(document.querySelector('[data-node="api"]')!.textContent).toContain('…');
+    const design = document.querySelector('[data-node="design"]')!;
+    const api = document.querySelector('[data-node="api"]')!;
+    expect(design.textContent).toBe('页面设计');
+    expect(design).toHaveAttribute('data-visual', 'skipped');
+    expect(api.textContent).toBe('API 实现');
+    expect(api).toHaveAttribute('data-visual', 'running');
   });
 });
 

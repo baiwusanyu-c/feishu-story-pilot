@@ -41,6 +41,9 @@ export const DEFAULT_CONFIG = Object.freeze({
   retryDelayMs: 250,
   webhookTimeoutMs: 15_000,
   maxConcurrentRuns: 1,
+  /** After a Host restart, how long to wait for a resumed DSH session to deliver its report. */
+  resumeGraceMs: 12_000,
+  resumePollMs: 2_000,
   /** Per-agent CLI templates used when DSH sessions are not wired (see agent.js). */
   agentCommands: Object.freeze({
     claude: Object.freeze({ command: 'claude', args: ['-p', '{prompt}', '--permission-mode', 'acceptEdits'] }),
@@ -81,6 +84,8 @@ export function resolveConfig(raw = {}) {
     retryDelayMs: toInt(input.retryDelayMs, DEFAULT_CONFIG.retryDelayMs, 0, 60_000),
     webhookTimeoutMs: toInt(input.webhookTimeoutMs, DEFAULT_CONFIG.webhookTimeoutMs, 1000, 120_000),
     maxConcurrentRuns: toInt(input.maxConcurrentRuns, DEFAULT_CONFIG.maxConcurrentRuns, 1, 10),
+    resumeGraceMs: toInt(input.resumeGraceMs, DEFAULT_CONFIG.resumeGraceMs, 0, 300_000),
+    resumePollMs: toInt(input.resumePollMs, DEFAULT_CONFIG.resumePollMs, 1, 60_000),
     agentCommands: DEFAULT_CONFIG.agentCommands,
   };
   if (!isValidPilotLogDir(cfg.pilotLogDir)) cfg.pilotLogDir = DEFAULT_CONFIG.pilotLogDir;

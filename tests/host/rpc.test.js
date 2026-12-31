@@ -28,7 +28,7 @@ function stubService(overrides = {}) {
 
 describe('RPC route contract', () => {
   it('lists every UI method once and keeps the route paths stable', () => {
-    expect(RPC_METHODS).toHaveLength(59);
+    expect(RPC_METHODS).toHaveLength(60);
     expect(new Set(RPC_METHODS).size).toBe(RPC_METHODS.length);
     expect(CONTRACT_METHODS).toEqual([...RPC_METHODS, 'watchSnapshot']);
     expect(ROUTES).toEqual({
@@ -46,6 +46,7 @@ describe('RPC route contract', () => {
     expect(RPC_METHODS).toContain('pickMarkdownFile');
     expect(RPC_METHODS).toContain('refreshProject');
     expect(RPC_METHODS).toContain('readLog');
+    expect(RPC_METHODS).toContain('retryStage');
   });
 
   it('rejects malformed envelopes with HTTP 400 and a stable error code', async () => {

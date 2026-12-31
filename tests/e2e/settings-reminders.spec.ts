@@ -37,6 +37,10 @@ test.describe('设置 · 连接器与凭证', () => {
     await expect(page.getByTestId('connector-github')).toContainText('Git push ✓');
     await expect(page.getByTestId('connector-agents')).toContainText('Code Agent');
     await expect(page.getByTestId('connector-agents')).toContainText('配置指引');
+    await expect(page.getByTestId('connector-agents')).toContainText('可用 3/3');
+    const verifyFeishu = page.getByTestId('verify-connector-feishuProject');
+    await expect(verifyFeishu).toHaveAttribute('data-glass-host', '');
+    await expect(verifyFeishu).toHaveClass(/fsp-gbtn-clear/);
     await expect(page.getByTestId('connector-apifox')).toContainText('已连接');
     await expect(page.getByTestId('connector-apifox')).toContainText('MCP 可用');
 
@@ -187,8 +191,7 @@ test.describe('设置 · 连接器与凭证', () => {
     }
     await expect(page.getByTestId('configure-agent')).toBeVisible();
     await expect(page.getByTestId('connector-agents')).toBeVisible();
-    await expect(page.getByTestId('connector-agents')).not.toContainText('3 / 3');
-    await expect(page.getByTestId('connector-agents')).not.toContainText('2 / 3');
+    await expect(page.getByTestId('connector-agents')).toContainText('可用 3/3');
     await expect(page.getByTestId('agent-status-codex')).toHaveCount(0);
     await page.getByTestId('configure-agent').click();
     await expect(page.getByTestId('agent-config-dialog')).toBeVisible();

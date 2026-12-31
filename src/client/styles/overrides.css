@@ -4860,17 +4860,11 @@ body[data-ds-dark-theme] :where(.fsp-root, .fsp-scope) .crumb-home:hover,
 }
 
 /* Connector rows: 32px compact glass controls with the kit's own spacing. The secondary
-   action is tinted because a flat white panel gives clear glass nothing to bend. */
+   action is the kit's clear/hybrid glass, the same material as 设置 and the skill 编辑
+   button; never paint a fill over it, the glass layer owns the fill, rim and shadow. */
 .fsp-connector-actions {
   flex: none;
   gap: 8px;
-}
-
-.fsp-root .fsp-connector-test-btn,
-.fsp-scope .fsp-connector-test-btn {
-  border: 1px solid var(--fsp-glass-btn-border);
-  background: var(--fsp-glass-panel-strong);
-  color: var(--dsw-alias-label-primary);
 }
 
 /* The host button reset inherits the footer's 11.5px caption size; keep the kit's 13px sm label. */

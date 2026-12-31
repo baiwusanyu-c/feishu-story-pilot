@@ -179,7 +179,9 @@ export class StoryPilotService {
     this.overrides = overrides ?? {};
     this.execFileImpl = execFileImpl;
     this.now = now;
-    this.reportStore = this.overrides.reportStore ?? new ReportStore();
+    this.reportStore =
+      this.overrides.reportStore ??
+      new ReportStore({ filePath: path.join(this.config.dataDir, 'data', 'reports.json') });
     this.registry = new Registry({ dataDir: this.config.dataDir, config: this.config, now, logger });
     this.git =
       this.overrides.git ??
@@ -262,6 +264,15 @@ export class StoryPilotService {
 
   async init() {
     await this.registry.load();
+    if (typeof this.reportStore?.load === 'function') {
+      try {
+        await this.reportStore.load();
+      } catch (error) {
+        this.logger?.warn?.(
+          `[feishu-story-pilot] report store load failed: ${sanitizeMessage(error?.message ?? error)}`,
+        );
+      }
+    }
     try {
       this._agentsCache = await this._probeAgents();
     } catch {
@@ -1958,6 +1969,74 @@ export class StoryPilotService {
     return this._iterationView(this._requireIteration(this.registry.state, iterationId));
   }
 
+  /**
+   * Retry a node's stage-level error (blocked / failed / interrupted) after its cause was fixed.
+   * Review/acceptance feedback keeps its own flows; this is the explicit recovery entry point.
+   */
+  async retryStage(iterationId, node) {
+    const iteration = this._requireIteration(this.registry.state, iterationId);
+    if (iteration.status !== 'active') throw new StoryPilotError('iteration_closed', '迭代已结束，无法重试');
+    const stage = iteration.stages?.[node];
+    const status = stage?.status ?? 'not_started';
+    const retryable = ['blocked', 'failed', 'interrupted'].includes(status);
+    const requireError = (label) => {
+      if (!retryable) throw new StoryPilotError('stage_not_retryable', `${label}当前没有需要重试的阻塞错误`);
+    };
+    switch (node) {
+      case 'clarify':
+        requireError('需求澄清');
+        await this.runner.startClarify(iterationId);
+        break;
+      case 'design':
+        requireError('页面设计');
+        await this.runner.startDesign(iterationId, { feedback: '' });
+        break;
+      case 'api':
+        requireError('API 实现');
+        await this.runner.startApi(iterationId, { feedback: '', answers: [], rerun: false });
+        break;
+      case 'implement': {
+        const syncErr = ['failed', 'interrupted'].includes(iteration.stages.sync?.status ?? '');
+        if (!retryable && !syncErr) {
+          throw new StoryPilotError('stage_not_retryable', '需求实现当前没有需要重试的阻塞错误');
+        }
+        const busy = iteration.tasks.some((task) =>
+          ['running', 'queued', 'reworking'].includes(task.execution?.status ?? ''),
+        );
+        if (status === 'running' || busy) {
+          throw new StoryPilotError('stage_running', '需求实现正在运行，无需重试');
+        }
+        return await this.startImplementation(iterationId);
+      }
+      case 'accept':
+        requireError('实现验收');
+        if (!iteration.tasks.every((task) => task.execution?.status === 'implemented')) {
+          throw new StoryPilotError('not_implemented', '还有任务未达到「已实现」，不能重试验收');
+        }
+        if (!iteration.validationBranch) await this.runner._finalizeValidation(iterationId);
+        else await this.runner._refreshValidation(iterationId);
+        break;
+      case 'self-check':
+        requireError('自检与合入');
+        await this.runner.startSelfCheck(iterationId);
+        break;
+      case 'recovery': {
+        requireError('Mock 回收');
+        if (iteration.recovery?.action === 'docs') {
+          const input = iteration.recovery?.lastInput;
+          if (!input) throw new StoryPilotError('recovery_input_missing', '上次回收配置未保存，请重新选择文档后重试');
+          await this.recoveryConfigureDocs(iterationId, input);
+        } else {
+          await this.recoverySwitchPrefix(iterationId);
+        }
+        break;
+      }
+      default:
+        throw new StoryPilotError('stage_not_retryable', `节点 ${node} 不支持节点级重试`);
+    }
+    return this._iterationView(this._requireIteration(this.registry.state, iterationId));
+  }
+
   /* -------------------------------------------------------------- recovery / submit */
 
   async recoverySwitchPrefix(iterationId) {
@@ -2600,6 +2679,7 @@ const INVOKABLE = new Set([
   'getIteration',
   'startClarify',
   'reworkClarify',
+  'retryStage',
   'updateTask',
   'approveTask',
   'rejectTask',

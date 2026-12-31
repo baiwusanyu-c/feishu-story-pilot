@@ -6,6 +6,7 @@
  * structured report in a ReportStore keyed by session; the Runner reads it after the session goes
  * idle and ALWAYS cross-checks git/file reality before trusting a "completed" claim.
  */
+import { readJsonSafe, writeJsonAtomic } from './util/jsonfile.js';
 
 function asString(value, max = 4000) {
   if (value === undefined || value === null) return '';
@@ -17,10 +18,72 @@ function asStringArray(value) {
   return value.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim());
 }
 
+/**
+ * DSH's tool execution context has no top-level `sessionId`; it exposes the Agent that is
+ * running the call. The AgentDriver reads the report back by session id, so resolve it from
+ * `exec.agent.session.id` (full Agent) or `exec.agent.id` (minimal stub) when present.
+ */
+function sessionIdOfExecution(exec) {
+  const context = exec && typeof exec === 'object' ? exec : {};
+  const agent = context.agent && typeof context.agent === 'object' ? context.agent : null;
+  return (
+    asString(context.sessionId).trim() ||
+    asString(context.session_id).trim() ||
+    asString(agent?.session?.id).trim() ||
+    asString(agent?.id).trim() ||
+    null
+  );
+}
+
 export class ReportStore {
-  constructor() {
+  /**
+   * @param {{filePath?: string | null}} [options] When `filePath` is set, reports are persisted so
+   *   a DSH restart can still consume a report that arrived before the Runner finished the stage.
+   */
+  constructor({ filePath = null } = {}) {
+    this.filePath = typeof filePath === 'string' && filePath ? filePath : null;
     this.bySession = new Map();
     this.history = [];
+    this._writes = Promise.resolve();
+  }
+
+  /** Load persisted unconsumed reports (used once at Host startup before reconciling). */
+  async load() {
+    if (!this.filePath) return this;
+    try {
+      const result = await readJsonSafe(this.filePath);
+      const data = result.data;
+      if (data && typeof data === 'object') {
+        const bySession = data.bySession && typeof data.bySession === 'object' ? data.bySession : {};
+        for (const [key, value] of Object.entries(bySession)) {
+          if (value && typeof value === 'object') this.bySession.set(key, value);
+        }
+        if (Array.isArray(data.history)) {
+          this.history = data.history.filter((item) => item && typeof item === 'object').slice(-200);
+        }
+      }
+    } catch {
+      /* a corrupt or unreadable report file must not block startup */
+    }
+    return this;
+  }
+
+  _schedulePersist() {
+    if (!this.filePath) return;
+    const payload = {
+      version: 1,
+      bySession: Object.fromEntries(this.bySession),
+      history: this.history.slice(-200),
+    };
+    this._writes = this._writes
+      .catch(() => undefined)
+      .then(() => writeJsonAtomic(this.filePath, payload))
+      .catch(() => undefined);
+  }
+
+  /** Wait until every queued report persistence write has settled. */
+  flush() {
+    return this._writes.catch(() => undefined);
   }
 
   /** Validate and record one report. Throws with a user-readable message on bad input. */
@@ -50,6 +113,7 @@ export class ReportStore {
     if (sessionId) this.bySession.set(sessionId, report);
     this.history.push(report);
     if (this.history.length > 200) this.history.splice(0, this.history.length - 200);
+    this._schedulePersist();
     return report;
   }
 
@@ -61,6 +125,7 @@ export class ReportStore {
     const key = String(sessionId ?? '');
     const report = this.bySession.get(key) ?? null;
     this.bySession.delete(key);
+    if (report) this._schedulePersist();
     return report;
   }
 
@@ -70,6 +135,7 @@ export class ReportStore {
 
   clearAll() {
     this.bySession.clear();
+    this._schedulePersist();
   }
 }
 
@@ -128,7 +194,8 @@ export function buildStoryPilotReportTool({ reportStore } = {}) {
     },
     async execute(args, exec) {
       const context = exec && typeof exec === 'object' ? exec : {};
-      const report = store.submit(args ?? {}, { sessionId: context.sessionId ?? context.session_id });
+      const report = store.submit(args ?? {}, { sessionId: sessionIdOfExecution(context) });
+      await store.flush?.();
       return { ok: true, status: report.status, recorded_at: report.receivedAt };
     },
   };

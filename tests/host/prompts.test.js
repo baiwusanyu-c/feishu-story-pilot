@@ -229,23 +229,22 @@ describe('built-in prompt templates', () => {
 });
 
 describe('buildClarifyPrompt', () => {
-  it('includes iteration, PRD, project, skill facts and every required task field', () => {
+  it('includes a compact context and every required task field without inlining the PRD', () => {
     const prompt = buildClarifyPrompt({ iteration: baseIteration(), project: baseProject });
-    expect(prompt).toContain('# 需求澄清 · 任务拆分（架构师视角）');
+    expect(prompt).toContain('# 需求澄清 · 任务拆分');
     expect(prompt).toContain('商品列表筛选与分页');
     expect(prompt).toContain('712374811');
-    expect(prompt).toContain('iter-1');
-    expect(prompt).toContain('PRD 正文：支持按名称筛选商品并分页展示。');
-    expect(prompt).toContain('商品列表 PRD');
+    // The PRD body is fetched by the agent itself; only the link travels in the prompt.
+    expect(prompt).not.toContain('PRD 正文：支持按名称筛选商品并分页展示。');
+    expect(prompt).not.toContain('prdsha256abc');
+    expect(prompt).not.toContain('商品列表 PRD');
+    expect(prompt).toContain('## 自行读取 PRD');
     expect(prompt).toContain('https://feishu.cn/docx/prd-token');
-    expect(prompt).toContain('prdsha256abc');
     expect(prompt).toContain('演示项目');
     expect(prompt).toContain('D:/repos/demo-app');
-    expect(prompt).toContain('main');
-    expect(prompt).toContain('0.6.17');
+    expect(prompt).toContain('feat/712374811');
     expect(prompt).toContain('packages/panel/src/api/commodity.ts');
-    expect(prompt).toContain('story-clarify v1.4.0（上传覆盖');
-    expect(prompt).toContain('api-apifox v1.2.0（内置');
+    expect(prompt).not.toContain('冻结的技能版本');
     for (const field of [
       'taskId',
       'title',
@@ -269,6 +268,8 @@ describe('buildClarifyPrompt', () => {
     expect(prompt).toContain('openQuestions');
     expect(prompt).toContain('结构化');
     expectNoUndefined(prompt);
+    // The whole prompt stays short even when a huge PRD snapshot is stored.
+    expect(prompt.length).toBeLessThan(3_000);
   });
 
   it('is deterministic and tolerates missing iteration/project fields', () => {
@@ -280,22 +281,24 @@ describe('buildClarifyPrompt', () => {
     expect(typeof minimal).toBe('string');
     expect(minimal).toContain('未命名需求');
     expect(minimal).toContain('（未提供）');
-    expect(minimal).toContain('快照未包含 PRD 正文');
+    expect(minimal).toContain('自行读取 PRD');
     expect(minimal).toContain('项目：未提供');
     expect(minimal).not.toContain('冻结的技能版本');
     expectNoUndefined(minimal);
     expect(minimal).toBe(buildClarifyPrompt({}));
   });
 
-  it('renders trellis warnings and truncates long PRD content', () => {
+  it('never inlines long PRD content and asks the agent to fetch it', () => {
     const longContent = `开头${'长'.repeat(13_000)}结尾`;
     const prompt = buildClarifyPrompt({
       iteration: baseIteration({ prd: { ...baseIteration().prd, content: longContent } }),
       project: { ...baseProject, trellisOk: false },
     });
-    expect(prompt).toContain('Trellis 检查：未通过');
-    expect(prompt).toContain('（已截断）');
-    expect(prompt).not.toContain('结尾');
+    expect(prompt).not.toContain('开头');
+    expect(prompt).not.toContain('（已截断）');
+    expect(prompt).toContain('自行读取 PRD');
+    expect(prompt).toContain('https://feishu.cn/docx/prd-token');
+    expect(prompt.length).toBeLessThan(3_000);
   });
 
   it('includes rejected feedback and locked tasks for rework', () => {
@@ -318,7 +321,7 @@ describe('buildClarifyPrompt', () => {
         locked: iteration.tasks.filter((task) => task.approval === 'approved'),
       },
     });
-    expect(prompt).toContain('## 返工说明（上一轮任务未通过）');
+    expect(prompt).toContain('## 返工说明');
     expect(prompt).toContain('T-02「统一 API 类型与函数」：驳回反馈——范围过大，拆成两个任务');
     expect(prompt).toContain('以下任务已获批准并锁定（locked）');
     expect(prompt).toContain('T-01「列表筛选与分页」');

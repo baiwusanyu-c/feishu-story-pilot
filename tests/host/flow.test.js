@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createIterationViaRpc, createTestHost } from './helpers.js';
+import { CLARIFY_TASKS, createIterationViaRpc, createTestHost, PRD_URL } from './helpers.js';
 
 async function approveTasksAndSettle(host, iterationId, { design = true, api = true } = {}) {
   const { service } = host;
@@ -163,6 +163,9 @@ describe('pipeline — full happy path', () => {
       git.calls.some(([name, args]) => name === 'push' && args.branch === 'feature/712374811-product-filter'),
     ).toBe(true);
     expect(notifications.some((n) => n.stage === 'submit' && n.kind === 'submitted')).toBe(true);
+    // Every node's agent session carries the project context needed for workspace placement.
+    expect(agentDriver.calls.length).toBeGreaterThan(0);
+    expect(agentDriver.calls.every((call) => call.project?.path === project.path)).toBe(true);
   });
 
   it('lets the user skip recovery; the MR description records the skip', async () => {
@@ -201,5 +204,56 @@ describe('pipeline — full happy path', () => {
     expect(agentDriver.calls.some((call) => call.title.includes('· conflict'))).toBe(true);
     expect(git.calls.some(([name]) => name === 'completeValidationMerge')).toBe(true);
     expect(git.calls.some(([name]) => name === 'removeWorktree')).toBe(true);
+  });
+});
+
+describe('live agent progress', () => {
+  it('persists clarify progress while the agent is working and clears it when the stage settles', async () => {
+    const host = await createTestHost();
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    let sawProgress = false;
+    host.agentDriver.setHandler(async (input) => {
+      if (String(input.title).endsWith('· clarify')) {
+        sawProgress = typeof input.onProgress === 'function';
+        await input.onProgress?.({ steps: 4, cursor: 9, elapsedMs: 1_200 });
+        await gate;
+        return { outcome: 'completed', summary: 'split done', data: { tasks: CLARIFY_TASKS } };
+      }
+      return { outcome: 'completed', summary: 'ok', data: {} };
+    });
+    const created = await host.service.createIteration({
+      projectId: host.project.id,
+      workItemId: '712374811',
+      title: '商品筛选与 SKU 弹窗',
+      prdUrl: PRD_URL,
+      agent: 'codex',
+      developmentBranch: 'feature/712374811-product-filter',
+      targetBranch: 'qa',
+      apiSource: 'infer',
+      apiMode: 'mock',
+    });
+    let live;
+    for (let i = 0; i < 100; i += 1) {
+      live = await host.service.getIteration(created.id);
+      if (live.stages.clarify?.progress?.steps === 4) break;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(sawProgress).toBe(true);
+    expect(live.stages.clarify.status).toBe('running');
+    expect(live.stages.clarify.progress).toMatchObject({
+      message: '读取 PRD 与项目代码，拆解任务清单',
+      steps: 4,
+      cursor: 9,
+      elapsedMs: 1_200,
+    });
+    expect(live.stages.clarify.progress.updatedAt).toBeTruthy();
+    release();
+    await host.service.runner.waitForIdle();
+    const settled = await host.service.getIteration(created.id);
+    expect(settled.stages.clarify.status).toBe('waiting');
+    expect(settled.stages.clarify.progress).toBeNull();
   });
 });

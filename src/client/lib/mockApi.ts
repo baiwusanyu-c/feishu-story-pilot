@@ -959,6 +959,45 @@ export class MockStoryPilotApi implements StoryPilotApi {
     return clone(updated);
   }
 
+  async retryStage(iterationId: string, node: FlowNodeKey): Promise<Iteration> {
+    const current = this.requireIteration(this.snapshot, iterationId);
+    const status = current.stages[node]?.status ?? 'not_started';
+    if (!['blocked', 'failed', 'interrupted'].includes(status)) {
+      fail('stage_not_retryable', '当前节点没有需要重试的阻塞错误');
+    }
+    if (node === 'clarify') return this.startClarify(iterationId);
+    if (node === 'implement') return this.startImplementation(iterationId);
+    if (node === 'accept') return this.startAcceptance(iterationId);
+    if (node === 'self-check') return this.startSelfCheck(iterationId);
+    if (node === 'recovery') {
+      if (current.recovery?.action === 'docs' && current.recovery?.lastInput) {
+        return this.recoveryConfigureDocs(iterationId, current.recovery.lastInput);
+      }
+      return this.recoverySwitchPrefix(iterationId);
+    }
+    let updated!: Iteration;
+    this.mutate((draft) => {
+      const iteration = this.requireIteration(draft, iterationId);
+      const target = iteration.stages[node] ?? { key: node, files: [], round: 1, gate: 'pending' };
+      iteration.stages[node] = {
+        ...target,
+        key: node,
+        status: 'waiting',
+        gate: 'waiting',
+        error: null,
+        summary: node === 'design' ? '页面设计已重试完成，等待确认。' : 'API 实现已重试完成。',
+        startedAt: NOW(),
+        finishedAt: NOW(),
+        progress: null,
+      };
+      iteration.stage = node;
+      iteration.blockedReason = null;
+      iteration.updatedAt = NOW();
+      updated = iteration;
+    });
+    return clone(updated);
+  }
+
   async updateTask(iterationId: string, taskId: string, patch: TaskPatch): Promise<Iteration> {
     let updated!: Iteration;
     this.mutate((draft) => {

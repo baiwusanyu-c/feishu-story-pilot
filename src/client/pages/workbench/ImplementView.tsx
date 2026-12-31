@@ -5,6 +5,7 @@ import { TaskRow } from '../../components/TaskRow';
 import { SimpleSummary } from '../../components/SimpleSummary';
 import { useApp } from '../../state/AppContext';
 import { EXECUTION_CHIP } from '../../lib/format';
+import { snapshotNowMs, taskRunHint } from '../../lib/progress';
 import type { Iteration } from '../../types';
 
 export function ImplementView({ iteration }: { iteration: Iteration }) {
@@ -20,6 +21,7 @@ export function ImplementView({ iteration }: { iteration: Iteration }) {
   const anyStarted = tasks.some((task) => task.execution && task.execution.status !== 'not_started');
   const feishuFailed = tasks.filter((task) => task.execution?.feishuTaskStatus === 'failed').length;
   const busy = Boolean(state.busy[`implement:${iteration.id}`]);
+  const nowMs = snapshotNowMs(state.snapshot);
 
   if (!stage || stage.status === 'not_started') {
     return (
@@ -126,6 +128,7 @@ export function ImplementView({ iteration }: { iteration: Iteration }) {
             ]
               .filter(Boolean)
               .join(' · ');
+            const live = taskRunHint(task, nowMs);
             return (
               <TaskRow
                 key={task.taskId}
@@ -139,7 +142,15 @@ export function ImplementView({ iteration }: { iteration: Iteration }) {
                   </>
                 }
                 chips={<Chip tone={chip.tone}>{chip.label}</Chip>}
-                description={meta || '等待分配 worktree 与会话'}
+                description={
+                  live ? (
+                    <>
+                      {meta || '等待分配 worktree 与会话'} · <span className="task-live-hint">{live}</span>
+                    </>
+                  ) : (
+                    meta || '等待分配 worktree 与会话'
+                  )
+                }
                 onOpen={() => actions.openDrawer(task.taskId, 'implement')}
                 actions={
                   <button

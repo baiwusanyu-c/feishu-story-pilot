@@ -385,7 +385,7 @@ clarify ──► design ─┐
 
 ### Agent 驱动协议
 
-- **DSH**：`AgentDriver` 通过 Cordis 的 `sessionController`（`create` / `prompt` / `wait` / `cancel`，可选的 `resolveAgent` / `rename` 与 `workingDirectory.set`）驱动会话；会话标题形如 `[<workItemId>] <需求标题> · <stageKey>` 或 `... · task-<NN> <标题>`。`wait` 超时继续等待；`input-required` 最多重试 5 次后以 `blocked` 安全结束（不自动拒绝）；会话 `idle` 后读取结构化结果。
+- **DSH**：`AgentDriver` 通过 Cordis 的 `sessionController`（`create` / `prompt` / `wait` / `cancel`，可选的 `resolveAgent` / `rename` 与 `workingDirectory.set`）驱动会话；会话先按项目路径归属（必要时创建）项目工作区，再把工作目录投影到当前阶段的 worktree，因此澄清、设计、API、实现、自检、冲突处理与回收会话都落在项目工作区下。会话标题形如 `[<workItemId>] <需求标题> · <stageKey>` 或 `... · task-<NN> <标题>`。重试、返工与验收退回复用原会话及原 worktree；任务返工超过 10 次后基于原会话分叉，分叉或原会话不可用时回退新建并重灌上下文。`wait` 超时继续等待；`input-required` 最多重试 5 次后以 `blocked` 安全结束（不自动拒绝）；会话 `idle` 后读取结构化结果。
 - **CLI 回退**：`claude` / `codex` 按 `agentCommands` 模板执行（默认 `claude -p {prompt} --permission-mode acceptEdits`、`codex exec {prompt}`），在任务 worktree 中运行，超时 30 分钟；每次先删除旧结果文件，结束后读取同目录结果。
 - **结构化结果**：优先由 `story_pilot_report` 工具写入 `ReportStore`（按会话 ID 取回），否则读 worktree 根下的 `.story-pilot/result.json`。字段：`status`（`completed` / `blocked` / `failed`）、`summary`、`data`、`artifacts`、`changedFiles`、`evidence`、`openQuestions`、`behaviorChanged`、`affectedTaskIds`（可选 `reason`、`session_id`）。阶段专属 `data`：澄清 `{ tasks }`、页面设计 `{ designs }`、API `{ files, endpoints, questions }`、任务实现 `{ commits, changedFiles, verification }`、自检评审 `{ passed, findings }`。
 - 没有结构化结果一律视为 `failed`；`completed` 也必须通过 Git / 文件事实核对。

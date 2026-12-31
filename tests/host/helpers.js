@@ -227,10 +227,37 @@ export class FakeAgentDriver {
     this.calls = [];
     this.handler = null;
     this.cancels = [];
+    this.attachCalls = [];
   }
 
   setHandler(handler) {
     this.handler = handler;
+  }
+
+  /** Opt in to session re-attachment after a restart; no attach method exists until called. */
+  setAttachHandler(handler) {
+    this.attachCalls = [];
+    this.attach = async (input) => {
+      this.attachCalls.push(input);
+      const result = typeof handler === 'function' ? await handler(input) : null;
+      if (!result) return null;
+      return {
+        sessionId: result.sessionId ?? input.sessionId,
+        outcome: result.outcome ?? 'completed',
+        summary: result.summary ?? '',
+        data: result.data ?? {},
+        evidence: result.evidence ?? [],
+        changedFiles: result.changedFiles ?? [],
+        openQuestions: result.openQuestions ?? [],
+        behaviorChanged: result.behaviorChanged ?? false,
+        affectedTaskIds: result.affectedTaskIds ?? [],
+        error: result.error ?? null,
+        report: result.report ?? { status: result.outcome ?? 'completed' },
+        sessionReused: true,
+        sessionCreated: false,
+      };
+    };
+    return this;
   }
 
   async launch(input) {

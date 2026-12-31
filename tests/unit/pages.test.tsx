@@ -809,6 +809,12 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('connector-github')).toHaveTextContent('Git push ✓');
     expect(screen.getByTestId('connector-agents')).toHaveTextContent('Code Agent');
     expect(screen.getByTestId('connector-agents')).toHaveTextContent('配置指引');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('可用 3/3');
+    expect(screen.getByTestId('connector-agents').querySelector('.chip')).toHaveAttribute('data-tone', 'green');
+    const verifyFeishu = screen.getByTestId('verify-connector-feishuProject');
+    expect(verifyFeishu).toHaveAttribute('data-glass-host');
+    expect(verifyFeishu).toHaveClass('fsp-gbtn', 'fsp-gbtn-clear');
+    expect(verifyFeishu).not.toHaveClass('bg-[var(--fsp-brand-bg)]');
     expect(screen.queryByTestId('agent-status-codex')).toBeNull();
     expect(screen.getByTestId('connector-apifox')).toHaveTextContent('Apifox MCP');
     expect(screen.getByTestId('connector-apifox')).toHaveTextContent('已连接');
@@ -882,6 +888,28 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('connector-github')).toHaveTextContent('Git push ✗');
     expect(screen.getByTestId('connector-feishuDoc')).toHaveTextContent('待验证');
     expect(screen.getByTestId('connector-apifox')).toHaveTextContent('Apifox MCP');
+  });
+
+  it('counts only available agents in the agent card chip', () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    const agents = snapshot.settings.agents;
+    agents[0].available = false;
+    agents[1].available = false;
+    setupApp({ snapshot, route: { page: 'settings', section: 'connectors' } });
+    const card = screen.getByTestId('connector-agents');
+    expect(card).toHaveTextContent('可用 1/3');
+    expect(card.querySelector('.chip')).toHaveAttribute('data-tone', 'amber');
+  });
+
+  it('shows a red agent chip when every agent is unavailable', () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    snapshot.settings.agents.forEach((agent) => {
+      agent.available = false;
+    });
+    setupApp({ snapshot, route: { page: 'settings', section: 'connectors' } });
+    const card = screen.getByTestId('connector-agents');
+    expect(card).toHaveTextContent('可用 0/3');
+    expect(card.querySelector('.chip')).toHaveAttribute('data-tone', 'red');
   });
 
   it('uploads a valid skill package and confirms two versions with the new glass action buttons', async () => {

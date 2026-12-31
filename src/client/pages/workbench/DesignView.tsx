@@ -58,7 +58,15 @@ export function DesignView({ iteration }: { iteration: Iteration }) {
     <>
       <SimpleSummary
         kicker="页面设计"
-        title={passed ? '页面设计已全部通过并冻结' : '在 Artideck 中查看并标注'}
+        title={
+          passed
+            ? '页面设计已全部通过并冻结'
+            : running
+              ? designs.length > 0
+                ? 'Agent 正在按说明迭代页面设计…'
+                : 'Agent 正在用 Artideck 产出页面设计…'
+              : '在 Artideck 中查看并标注'
+        }
         description={
           passed
             ? '最终设计版本已进入后续任务提示词；如需修改请通过验收反馈或 Mock 回收。'

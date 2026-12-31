@@ -238,6 +238,7 @@ export function createHttpStoryPilotApi(options: HttpStoryPilotApiOptions = {}):
 
     startClarify: (id) => call<Iteration>('startClarify', [id]),
     reworkClarify: (id) => call<Iteration>('reworkClarify', [id]),
+    retryStage: (iterationId, node) => call<Iteration>('retryStage', [iterationId, node]),
     updateTask: (iterationId, taskId, patch: TaskPatch) => call<Iteration>('updateTask', [iterationId, taskId, patch]),
     approveTask: (iterationId, taskId) => call<Iteration>('approveTask', [iterationId, taskId]),
     rejectTask: (iterationId, taskId, feedback) => call<Iteration>('rejectTask', [iterationId, taskId, feedback]),

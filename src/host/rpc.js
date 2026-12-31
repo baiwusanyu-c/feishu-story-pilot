@@ -29,6 +29,7 @@ export const RPC_METHODS = Object.freeze([
   'getIteration',
   'startClarify',
   'reworkClarify',
+  'retryStage',
   'updateTask',
   'approveTask',
   'rejectTask',

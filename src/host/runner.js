@@ -10,8 +10,9 @@
  *     validation branch, task worktrees, self-check rounds, Feishu task sync, push and MR/PR.
  *
  * Every long action runs in a single-flight job (`_run(key, fn)`); callers get the iteration
- * immediately in its `running` state, tests await `waitForIdle()`. Nothing is replayed after a
- * restart: `reconcile()` marks running jobs interrupted so the user can retry explicitly.
+ * immediately in its `running` state, tests await `waitForIdle()`. After a Host restart,
+ * `reconcile()` re-attaches to DSH sessions (which DSH auto-resumes) and keeps monitoring them;
+ * only work that cannot be re-attached is marked interrupted for the explicit node retry.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -22,6 +23,10 @@ import { logDirName } from './logstore.js';
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 }
 
 function taskNumber(task) {
@@ -148,6 +153,8 @@ export class Runner {
     this.inFlight = new Map();
     this.abortControllers = new Map();
     this.syncingFeishu = new Set();
+    this.resumeGraceMs = Number.isFinite(Number(config?.resumeGraceMs)) ? Number(config.resumeGraceMs) : 12_000;
+    this.resumePollMs = Number.isFinite(Number(config?.resumePollMs)) ? Number(config.resumePollMs) : 2_000;
   }
 
   /* -------------------------------------------------------------- plumbing */
@@ -234,54 +241,197 @@ export class Runner {
     await this.waitForIdle().catch(() => undefined);
   }
 
-  /** On plugin start: running jobs become interrupted; nothing is replayed automatically. */
+  /**
+   * On plugin start: re-attach to DSH sessions that were running before the restart and keep
+   * monitoring them (DSH auto-resumes interrupted turns). Only work that cannot be re-attached is
+   * marked interrupted so the user can retry it explicitly; queued tasks resume with their stage.
+   */
   async reconcile() {
+    const plans = [];
+    const canAttach = typeof this.agentDriver?.attach === 'function';
     await this.registry.mutate((draft) => {
       for (const iteration of draft.iterations) {
         if (iteration.status !== 'active') continue;
         let changed = false;
-        for (const stage of Object.values(iteration.stages ?? {})) {
-          if (stage && (stage.status === 'running' || stage.status === 'waiting')) {
-            if (stage.status === 'running') {
-              stage.status = 'interrupted';
-              stage.gate = 'blocked';
-              stage.error = stage.error ?? '应用重启：运行中的阶段已标记为已中断，请手动重试';
-              changed = true;
-            }
-          }
-        }
-        for (const task of iteration.tasks ?? []) {
-          if (task.execution && ['running', 'queued', 'reworking'].includes(task.execution.status)) {
-            task.execution.status = 'interrupted';
-            task.execution.error = '应用重启：运行中的任务已标记为已中断，请手动重试';
+        const resumeStageKeys = new Set();
+        const resumeKinds = new Set();
+        const now = this._nowIso();
+
+        // Single-Agent stages: clarify / design / api / recovery.
+        for (const key of ['clarify', 'design', 'api', 'recovery']) {
+          const stage = iteration.stages?.[key];
+          if (!stage || stage.status !== 'running') continue;
+          if (canAttach && stage.sessionId) {
+            stage.progress = {
+              ...(stage.progress ?? {}),
+              message: 'DSH 重启，正在续接会话监控…',
+              updatedAt: now,
+            };
+            resumeStageKeys.add(key);
+            plans.push({ iterationId: iteration.id, kind: 'stage', stageKey: key });
+            changed = true;
+          } else {
+            stage.status = 'interrupted';
+            stage.gate = 'blocked';
+            stage.error = stage.error ?? '应用重启：运行中的阶段已中断，请重试本节点';
+            stage.summary = stage.error;
+            stage.progress = null;
+            stage.finishedAt = now;
             changed = true;
           }
-          if (task.selfCheck && task.selfCheck.status === 'running') {
+        }
+
+        // Implement: resume the running task session (if any) and the queued remainder.
+        const implement = iteration.stages?.implement;
+        if (implement?.status === 'running') {
+          let resumable = false;
+          let pending = false;
+          for (const task of iteration.tasks ?? []) {
+            const execution = task.execution;
+            if (!execution) continue;
+            if (['running', 'reworking'].includes(execution.status)) {
+              if (canAttach && execution.sessionId) {
+                execution.progress = {
+                  ...(execution.progress ?? {}),
+                  message: 'DSH 重启，正在续接会话监控…',
+                  updatedAt: now,
+                };
+                resumable = true;
+              } else {
+                execution.status = 'interrupted';
+                execution.error = execution.error ?? '应用重启：运行中的任务已中断，请重试需求实现';
+                execution.progress = null;
+              }
+            } else if (['queued', 'not_started'].includes(execution.status)) {
+              pending = true;
+            }
+          }
+          if (resumable || pending) {
+            resumeKinds.add('implement');
+            plans.push({ iterationId: iteration.id, kind: 'implement' });
+            changed = true;
+          } else {
+            implement.status = 'interrupted';
+            implement.gate = 'blocked';
+            implement.error = implement.error ?? '应用重启：运行中的阶段已中断，请重试需求实现';
+            implement.summary = implement.error;
+            implement.progress = null;
+            implement.finishedAt = now;
+            changed = true;
+          }
+        }
+
+        // Self-check: resume the running batch only when the stage itself was running.
+        const selfCheckStage = iteration.stages?.['self-check'];
+        if (selfCheckStage?.status === 'running') {
+          const runningTasks = (iteration.tasks ?? []).filter((task) => task.selfCheck?.status === 'running');
+          if (runningTasks.length > 0) {
+            for (const task of runningTasks) {
+              if (task.selfCheck.progress?.sessionId) {
+                task.selfCheck.progress = {
+                  ...task.selfCheck.progress,
+                  message: 'DSH 重启，正在续接会话监控…',
+                  updatedAt: now,
+                };
+              }
+            }
+            resumeKinds.add('self-check');
+            plans.push({ iterationId: iteration.id, kind: 'self-check' });
+            changed = true;
+          } else {
+            selfCheckStage.status = 'interrupted';
+            selfCheckStage.gate = 'blocked';
+            selfCheckStage.error = selfCheckStage.error ?? '应用重启：运行中的阶段已中断，请重试自检与合入';
+            selfCheckStage.progress = null;
+            selfCheckStage.finishedAt = now;
+            changed = true;
+          }
+        } else {
+          for (const task of iteration.tasks ?? []) {
+            if (task.selfCheck?.status !== 'running') continue;
             task.selfCheck.status = 'interrupted';
             const active = [...(task.selfCheck.rounds ?? [])].reverse().find((round) => round.status === 'running');
             if (active) {
               active.status = 'failed';
               active.summary = active.summary ?? '应用重启：本轮自检被中断';
             }
+            task.selfCheck.progress = null;
             changed = true;
           }
         }
+
+        // Sync / accept / integration / submit cannot be replayed safely; they get explicit retry.
+        const handled = new Set(['clarify', 'design', 'api', 'recovery', 'implement', 'self-check']);
+        for (const [key, stage] of Object.entries(iteration.stages ?? {})) {
+          if (!stage || handled.has(key)) continue;
+          if (stage.status !== 'running') continue;
+          stage.status = 'interrupted';
+          stage.gate = 'blocked';
+          stage.error = stage.error ?? '应用重启：运行中的阶段已中断，请重试本节点';
+          stage.progress = null;
+          stage.finishedAt = now;
+          changed = true;
+        }
+
+        // createMr() leaves submit.status = creating if the process died mid-request.
+        if (iteration.submit?.status === 'creating') {
+          const error = '应用重启：提测创建被中断，请重试';
+          iteration.submit = { ...iteration.submit, status: 'failed', error };
+          const stage = iteration.stages?.submit ?? emptyStage('submit');
+          iteration.stages.submit = {
+            ...stage,
+            status: 'failed',
+            gate: 'blocked',
+            error,
+            summary: error,
+            progress: null,
+          };
+          iteration.blockedReason = iteration.blockedReason ?? error;
+          changed = true;
+        }
+
+        // Keep jobs only for work that is being resumed; interrupt the rest.
+        const keepJobKeys = new Set([...resumeKinds, ...resumeStageKeys]);
         for (const [jobKey, job] of Object.entries(iteration.jobs ?? {})) {
-          if (job && ['queued', 'running'].includes(job.status)) {
-            job.status = 'interrupted';
-            job.finishedAt = this._nowIso();
-            job.error = '应用重启：运行中的任务已中断';
-            changed = true;
-            void jobKey;
+          if (!job || !['queued', 'running'].includes(job.status)) continue;
+          if (keepJobKeys.has(jobKey)) {
+            job.status = 'running';
+            continue;
           }
+          const derived =
+            (resumeKinds.has('implement') && /^(task:|queue:|sync:)/.test(jobKey)) ||
+            (resumeKinds.has('self-check') && (jobKey === 'self-check' || jobKey.startsWith('self-check:')));
+          if (derived) continue;
+          job.status = 'interrupted';
+          job.finishedAt = now;
+          job.error = '应用重启：运行中的任务已中断';
+          changed = true;
         }
-        if (changed) {
-          iteration.blockedReason =
-            iteration.blockedReason ?? '应用重启后存在已中断的运行动作；请重试对应阶段或从任务抽屉重试任务。';
-          iteration.updatedAt = this._nowIso();
+
+        const interruptedStage = Object.values(iteration.stages ?? {}).some((stage) => stage?.status === 'interrupted');
+        const interruptedTask = (iteration.tasks ?? []).some(
+          (task) => task.execution?.status === 'interrupted' || task.selfCheck?.status === 'interrupted',
+        );
+        if ((interruptedStage || interruptedTask) && !iteration.blockedReason) {
+          iteration.blockedReason = '应用重启后存在已中断的运行动作；请重试对应节点或任务。';
+          changed = true;
         }
+        if (changed) iteration.updatedAt = now;
       }
     });
+
+    // Schedule resumption without blocking startup; each unit keeps its own single-flight job.
+    for (const plan of plans) {
+      if (plan.kind === 'stage') {
+        this._run(`${plan.stageKey}:${plan.iterationId}`, () =>
+          this._resumeSingleStage(plan.iterationId, plan.stageKey),
+        );
+      } else if (plan.kind === 'implement') {
+        this._run(`queue:${plan.iterationId}`, () => this._resumeImplementation(plan.iterationId));
+      } else if (plan.kind === 'self-check') {
+        this._run(`self-check:${plan.iterationId}`, () => this._resumeSelfCheck(plan.iterationId));
+      }
+    }
   }
 
   async _setJob(iterationId, jobKey, patch) {
@@ -289,6 +439,230 @@ export class Runner {
       iteration.jobs = iteration.jobs ?? {};
       iteration.jobs[jobKey] = { ...(iteration.jobs[jobKey] ?? {}), ...patch };
     });
+  }
+
+  /** Shape one AgentDriver progress event into the persisted `AgentProgress` fields. */
+  _agentProgress(info, extra = {}) {
+    const patch = { ...extra };
+    if (Number.isFinite(info?.steps)) patch.steps = info.steps;
+    if (Number.isFinite(info?.cursor)) patch.cursor = info.cursor;
+    if (Number.isFinite(info?.elapsedMs)) patch.elapsedMs = info.elapsedMs;
+    return patch;
+  }
+
+  /** Best-effort live progress for a running stage (never breaks the stage itself). */
+  async _writeStageProgress(iterationId, stageKey, patch) {
+    try {
+      const at = this._nowIso();
+      await this._mutateIteration(iterationId, (iteration) => {
+        const stage = iteration.stages?.[stageKey];
+        if (!stage || stage.status !== 'running') return;
+        stage.progress = { ...(stage.progress ?? {}), ...patch, updatedAt: at };
+      });
+    } catch (error) {
+      this.logger?.warn?.(`[feishu-story-pilot] stage progress failed: ${sanitizeMessage(error?.message ?? error)}`);
+    }
+  }
+
+  /** Best-effort live progress for a running task execution or self-check. */
+  async _writeTaskProgress(iterationId, taskId, patch, { selfCheck = false } = {}) {
+    try {
+      const at = this._nowIso();
+      await this._mutateIteration(iterationId, (iteration) => {
+        const task = iteration.tasks?.find((item) => item.taskId === taskId);
+        if (!task) return;
+        if (selfCheck) {
+          if (task.selfCheck?.status !== 'running') return;
+          task.selfCheck.progress = { ...(task.selfCheck.progress ?? {}), ...patch, updatedAt: at };
+        } else {
+          if (!task.execution || !['running', 'reworking'].includes(task.execution.status)) return;
+          task.execution.progress = { ...(task.execution.progress ?? {}), ...patch, updatedAt: at };
+        }
+      });
+    } catch (error) {
+      this.logger?.warn?.(`[feishu-story-pilot] task progress failed: ${sanitizeMessage(error?.message ?? error)}`);
+    }
+  }
+
+  /**
+   * Re-attach to an existing DSH session, retrying briefly so DSH's own session auto-resume has
+   * time to continue the interrupted turn. Returns the AgentDriver result (which may carry
+   * `report: null` when the session ended without a structured report) or null when unbound.
+   */
+  async _attachWithGrace({ agent, sessionId, cwd, project, onProgress, onSession }) {
+    if (!sessionId || !cwd || typeof this.agentDriver?.attach !== 'function') return null;
+    const deadline = Date.now() + Math.max(0, this.resumeGraceMs);
+    let last;
+    for (;;) {
+      try {
+        last = await this.agentDriver.attach({ agent, sessionId, cwd, project, onProgress, onSession });
+      } catch (error) {
+        this.logger?.warn?.(`[feishu-story-pilot] attach failed: ${sanitizeMessage(error?.message ?? error)}`);
+        last = null;
+      }
+      if (last?.report) return last;
+      if (Date.now() >= deadline) return last;
+      await sleep(Math.min(this.resumePollMs, Math.max(0, deadline - Date.now())));
+    }
+  }
+
+  /** Mark a resumed single-Agent stage interrupted when its session cannot be re-attached. */
+  async _markStageInterrupted(iterationId, stageKey, message) {
+    const at = this._nowIso();
+    await this._mutateIteration(iterationId, (it) => {
+      const stage = it.stages?.[stageKey];
+      if (!stage || stage.status !== 'running') return;
+      stage.status = 'interrupted';
+      stage.gate = 'blocked';
+      stage.error = message;
+      stage.summary = message;
+      stage.progress = null;
+      stage.finishedAt = at;
+      it.blockedReason = message;
+      it.jobs = {
+        ...(it.jobs ?? {}),
+        [stageKey]: { ...(it.jobs?.[stageKey] ?? {}), status: 'interrupted', finishedAt: at, error: message },
+      };
+    });
+  }
+
+  /** Continue monitoring a clarify / design / api / recovery session after a Host restart. */
+  async _resumeSingleStage(iterationId, stageKey) {
+    const { iteration, project } = this._context(iterationId);
+    const stage = iteration.stages?.[stageKey];
+    if (!stage || stage.status !== 'running') return;
+    const sessionId = stage.sessionId;
+    const cwd = stageKey === 'clarify' ? project.path : stage.worktree;
+    if (!sessionId || !cwd) {
+      return this._markStageInterrupted(
+        iterationId,
+        stageKey,
+        '应用重启后缺少会话或工作目录，节点已中断，可重试本节点',
+      );
+    }
+    const attached = await this._attachWithGrace({
+      agent: iteration.agent,
+      sessionId,
+      cwd,
+      project,
+      onProgress: (info) =>
+        this._writeStageProgress(iterationId, stageKey, this._agentProgress(info, { message: '重启后继续监控会话' })),
+    });
+    if (!attached) {
+      return this._markStageInterrupted(
+        iterationId,
+        stageKey,
+        'DSH 重启后未能续接该节点的会话（会话可能已失效），可重试本节点',
+      );
+    }
+    if (stageKey === 'clarify') {
+      const rejected = iteration.tasks.filter((task) => task.approval === 'rejected');
+      return this._executeClarify(iterationId, { rework: rejected.length > 0, resumeResult: attached });
+    }
+    if (stageKey === 'design') {
+      return this._executeDesign(iterationId, { feedback: '', resumeResult: attached });
+    }
+    if (stageKey === 'api') {
+      return this._executeApi(iterationId, {
+        feedback: '',
+        answers: [],
+        rerun: false,
+        resumeResult: attached,
+      });
+    }
+    return this._executeRecovery(iterationId, {
+      action: iteration.recovery?.action ?? 'prefix',
+      input: iteration.recovery?.lastInput ?? {},
+      resumeResult: attached,
+    });
+  }
+
+  /**
+   * Resume the task queue after a Host restart: re-attach to the running task's session (if any),
+   * then continue with queued tasks and the normal finalization (validation branch).
+   */
+  async _resumeImplementation(iterationId) {
+    const iteration = this._iteration(iterationId);
+    if (!iteration) return;
+    const project = this._project(iteration.projectId);
+    if (!project) return;
+    const active = (iteration.tasks ?? []).find((task) =>
+      ['running', 'reworking'].includes(task.execution?.status ?? ''),
+    );
+    if (active) {
+      const sessionId = active.execution?.sessionId;
+      const cwd = active.execution?.worktree;
+      const attached = await this._attachWithGrace({
+        agent: iteration.agent,
+        sessionId,
+        cwd,
+        project,
+        onProgress: (info) =>
+          this._writeTaskProgress(
+            iterationId,
+            active.taskId,
+            this._agentProgress(info, { message: `${active.taskId} 重启后继续实现` }),
+          ),
+      });
+      if (!attached) {
+        const message = 'DSH 重启后未能续接该任务的会话，任务已中断，可重试需求实现';
+        await this._mutateIteration(iterationId, (it) => {
+          const task = it.tasks.find((item) => item.taskId === active.taskId);
+          if (task?.execution) {
+            task.execution.status = 'interrupted';
+            task.execution.error = message;
+            task.execution.progress = null;
+          }
+        });
+      } else {
+        await this._run(`task:${iterationId}:${active.taskId}`, () =>
+          this._executeTask(iterationId, active.taskId, {
+            rework: active.execution?.status === 'reworking',
+            resumeResult: attached,
+          }),
+        );
+        await this._maybeFinishImplementation(iterationId);
+      }
+    }
+    await this._drainTaskQueue(iterationId);
+    await this._maybeFinishImplementation(iterationId);
+  }
+
+  /** Resume a self-check batch after a Host restart: re-attach to the active round, then continue. */
+  async _resumeSelfCheck(iterationId) {
+    for (;;) {
+      const iteration = this._iteration(iterationId);
+      if (!iteration) return;
+      const running = (iteration.tasks ?? []).find((task) => task.selfCheck?.status === 'running');
+      if (!running) break;
+      await this._run(`self-check:${iterationId}:${running.taskId}`, () =>
+        this._executeSelfCheck(iterationId, running.taskId, { resume: true }),
+      );
+      const after = this._iteration(iterationId)?.tasks.find((task) => task.taskId === running.taskId);
+      if (after?.selfCheck?.status === 'running') {
+        // Defensive: never spin on a task that did not settle.
+        await this._mutateIteration(iterationId, (it) => {
+          const task = it.tasks.find((item) => item.taskId === running.taskId);
+          if (!task?.selfCheck) return;
+          task.selfCheck.status = 'failed';
+          task.selfCheck.finishedAt = this._nowIso();
+          task.selfCheck.residual = [...(task.selfCheck.residual ?? []), '自检恢复未完成，请重试'];
+        });
+      }
+    }
+    await this._afterSelfCheckBatch(iterationId);
+  }
+
+  async _drainTaskQueue(iterationId) {
+    for (;;) {
+      const iteration = this._iteration(iterationId);
+      if (!iteration) return;
+      const next = iteration.tasks.find(
+        (task) => task.execution && ['queued', 'not_started'].includes(task.execution.status),
+      );
+      if (!next) break;
+      await this._runTask(iterationId, next.taskId);
+    }
   }
 
   async _notify(input) {
@@ -406,6 +780,11 @@ export class Runner {
         error: null,
         summary: rework ? '正在按退回意见重拆任务清单…' : '正在以架构师视角拆解任务清单…',
         files: previous.files ?? [],
+        progress: {
+          message: rework ? '按退回意见重新拆解任务清单' : '读取 PRD 与项目代码，拆解任务清单',
+          startedAt: this._nowIso(),
+          updatedAt: this._nowIso(),
+        },
       };
       it.stage = 'clarify';
       it.blockedReason = null;
@@ -415,7 +794,7 @@ export class Runner {
     return this._iteration(iterationId);
   }
 
-  async _executeClarify(iterationId, { rework }) {
+  async _executeClarify(iterationId, { rework, resumeResult = null } = {}) {
     const { iteration, project } = this._context(iterationId);
     const stage = iteration.stages.clarify;
     const round = stage?.round ?? 1;
@@ -426,18 +805,23 @@ export class Runner {
     const prompt = this.prompts.buildClarifyPrompt({ iteration, project, rework: { rejected, locked: lockedSummary } });
     let result;
     try {
-      result = await this.agentDriver.launch({
-        agent: iteration.agent,
-        cwd: project.path,
-        title: `[${iteration.workItemId}] ${iteration.title} · clarify`,
-        prompt,
-        sessionId: stage?.sessionId ?? null,
-        onSession: async (sessionId) => {
-          await this._mutateIteration(iterationId, (it) => {
-            if (it.stages.clarify) it.stages.clarify.sessionId = sessionId;
-          }).catch(() => undefined);
-        },
-      });
+      result =
+        resumeResult ??
+        (await this.agentDriver.launch({
+          agent: iteration.agent,
+          cwd: project.path,
+          project,
+          title: `[${iteration.workItemId}] ${iteration.title} · clarify`,
+          prompt,
+          sessionId: stage?.sessionId ?? null,
+          reworkCount: Math.max(0, (stage?.round ?? 1) - 1),
+          onProgress: (info) => this._writeStageProgress(iterationId, 'clarify', this._agentProgress(info)),
+          onSession: async (sessionId) => {
+            await this._mutateIteration(iterationId, (it) => {
+              if (it.stages.clarify) it.stages.clarify.sessionId = sessionId;
+            }).catch(() => undefined);
+          },
+        }));
     } catch (error) {
       result = {
         sessionId: stage?.sessionId ?? null,
@@ -549,6 +933,7 @@ export class Runner {
       current.finishedAt = finishedAt;
       if (result.sessionId) current.sessionId = result.sessionId;
       current.evidence = result.evidence ?? [];
+      current.progress = null;
       if (failed) {
         current.status = result.outcome === 'blocked' && !validationError ? 'blocked' : 'failed';
         current.gate = 'blocked';
@@ -636,6 +1021,11 @@ export class Runner {
         summary: feedback ? '正在按修改说明重新读取 Artideck 并迭代设计…' : '正在使用 Artideck 产出页面设计…',
         files: previous.files ?? [],
         designs: previous.designs ?? [],
+        progress: {
+          message: feedback ? '读取 Artideck 最新工程并迭代设计' : '使用 Artideck 产出页面设计',
+          startedAt: this._nowIso(),
+          updatedAt: this._nowIso(),
+        },
       };
       it.jobs = { ...(it.jobs ?? {}), design: { status: 'running', startedAt: this._nowIso() } };
     });
@@ -643,7 +1033,7 @@ export class Runner {
     return this._iteration(iterationId);
   }
 
-  async _executeDesign(iterationId, { feedback }) {
+  async _executeDesign(iterationId, { feedback, resumeResult = null } = {}) {
     const { iteration, project } = this._context(iterationId);
     const stage = iteration.stages.design;
     const round = stage?.round ?? 1;
@@ -688,18 +1078,23 @@ export class Runner {
         feedback,
         mode: feedback ? 'rework' : 'initial',
       });
-      const result = await this.agentDriver.launch({
-        agent: iteration.agent,
-        cwd: worktree,
-        title: `[${iteration.workItemId}] ${iteration.title} · design`,
-        prompt,
-        sessionId,
-        onSession: async (id) => {
-          await this._mutateIteration(iterationId, (it) => {
-            if (it.stages.design) it.stages.design.sessionId = id;
-          }).catch(() => undefined);
-        },
-      });
+      const result =
+        resumeResult ??
+        (await this.agentDriver.launch({
+          agent: iteration.agent,
+          cwd: worktree,
+          project,
+          title: `[${iteration.workItemId}] ${iteration.title} · design`,
+          prompt,
+          sessionId,
+          reworkCount: Math.max(0, round - 1),
+          onProgress: (info) => this._writeStageProgress(iterationId, 'design', this._agentProgress(info)),
+          onSession: async (id) => {
+            await this._mutateIteration(iterationId, (it) => {
+              if (it.stages.design) it.stages.design.sessionId = id;
+            }).catch(() => undefined);
+          },
+        }));
       sessionId = result.sessionId ?? sessionId;
       evidence = result.evidence ?? [];
       if (result.outcome !== 'completed') {
@@ -780,6 +1175,7 @@ export class Runner {
       current.branch = branch;
       current.worktree = worktree;
       current.evidence = evidence;
+      current.progress = null;
       current.files = designs ? designs.flatMap((design) => design.files ?? []) : (current.files ?? []);
       if (failed) {
         current.status = 'failed';
@@ -866,6 +1262,11 @@ export class Runner {
         summary: rerun ? '正在按补充的 API 资料重跑接口实现…' : '正在生成接口类型与统一函数…',
         files: previous.files ?? [],
         questions: previous.questions ?? [],
+        progress: {
+          message: rerun ? '按补充资料重跑 API 实现' : '生成接口类型与统一函数',
+          startedAt: this._nowIso(),
+          updatedAt: this._nowIso(),
+        },
       };
       it.jobs = { ...(it.jobs ?? {}), api: { status: 'running', startedAt: this._nowIso() } };
     });
@@ -873,7 +1274,7 @@ export class Runner {
     return this._iteration(iterationId);
   }
 
-  async _executeApi(iterationId, { feedback, answers, rerun }) {
+  async _executeApi(iterationId, { feedback, answers, rerun, resumeResult = null } = {}) {
     const { iteration, project } = this._context(iterationId);
     const stage = iteration.stages.api;
     const round = stage?.round ?? 1;
@@ -913,18 +1314,23 @@ export class Runner {
         }
       });
       const prompt = this.prompts.buildApiPrompt({ iteration, project, feedback, answers, rerun });
-      const result = await this.agentDriver.launch({
-        agent: iteration.agent,
-        cwd: worktree,
-        title: `[${iteration.workItemId}] ${iteration.title} · api`,
-        prompt,
-        sessionId,
-        onSession: async (id) => {
-          await this._mutateIteration(iterationId, (it) => {
-            if (it.stages.api) it.stages.api.sessionId = id;
-          }).catch(() => undefined);
-        },
-      });
+      const result =
+        resumeResult ??
+        (await this.agentDriver.launch({
+          agent: iteration.agent,
+          cwd: worktree,
+          project,
+          title: `[${iteration.workItemId}] ${iteration.title} · api`,
+          prompt,
+          sessionId,
+          reworkCount: Math.max(0, round - 1),
+          onProgress: (info) => this._writeStageProgress(iterationId, 'api', this._agentProgress(info)),
+          onSession: async (id) => {
+            await this._mutateIteration(iterationId, (it) => {
+              if (it.stages.api) it.stages.api.sessionId = id;
+            }).catch(() => undefined);
+          },
+        }));
       sessionId = result.sessionId ?? sessionId;
       evidence = result.evidence ?? [];
       if (result.outcome !== 'completed') {
@@ -1034,6 +1440,7 @@ export class Runner {
       current.branch = branch;
       current.worktree = worktree;
       current.evidence = evidence;
+      current.progress = null;
       if (failed) {
         current.status = 'failed';
         current.gate = 'blocked';
@@ -1328,6 +1735,7 @@ export class Runner {
           const result = await this.agentDriver.launch({
             agent: iteration.agent,
             cwd: worktree,
+            project,
             title: `[${iteration.workItemId}] ${iteration.title} · conflict`,
             prompt,
           });
@@ -1398,15 +1806,7 @@ export class Runner {
   _launchTaskQueue(iterationId) {
     if (this.isInFlight(`queue:${iterationId}`)) return;
     this._run(`queue:${iterationId}`, async () => {
-      for (;;) {
-        const iteration = this._iteration(iterationId);
-        if (!iteration) return;
-        const next = iteration.tasks.find(
-          (task) => task.execution && ['queued', 'not_started'].includes(task.execution.status),
-        );
-        if (!next) break;
-        await this._runTask(iterationId, next.taskId);
-      }
+      await this._drainTaskQueue(iterationId);
       await this._maybeFinishImplementation(iterationId);
     });
   }
@@ -1430,6 +1830,7 @@ export class Runner {
           `${this.git.worktreesRootFor(this._project(it.projectId))}/${taskWorktreeName(it.storyKey, current)}`,
         status: 'queued',
         error: null,
+        progress: null,
       };
       const implement = it.stages.implement ?? emptyStage('implement');
       it.stages.implement = { ...implement, status: 'running', gate: 'pending', error: null };
@@ -1445,7 +1846,7 @@ export class Runner {
     await this._maybeFinishImplementation(iterationId);
   }
 
-  async _executeTask(iterationId, taskId, { feedback = '', rework = false } = {}) {
+  async _executeTask(iterationId, taskId, { feedback = '', rework = false, resumeResult = null } = {}) {
     const { iteration, project } = this._context(iterationId);
     const task = iteration.tasks.find((item) => item.taskId === taskId);
     if (!task) return;
@@ -1460,6 +1861,11 @@ export class Runner {
         error: null,
         startedAt: current.execution?.startedAt ?? startedAt,
         finishedAt: null,
+        progress: {
+          message: rework ? `${taskId} 按反馈返工` : `${taskId} 实现中`,
+          startedAt,
+          updatedAt: startedAt,
+        },
       };
     });
     const priorSessionId = execution.sessionId ?? null;
@@ -1494,19 +1900,24 @@ export class Runner {
       const design = (iteration.stages.design?.designs ?? []).find((item) => item.taskId === task.taskId) ?? null;
       const apiFiles = iteration.stages.api?.files ?? [];
       const prompt = this.prompts.buildTaskPrompt({ iteration, task, design, apiFiles, feedback });
-      const result = await this.agentDriver.launch({
-        agent: iteration.agent,
-        cwd: worktree,
-        title: `[${iteration.workItemId}] ${iteration.title} · task-${taskNumber(task)} ${task.title}`,
-        prompt,
-        sessionId,
-        onSession: async (id) => {
-          await this._mutateIteration(iterationId, (it) => {
-            const current = it.tasks.find((item) => item.taskId === taskId);
-            if (current?.execution) current.execution.sessionId = id;
-          }).catch(() => undefined);
-        },
-      });
+      const result =
+        resumeResult ??
+        (await this.agentDriver.launch({
+          agent: iteration.agent,
+          cwd: worktree,
+          project,
+          title: `[${iteration.workItemId}] ${iteration.title} · task-${taskNumber(task)} ${task.title}`,
+          prompt,
+          sessionId,
+          reworkCount: execution.reworkCount ?? 0,
+          onProgress: (info) => this._writeTaskProgress(iterationId, taskId, this._agentProgress(info)),
+          onSession: async (id) => {
+            await this._mutateIteration(iterationId, (it) => {
+              const current = it.tasks.find((item) => item.taskId === taskId);
+              if (current?.execution) current.execution.sessionId = id;
+            }).catch(() => undefined);
+          },
+        }));
       sessionId = result.sessionId ?? sessionId;
       evidence = result.evidence ?? [];
       summary = result.summary ?? '';
@@ -1563,6 +1974,7 @@ export class Runner {
         reworkCount: (previous.reworkCount ?? 0) + (rework ? 1 : 0),
         startedAt: previous.startedAt ?? startedAt,
         finishedAt,
+        progress: null,
       };
       if (outcome !== 'completed') {
         it.stages.implement = {
@@ -1652,6 +2064,7 @@ export class Runner {
         const resolved = await this.agentDriver.launch({
           agent: iteration.agent,
           cwd: worktree,
+          project,
           title: `[${iteration.workItemId}] ${iteration.title} · conflict`,
           prompt,
         });
@@ -1687,6 +2100,7 @@ export class Runner {
             const res = await this.agentDriver.launch({
               agent: iteration.agent,
               cwd: worktree,
+              project,
               title: `[${iteration.workItemId}] ${iteration.title} · conflict`,
               prompt: conflictPrompt,
             });
@@ -1898,6 +2312,11 @@ export class Runner {
         startedAt: this._nowIso(),
         error: null,
         summary: `正在自检 ${targets.map((task) => task.taskId).join('、')}…`,
+        progress: {
+          message: `自检 ${targets.map((task) => task.taskId).join('、')}`,
+          startedAt: this._nowIso(),
+          updatedAt: this._nowIso(),
+        },
       };
       for (const task of targets) {
         const current = it.tasks.find((item) => item.taskId === task.taskId);
@@ -1912,6 +2331,13 @@ export class Runner {
           startedAt: this._nowIso(),
           finishedAt: null,
           finishWork: null,
+          progress: {
+            phase: 'starting',
+            message: '准备自检',
+            round: 1,
+            startedAt: this._nowIso(),
+            updatedAt: this._nowIso(),
+          },
         };
       }
       it.jobs = { ...(it.jobs ?? {}), 'self-check': { status: 'running', startedAt: this._nowIso() } };
@@ -1927,7 +2353,7 @@ export class Runner {
     return this._iteration(iterationId);
   }
 
-  async _executeSelfCheck(iterationId, taskId) {
+  async _executeSelfCheck(iterationId, taskId, { resume = false } = {}) {
     const { iteration, project } = this._context(iterationId);
     const task = iteration.tasks.find((item) => item.taskId === taskId);
     if (!task) return;
@@ -1935,48 +2361,152 @@ export class Runner {
     const resolved = resolveTaskSelfCheckPrompt({ taskPrompt: task.selfCheck?.prompt ?? null, baseline });
     const maxRounds = baseline.maxRounds ?? this.config.selfCheckMaxRounds ?? 3;
     const worktree = task.execution?.worktree ?? null;
-    const rounds = [];
-    await this._mutateIteration(iterationId, (it) => {
-      const current = it.tasks.find((item) => item.taskId === taskId);
-      if (!current) return;
-      current.selfCheck = {
-        ...(current.selfCheck ?? {}),
-        prompt: current.selfCheck?.prompt ?? null,
-        source: resolved.source,
-        promptSha256: resolved.promptSha256,
-        maxRounds,
-        status: 'running',
-        rounds: [],
-        residual: [],
-        passed: false,
-        behaviorChanged: false,
-        startedAt: this._nowIso(),
-        finishedAt: null,
-        finishWork: null,
-      };
-    });
+    const resumeState = resume ? (task.selfCheck?.progress ?? null) : null;
+    const resumable = Boolean(resumeState?.phase && resumeState?.sessionId);
+    const rounds = resumable ? clone(task.selfCheck?.rounds ?? []) : [];
+    if (!resumable) {
+      await this._mutateIteration(iterationId, (it) => {
+        const current = it.tasks.find((item) => item.taskId === taskId);
+        if (!current) return;
+        current.selfCheck = {
+          ...(current.selfCheck ?? {}),
+          prompt: current.selfCheck?.prompt ?? null,
+          source: resolved.source,
+          promptSha256: resolved.promptSha256,
+          maxRounds,
+          status: 'running',
+          rounds: [],
+          residual: [],
+          passed: false,
+          behaviorChanged: false,
+          startedAt: this._nowIso(),
+          finishedAt: null,
+          finishWork: null,
+          progress: {
+            phase: 'starting',
+            message: '准备自检',
+            round: 1,
+            startedAt: this._nowIso(),
+            updatedAt: this._nowIso(),
+          },
+        };
+      });
+    }
     let passed = false;
-    let residual = [];
-    let behaviorChanged = false;
-    let finishWork = null;
+    let residual = resumable ? clone(task.selfCheck?.residual ?? []) : [];
+    let behaviorChanged = resumable ? Boolean(task.selfCheck?.behaviorChanged) : false;
+    let finishWork = resumable ? (task.selfCheck?.finishWork ?? null) : null;
     let hardError = null;
+    const trackSession = (id) => this._writeTaskProgress(iterationId, taskId, { sessionId: id }, { selfCheck: true });
+    const attachSession = async (phase, round) => {
+      const sessionId = resumeState?.sessionId ?? null;
+      if (!sessionId) return null;
+      return this._attachWithGrace({
+        agent: iteration.agent,
+        sessionId,
+        cwd: worktree,
+        project,
+        onProgress: (info) =>
+          this._writeTaskProgress(iterationId, taskId, this._agentProgress(info, { phase, round }), {
+            selfCheck: true,
+          }),
+        onSession: trackSession,
+      });
+    };
 
     try {
       if (!worktree) throw new StoryPilotError('worktree_missing', `${taskId} 缺少任务 worktree，无法自检`);
-      for (let round = 1; round <= maxRounds; round += 1) {
-        const reviewPrompt = this.prompts.buildSelfCheckReviewPrompt({
-          iteration,
-          task,
-          prompt: resolved.prompt,
-          round,
-          maxRounds,
-        });
-        const review = await this.agentDriver.launch({
-          agent: iteration.agent,
-          cwd: worktree,
-          title: `[${iteration.workItemId}] ${iteration.title} · task-${taskNumber(task)} self-check review`,
-          prompt: reviewPrompt,
-        });
+      let startRound = 1;
+      let pendingReview = null;
+      if (resumable) {
+        const phase = resumeState.phase;
+        const resumedRound = Number.isFinite(Number(resumeState.round))
+          ? Number(resumeState.round)
+          : rounds.length || 1;
+        if (phase === 'finish-work') {
+          const finish = await attachSession('finish-work', resumedRound);
+          if (!finish || !finish.report) {
+            throw new Error('DSH 重启后未能续接自检归档会话，请重试任务自检');
+          }
+          if (finish.outcome === 'completed') {
+            passed = true;
+            finishWork = {
+              status: 'done',
+              message: finish.summary || 'trellis-finish-work 已完成，任务文件已归档。',
+            };
+          } else {
+            finishWork = {
+              status: 'failed',
+              message: finish.error ?? finish.summary ?? 'trellis-finish-work 未完成',
+            };
+            passed = false;
+            hardError = finishWork.message;
+          }
+          startRound = maxRounds + 1;
+        } else if (phase === 'fix') {
+          const fix = await attachSession('fix', resumedRound);
+          if (!fix || !fix.report) {
+            throw new Error('DSH 重启后未能续接自检修复会话，请重试任务自检');
+          }
+          if (fix.outcome !== 'completed') {
+            const priorFindings = rounds.find((item) => item.round === resumedRound)?.findings ?? [];
+            residual = priorFindings.length ? priorFindings : [fix.error ?? 'Agent 未能完成自动修复'];
+            startRound = maxRounds + 1;
+          } else {
+            startRound = resumedRound + 1;
+          }
+        } else if (phase === 'review') {
+          pendingReview = { round: resumedRound };
+          startRound = resumedRound;
+        }
+      }
+      for (let round = startRound; round <= maxRounds; round += 1) {
+        let review;
+        if (pendingReview && pendingReview.round === round) {
+          pendingReview = null;
+          review = await attachSession('review', round);
+          if (!review || !review.report) {
+            hardError = 'DSH 重启后未能续接自检评审会话，请重试任务自检';
+            residual = residual.length ? residual : [hardError];
+            break;
+          }
+        } else {
+          const reviewStartedAt = this._nowIso();
+          await this._writeTaskProgress(
+            iterationId,
+            taskId,
+            {
+              phase: 'review',
+              message: `独立评审 · 第 ${round}/${maxRounds} 轮`,
+              round,
+              sessionId: null,
+              startedAt: reviewStartedAt,
+              elapsedMs: 0,
+              steps: 0,
+              cursor: null,
+            },
+            { selfCheck: true },
+          );
+          const reviewPrompt = this.prompts.buildSelfCheckReviewPrompt({
+            iteration,
+            task,
+            prompt: resolved.prompt,
+            round,
+            maxRounds,
+          });
+          review = await this.agentDriver.launch({
+            agent: iteration.agent,
+            cwd: worktree,
+            project,
+            title: `[${iteration.workItemId}] ${iteration.title} · task-${taskNumber(task)} self-check review`,
+            prompt: reviewPrompt,
+            onProgress: (info) =>
+              this._writeTaskProgress(iterationId, taskId, this._agentProgress(info, { phase: 'review', round }), {
+                selfCheck: true,
+              }),
+            onSession: trackSession,
+          });
+        }
         const reviewData = review.data ?? {};
         const roundPassed = review.outcome === 'completed' && reviewData.passed === true;
         const findings = Array.isArray(reviewData.findings) ? reviewData.findings.map(String) : [];
@@ -1998,13 +2528,34 @@ export class Runner {
           residual = [];
           // trellis-finish-work after a passing self-check.
           finishWork = { status: 'running', message: null };
+          await this._writeTaskProgress(
+            iterationId,
+            taskId,
+            {
+              phase: 'finish-work',
+              message: 'trellis-finish-work 归档',
+              round,
+              sessionId: null,
+              startedAt: this._nowIso(),
+              elapsedMs: 0,
+              steps: 0,
+              cursor: null,
+            },
+            { selfCheck: true },
+          );
           const finishPrompt = this.prompts.buildFinishWorkPrompt({ iteration, task });
           const finish = await this.agentDriver.launch({
             agent: iteration.agent,
             cwd: worktree,
+            project,
             title: `[${iteration.workItemId}] ${iteration.title} · task-${taskNumber(task)} finish-work`,
             prompt: finishPrompt,
             sessionId: task.execution?.sessionId ?? review.sessionId ?? null,
+            onProgress: (info) =>
+              this._writeTaskProgress(iterationId, taskId, this._agentProgress(info, { phase: 'finish-work', round }), {
+                selfCheck: true,
+              }),
+            onSession: trackSession,
           });
           if (finish.outcome === 'completed') {
             finishWork = { status: 'done', message: finish.summary || 'trellis-finish-work 已完成，任务文件已归档。' };
@@ -2022,6 +2573,21 @@ export class Runner {
           break;
         }
         // Ask the agent to fix in the SAME task worktree/session, then re-review.
+        await this._writeTaskProgress(
+          iterationId,
+          taskId,
+          {
+            phase: 'fix',
+            message: `按评审意见修复 · 第 ${round}/${maxRounds} 轮`,
+            round,
+            sessionId: null,
+            startedAt: this._nowIso(),
+            elapsedMs: 0,
+            steps: 0,
+            cursor: null,
+          },
+          { selfCheck: true },
+        );
         const fixPrompt = this.prompts.buildSelfCheckFixPrompt({
           iteration,
           task,
@@ -2032,9 +2598,15 @@ export class Runner {
         const fix = await this.agentDriver.launch({
           agent: iteration.agent,
           cwd: worktree,
+          project,
           title: `[${iteration.workItemId}] ${iteration.title} · task-${taskNumber(task)} self-check fix`,
           prompt: fixPrompt,
           sessionId: task.execution?.sessionId ?? null,
+          onProgress: (info) =>
+            this._writeTaskProgress(iterationId, taskId, this._agentProgress(info, { phase: 'fix', round }), {
+              selfCheck: true,
+            }),
+          onSession: trackSession,
         });
         if (fix.sessionId && fix.sessionId !== task.execution?.sessionId) {
           await this._mutateIteration(iterationId, (it) => {
@@ -2324,7 +2896,7 @@ export class Runner {
     return this._iteration(iterationId);
   }
 
-  async _executeRecovery(iterationId, { action, input }) {
+  async _executeRecovery(iterationId, { action, input, resumeResult = null } = {}) {
     const { iteration, project } = this._context(iterationId);
     const startedAt = this._nowIso();
     const round = (iteration.stages.recovery?.round ?? 0) + 1;
@@ -2341,8 +2913,20 @@ export class Runner {
         error: null,
         summary: action === 'prefix' ? '正在把 Mock 前缀切换为真实前缀…' : '正在按真实 API 文档重跑并更新项目代码…',
         files: it.stages.recovery?.files ?? [],
+        progress: {
+          message: action === 'prefix' ? '切换 Mock 前缀为真实前缀' : '按真实 API 文档重跑并更新代码',
+          startedAt,
+          updatedAt: startedAt,
+        },
       };
-      it.recovery = { ...(it.recovery ?? {}), status: 'running', action, error: null, updatedAt: startedAt };
+      it.recovery = {
+        ...(it.recovery ?? {}),
+        status: 'running',
+        action,
+        lastInput: action === 'docs' ? input : null,
+        error: null,
+        updatedAt: startedAt,
+      };
       it.jobs = { ...(it.jobs ?? {}), recovery: { status: 'running', startedAt } };
     });
     let error = null;
@@ -2365,18 +2949,23 @@ export class Runner {
         action === 'prefix'
           ? this.prompts.buildRecoveryPrefixPrompt({ iteration, project })
           : this.prompts.buildRecoveryDocsPrompt({ iteration, project, input });
-      const result = await this.agentDriver.launch({
-        agent: iteration.agent,
-        cwd: worktree,
-        title: `[${iteration.workItemId}] ${iteration.title} · recovery`,
-        prompt,
-        sessionId,
-        onSession: async (id) => {
-          await this._mutateIteration(iterationId, (it) => {
-            if (it.stages.recovery) it.stages.recovery.sessionId = id;
-          }).catch(() => undefined);
-        },
-      });
+      const result =
+        resumeResult ??
+        (await this.agentDriver.launch({
+          agent: iteration.agent,
+          cwd: worktree,
+          project,
+          title: `[${iteration.workItemId}] ${iteration.title} · recovery`,
+          prompt,
+          sessionId,
+          reworkCount: Math.max(0, round - 1),
+          onProgress: (info) => this._writeStageProgress(iterationId, 'recovery', this._agentProgress(info)),
+          onSession: async (id) => {
+            await this._mutateIteration(iterationId, (it) => {
+              if (it.stages.recovery) it.stages.recovery.sessionId = id;
+            }).catch(() => undefined);
+          },
+        }));
       sessionId = result.sessionId ?? sessionId;
       evidence = result.evidence ?? [];
       if (result.outcome !== 'completed') {
@@ -2432,6 +3021,7 @@ export class Runner {
           sessionId,
           error,
           summary: error,
+          progress: null,
         };
         it.recovery = { ...(it.recovery ?? {}), status: 'pending', action, error, updatedAt: finishedAt };
         it.blockedReason = error;
@@ -2464,6 +3054,7 @@ export class Runner {
         summary,
         files: changedFiles,
         evidence,
+        progress: null,
       };
       it.recovery = {
         ...(it.recovery ?? {}),

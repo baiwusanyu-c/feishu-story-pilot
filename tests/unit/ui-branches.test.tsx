@@ -789,12 +789,15 @@ describe('SettingsPage branch coverage', () => {
     feishu.detail = null;
     feishu.tail = null;
     feishu.verifiedAt = null;
+    snapshot.settings.agents[1].available = false;
     renderApp({ snapshot, route: { page: 'settings', section: 'connectors' } });
     const card = screen.getByTestId('connector-feishuProject');
     expect(card).toHaveTextContent('尾号 —');
     expect(card).not.toHaveTextContent('验证于');
     expect(screen.getByTestId('connector-agents')).toHaveTextContent('Code Agent');
     expect(screen.getByTestId('connector-agents')).toHaveTextContent('配置指引');
+    expect(screen.getByTestId('connector-agents')).toHaveTextContent('可用 2/3');
+    expect(screen.getByTestId('connector-agents').querySelector('.chip')).toHaveAttribute('data-tone', 'amber');
     expect(screen.getByTestId('configure-agent')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '查看状态' })).toBeNull();
   });

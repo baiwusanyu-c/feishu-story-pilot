@@ -100,6 +100,8 @@ function extractSessionId(value) {
 
 export const RESULT_DIR = '.story-pilot';
 export const RESULT_FILE = 'result.json';
+/** Reuse a task's session for rework; fork it once the task has been reworked more than this many times. */
+export const SESSION_FORK_AFTER_REWORKS = 10;
 
 /** Path where a CLI agent (or a tools-less DSH session) writes its structured result. */
 export function resultFilePath(cwd) {
@@ -138,7 +140,10 @@ function reportToResult(sessionId, report, base = {}) {
       affectedTaskIds: [],
       error: 'Agent 未回传结构化结果（未调用 story_pilot_report，也没有写出 .story-pilot/result.json）',
       sessionReused: base.sessionReused ?? false,
+      sessionForked: base.sessionForked ?? false,
+      forkedFrom: base.forkedFrom ?? null,
       sessionCreated: base.sessionCreated ?? false,
+      fallbackReason: base.fallbackReason ?? null,
       report: null,
     };
   }
@@ -161,7 +166,10 @@ function reportToResult(sessionId, report, base = {}) {
       : [],
     error: outcome === 'failed' ? String(report.reason ?? report.summary ?? 'Agent 报告失败') : null,
     sessionReused: base.sessionReused ?? false,
+    sessionForked: base.sessionForked ?? false,
+    forkedFrom: base.forkedFrom ?? null,
     sessionCreated: base.sessionCreated ?? false,
+    fallbackReason: base.fallbackReason ?? null,
     report,
   };
 }
@@ -176,8 +184,10 @@ export class AgentDriver {
     commands = {},
     timeZone = 'Asia/Shanghai',
     waitTimeoutMs = 60_000,
+    progressIntervalMs = 4_000,
     maxInputRounds = 5,
     inputRetryDelayMs = 2_000,
+    forkAfterReworks = SESSION_FORK_AFTER_REWORKS,
     timeoutMs = 30 * 60_000,
     resultFileReader = readResultFile,
     logger = null,
@@ -191,8 +201,10 @@ export class AgentDriver {
     this.commands = commands ?? {};
     this.timeZone = timeZone;
     this.waitTimeoutMs = waitTimeoutMs;
+    this.progressIntervalMs = progressIntervalMs;
     this.maxInputRounds = maxInputRounds;
     this.inputRetryDelayMs = inputRetryDelayMs;
+    this.forkAfterReworks = forkAfterReworks;
     this.timeoutMs = timeoutMs;
     this.resultFileReader = resultFileReader;
     this.logger = logger;
@@ -242,6 +254,125 @@ export class AgentDriver {
     }
   }
 
+  /**
+   * Resolve (or create) the DSH Workspace that owns the project directory.
+   *
+   * DSH groups conversations by workspace ownership, and `workspace.attachSession` only accepts
+   * a session whose immutable header `cwd` matches the workspace path. Worktree sessions therefore
+   * cannot be created with `cwd=worktree` and attached afterwards: create them in the project
+   * workspace (header `cwd` = project root), then move only the working-directory projection to
+   * the worktree. That keeps the conversation under the project while the agent works in the
+   * assigned worktree.
+   */
+  async _projectWorkspace(project, registry = null) {
+    const projectPath = typeof project === 'string' ? project : project?.path;
+    if (!projectPath) return null;
+    const workspaceRegistry = registry ?? (await this._service(this.getWorkspaceRegistry));
+    if (
+      !workspaceRegistry ||
+      typeof workspaceRegistry.resolveByPath !== 'function' ||
+      typeof workspaceRegistry.create !== 'function'
+    ) {
+      return null;
+    }
+    try {
+      const existing = await workspaceRegistry.resolveByPath(projectPath);
+      if (existing?.id) return existing;
+      const created = await workspaceRegistry.create(
+        projectPath,
+        typeof project === 'object' && project?.title ? project.title : undefined,
+      );
+      return created?.id ? created : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Keep reused sessions in the project workspace. A session already owned by another workspace
+   * is never reused; an older ungrouped session is attached only when its immutable header path
+   * still matches the project (which is true for old clarify sessions but not worktree sessions).
+   */
+  async _sessionInWorkspace({ registry, workspace, sessionId }) {
+    if (!workspace?.id || !registry || typeof registry.resolveBySession !== 'function') return true;
+    let owner;
+    try {
+      owner = await registry.resolveBySession(sessionId);
+    } catch {
+      return true;
+    }
+    if (owner?.id === workspace.id) return true;
+    if (owner?.id) return false;
+    if (typeof workspace.attachSession !== 'function') return true;
+    try {
+      await workspace.attachSession(sessionId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Create a session inside the project workspace, falling back to the legacy cwd session. */
+  async _createSession({ controller, cwd, workspace, signal }) {
+    const workingDirectory = await this._service(this.getWorkingDirectory);
+    const canBindWorkspace =
+      Boolean(workspace?.id) &&
+      typeof controller.resolveAgent === 'function' &&
+      Boolean(workingDirectory) &&
+      typeof workingDirectory.set === 'function';
+    let created;
+    if (canBindWorkspace) {
+      try {
+        created = await controller.create({ workspaceId: workspace.id });
+        const boundId = extractSessionId(created);
+        if (!boundId) throw new Error('DSH sessionController.create 未返回 sessionId');
+        const resolved = await controller.resolveAgent(boundId);
+        const agent = resolved?.agent;
+        if (!agent) throw new Error('DSH 无法解析刚创建的会话 Agent');
+        await workingDirectory.set(agent, cwd, signal);
+      } catch {
+        if (signal?.aborted) throw abortError();
+        // Never run the prompt in the project root: cancel the half-bound session and fall back
+        // to a plain cwd session (legacy DSH deployments without workspace services).
+        try {
+          const failedId = extractSessionId(created);
+          if (failedId && typeof controller.cancel === 'function') await controller.cancel({ sessionId: failedId });
+        } catch {
+          /* best effort */
+        }
+        created = undefined;
+      }
+    }
+    if (!created) {
+      try {
+        created = await controller.create({ cwd });
+      } catch (error) {
+        throw new Error(
+          `创建 DSH 会话失败：${sanitizeMessage(error instanceof Error ? error.message : String(error))}`,
+          { cause: error },
+        );
+      }
+      // Some deployments ignore `cwd` on create and only accept a working directory projection.
+      // Skip this retry after a workspace bind attempt failed: it already proved projection fails.
+      if (
+        !canBindWorkspace &&
+        workingDirectory &&
+        typeof workingDirectory.set === 'function' &&
+        typeof controller.resolveAgent === 'function'
+      ) {
+        try {
+          const resolved = await controller.resolveAgent(extractSessionId(created));
+          if (resolved?.agent) await workingDirectory.set(resolved.agent, cwd, signal);
+        } catch {
+          /* create({cwd}) already positioned the session; projection is best effort */
+        }
+      }
+    }
+    const sessionId = extractSessionId(created);
+    if (!sessionId) throw new Error('DSH sessionController.create 未返回 sessionId');
+    return { sessionId, sessionCreated: true };
+  }
+
   async _rename(controller, sessionId, title) {
     if (!title || typeof controller.rename !== 'function') return false;
     try {
@@ -256,48 +387,94 @@ export class AgentDriver {
   }
 
   /**
-   * Reuse the prior session when it still resolves and can be bound to the worktree; otherwise
-   * create a fresh session. Returns `{sessionId, sessionReused, sessionCreated, fallbackReason}`.
+   * Reuse the prior session when it still resolves, belongs to the project workspace and can be
+   * bound to the current directory; otherwise create a fresh session. Returns
+   * `{sessionId, sessionReused, sessionForked, forkedFrom, sessionCreated, fallbackReason}`.
    */
-  async _resolveOrCreateSession({ controller, priorSessionId, cwd, signal }) {
+  async _resolveOrCreateSession({ controller, priorSessionId, cwd, signal, project = null, reworkCount = 0 }) {
+    const workspaceRegistry = await this._service(this.getWorkspaceRegistry);
+    const workspace = project ? await this._projectWorkspace(project, workspaceRegistry) : null;
+    let fallbackReason = null;
+
     if (priorSessionId) {
+      if (reworkCount > this.forkAfterReworks && typeof controller.fork === 'function') {
+        try {
+          const forked = await controller.fork({ sessionId: priorSessionId });
+          const forkedId = extractSessionId(forked);
+          if (forkedId) {
+            const agent = await this._resolveAgent(controller, forkedId);
+            const inWorkspace =
+              Boolean(agent) &&
+              (await this._sessionInWorkspace({ registry: workspaceRegistry, workspace, sessionId: forkedId }));
+            if (agent && inWorkspace && (await this._bindWorkingDirectory(agent, cwd, signal))) {
+              return {
+                sessionId: forkedId,
+                sessionReused: false,
+                sessionForked: true,
+                forkedFrom: priorSessionId,
+                sessionCreated: false,
+                fallbackReason: null,
+              };
+            }
+            // A fork without a bound agent must not receive the prompt in the wrong directory.
+            try {
+              if (typeof controller.cancel === 'function') await controller.cancel({ sessionId: forkedId });
+            } catch {
+              /* best effort */
+            }
+          }
+        } catch (error) {
+          if (signal?.aborted) throw abortError();
+          try {
+            this.logger?.warn?.(
+              `feishu-story-pilot: 返工会话分叉失败，回退复用原会话：${sanitizeMessage(error?.message ?? error)}`,
+            );
+          } catch {
+            /* logging is best effort */
+          }
+        }
+      }
       const agent = await this._resolveAgent(controller, priorSessionId);
-      if (agent && (await this._bindWorkingDirectory(agent, cwd, signal))) {
-        return { sessionId: priorSessionId, sessionReused: true, sessionCreated: false, fallbackReason: null };
+      if (agent) {
+        const inWorkspace = await this._sessionInWorkspace({
+          registry: workspaceRegistry,
+          workspace,
+          sessionId: priorSessionId,
+        });
+        if (!inWorkspace) {
+          fallbackReason = '原会话不在项目工作区，已新建会话并完整重灌上下文';
+        } else if (await this._bindWorkingDirectory(agent, cwd, signal)) {
+          return {
+            sessionId: priorSessionId,
+            sessionReused: true,
+            sessionForked: false,
+            forkedFrom: null,
+            sessionCreated: false,
+            fallbackReason: null,
+          };
+        }
       }
+      if (!fallbackReason) fallbackReason = '原会话不可恢复，已新建会话并完整重灌上下文';
     }
-    const created = await controller.create({ cwd });
-    const sessionId = extractSessionId(created);
-    if (!sessionId) throw new Error('DSH sessionController.create 未返回 sessionId');
-    // Some deployments ignore `cwd` on create and only accept a working directory projection.
-    const workingDirectory = await this._service(this.getWorkingDirectory);
-    if (
-      workingDirectory &&
-      typeof workingDirectory.set === 'function' &&
-      typeof controller.resolveAgent === 'function'
-    ) {
-      try {
-        const resolved = await controller.resolveAgent(sessionId);
-        if (resolved?.agent) await workingDirectory.set(resolved.agent, cwd, signal);
-      } catch {
-        /* create({cwd}) already positioned the session; projection is best effort */
-      }
-    }
+    const created = await this._createSession({ controller, cwd, workspace, signal });
     return {
-      sessionId,
+      ...created,
       sessionReused: false,
-      sessionCreated: true,
-      fallbackReason: priorSessionId ? '原会话不可恢复，已新建会话并完整重灌上下文' : null,
+      sessionForked: false,
+      forkedFrom: null,
+      fallbackReason,
     };
   }
 
-  async _launchDsh({ cwd, title, prompt, sessionId: prior, signal, onSession, onProgress }) {
+  async _launchDsh({ cwd, project, title, prompt, sessionId: prior, reworkCount, signal, onSession, onProgress }) {
     const controller = this._controller();
     const controllerSignal = signal ?? new AbortController().signal;
     const resolved = await this._resolveOrCreateSession({
       controller,
       priorSessionId: prior,
       cwd,
+      project,
+      reworkCount,
       signal: controllerSignal,
     });
     const resolvedSessionId = resolved.sessionId;
@@ -335,12 +512,18 @@ export class AgentDriver {
       );
     }
     let inputRounds = 0;
+    const startedAt = Date.now();
+    let assistantSteps = 0;
+    let lastAssistantSeq = -1;
+    // A short wait window while someone is watching lets the UI show live step/elapsed progress.
+    const waitTimeoutMs =
+      typeof onProgress === 'function' ? Math.min(this.waitTimeoutMs, this.progressIntervalMs) : this.waitTimeoutMs;
     for (;;) {
       if (controllerSignal.aborted) throw abortError();
       let result;
       try {
         result = await controller.wait(
-          { sessionId: resolvedSessionId, timeoutMs: this.waitTimeoutMs, maxMessages: 30 },
+          { sessionId: resolvedSessionId, timeoutMs: waitTimeoutMs, maxMessages: 30 },
           controllerSignal,
         );
       } catch (error) {
@@ -354,8 +537,25 @@ export class AgentDriver {
       }
       const reason = result?.reason ?? 'idle';
       if (typeof onProgress === 'function') {
+        const state = result?.state ?? null;
+        const records = Array.isArray(result?.output?.records) ? result.output.records : [];
+        let newestSeq = lastAssistantSeq;
+        for (const record of records) {
+          const seq = Number(record?.event?.seq ?? record?.seq);
+          if (Number.isFinite(seq) && seq > lastAssistantSeq) {
+            assistantSteps += 1;
+            if (seq > newestSeq) newestSeq = seq;
+          }
+        }
+        if (newestSeq > lastAssistantSeq) lastAssistantSeq = newestSeq;
         try {
-          await onProgress({ reason, state: result?.state ?? null });
+          await onProgress({
+            reason,
+            state,
+            cursor: Number.isFinite(state?.cursor) ? state.cursor : null,
+            steps: assistantSteps,
+            elapsedMs: Math.max(0, Date.now() - startedAt),
+          });
         } catch {
           /* ignore */
         }
@@ -464,13 +664,146 @@ export class AgentDriver {
 
   /**
    * Run one stage/task prompt through the selected agent.
+   * `project` is required for DSH workspace placement (the worktree cwd alone cannot identify it).
    * @returns {Promise<{sessionId:string, outcome:'completed'|'blocked'|'failed', summary:string, data:object|null, evidence:string[], changedFiles:string[], openQuestions:any[], behaviorChanged:boolean, affectedTaskIds:string[], error:string|null, report:object|null}>}
    */
-  async launch({ agent = 'dsh', cwd, title = '', prompt = '', sessionId = null, signal, onSession, onProgress } = {}) {
+  async launch({
+    agent = 'dsh',
+    cwd,
+    project = null,
+    title = '',
+    prompt = '',
+    sessionId = null,
+    reworkCount = 0,
+    signal,
+    onSession,
+    onProgress,
+  } = {}) {
     if (!cwd) throw new AgentUnavailableError('缺少工作目录，无法创建会话');
     if (signal?.aborted) throw abortError();
-    if (agent === 'dsh') return this._launchDsh({ cwd, title, prompt, sessionId, signal, onSession, onProgress });
+    if (agent === 'dsh') {
+      return this._launchDsh({
+        cwd,
+        project,
+        title,
+        prompt,
+        sessionId,
+        reworkCount,
+        signal,
+        onSession,
+        onProgress,
+      });
+    }
     return this._launchCli({ agent, cwd, prompt, sessionId, signal, onSession });
+  }
+
+  /**
+   * Re-attach to an existing DSH session after a Host restart and wait for its current turn to
+   * settle WITHOUT sending a new prompt. Returns null when the session cannot be resolved, is not
+   * in the project workspace, or its working directory cannot be bound.
+   */
+  async attach({ agent = 'dsh', sessionId, cwd, project = null, signal, onProgress, onSession } = {}) {
+    if (agent !== 'dsh' || !sessionId) return null;
+    let controller;
+    try {
+      controller = this._controller();
+    } catch {
+      return null;
+    }
+    const controllerSignal = signal ?? new AbortController().signal;
+    const agentHandle = await this._resolveAgent(controller, sessionId);
+    if (!agentHandle) return null;
+    if (project) {
+      const workspaceRegistry = await this._service(this.getWorkspaceRegistry);
+      const workspace = await this._projectWorkspace(project, workspaceRegistry);
+      const inWorkspace = await this._sessionInWorkspace({
+        registry: workspaceRegistry,
+        workspace,
+        sessionId,
+      });
+      if (!inWorkspace) return null;
+    }
+    if (cwd && !(await this._bindWorkingDirectory(agentHandle, cwd, controllerSignal))) return null;
+    if (typeof onSession === 'function') {
+      try {
+        await onSession(sessionId);
+      } catch {
+        /* callback errors must not break monitoring */
+      }
+    }
+    const startedAt = Date.now();
+    let assistantSteps = 0;
+    let lastAssistantSeq = -1;
+    let inputRounds = 0;
+    // A short wait window lets progress flow while we monitor a long external turn.
+    const waitTimeoutMs =
+      typeof onProgress === 'function' ? Math.min(this.waitTimeoutMs, this.progressIntervalMs) : this.waitTimeoutMs;
+    for (;;) {
+      if (controllerSignal.aborted) throw abortError();
+      let result;
+      try {
+        result = await controller.wait({ sessionId, timeoutMs: waitTimeoutMs, maxMessages: 30 }, controllerSignal);
+      } catch (error) {
+        if (controllerSignal.aborted) throw abortError();
+        throw new Error(
+          `恢复会话监控失败：${sanitizeMessage(error instanceof Error ? error.message : String(error))}`,
+          { cause: error },
+        );
+      }
+      const reason = result?.reason ?? 'idle';
+      const state = result?.state ?? null;
+      if (typeof onProgress === 'function') {
+        const records = Array.isArray(result?.output?.records) ? result.output.records : [];
+        let newestSeq = lastAssistantSeq;
+        for (const record of records) {
+          const seq = Number(record?.event?.seq ?? record?.seq);
+          if (Number.isFinite(seq) && seq > lastAssistantSeq) {
+            assistantSteps += 1;
+            if (seq > newestSeq) newestSeq = seq;
+          }
+        }
+        if (newestSeq > lastAssistantSeq) lastAssistantSeq = newestSeq;
+        try {
+          await onProgress({
+            reason,
+            state,
+            cursor: Number.isFinite(state?.cursor) ? state.cursor : null,
+            steps: assistantSteps,
+            elapsedMs: Math.max(0, Date.now() - startedAt),
+          });
+        } catch {
+          /* ignore */
+        }
+      }
+      if (reason === 'timeout') continue;
+      if (reason === 'idle') break;
+      if (reason === 'input-required') {
+        inputRounds += 1;
+        if (inputRounds > this.maxInputRounds) {
+          const stored = this.reportStore?.take?.(sessionId) ?? (await this._readFileReport(cwd));
+          const mapped = reportToResult(sessionId, stored, { sessionReused: true });
+          return {
+            ...mapped,
+            outcome: 'blocked',
+            error: '会话重启后在等待人工输入，已安全结束本次等待；请补充信息后重试',
+          };
+        }
+        await sleep(this.inputRetryDelayMs, controllerSignal);
+        continue;
+      }
+      break;
+    }
+    const report = this.reportStore?.take?.(sessionId) ?? (await this._readFileReport(cwd));
+    return reportToResult(sessionId, report, { sessionReused: true });
+  }
+
+  async _readFileReport(cwd) {
+    if (!cwd) return null;
+    try {
+      return await this.resultFileReader(cwd);
+    } catch {
+      return null;
+    }
   }
 
   /** Cancel a running DSH session (best effort). */

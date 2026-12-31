@@ -48,6 +48,25 @@ export function ClarifyView({ iteration }: { iteration: Iteration }) {
     );
   }
 
+  if (stage.status === 'running' && iteration.tasks.length === 0) {
+    return (
+      <>
+        <SimpleSummary
+          kicker="需求澄清 · Agent 运行中"
+          title="正在读取 PRD 并拆解任务…"
+          description="进度显示在流程导航下方；完成后任务清单会出现在这里，由你逐条审批。"
+        />
+        <section className="panel mt14">
+          <div className="panel-body">
+            <div className="caption">
+              本阶段只读取 PRD 与项目代码，不修改任何文件。PRD 由 Agent 直接读取链接中的最新正文。
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
       <SimpleSummary
@@ -217,9 +236,8 @@ export function ClarifyView({ iteration }: { iteration: Iteration }) {
       ) : null}
 
       <div className="subtle-note mt14">
-        <FileText size={13} aria-hidden /> PRD：{iteration.prd.title ?? '已快照'} · 已快照 | Agent：{iteration.agent} |
-        分支：
-        {iteration.developmentBranch}
+        <FileText size={13} aria-hidden /> PRD：{iteration.prd.title ?? iteration.prd.url} · 由 Agent 现场读取 | Agent：
+        {iteration.agent} | 分支：{iteration.developmentBranch}
       </div>
     </>
   );
