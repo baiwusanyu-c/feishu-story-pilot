@@ -60,15 +60,7 @@ function ReminderToast() {
         <br />
         点击回到对应流程节点。
       </div>
-      <div className="toast-actions">
-        <ActionButton
-          tone="primary"
-          size="sm"
-          onClick={() => void actions.reminderAction()}
-          data-testid="reminder-action"
-        >
-          {reminder.actionLabel || '查看'}
-        </ActionButton>
+      <div className="toast-actions fsp-action-row">
         <ActionButton
           tone="clear"
           size="sm"
@@ -76,6 +68,14 @@ function ReminderToast() {
           data-testid="reminder-later"
         >
           稍后处理
+        </ActionButton>
+        <ActionButton
+          tone="primary"
+          size="sm"
+          onClick={() => void actions.reminderAction()}
+          data-testid="reminder-action"
+        >
+          {reminder.actionLabel || '查看'}
         </ActionButton>
       </div>
     </aside>

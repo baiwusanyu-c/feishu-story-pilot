@@ -251,7 +251,7 @@ export function WizardPage() {
                     <span>飞书项目接口 · 我参与的需求</span>
                     <button
                       type="button"
-                      className="quiet-link fsp-plain-btn"
+                      className="quiet-link fsp-plain-btn fsp-divider-action"
                       onClick={() => void actions.loadMyStories(project.id)}
                       disabled={wizard.storiesLoading}
                     >

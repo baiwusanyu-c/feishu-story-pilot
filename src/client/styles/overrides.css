@@ -3089,6 +3089,7 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
 
   .fsp-root .head-actions {
     width: 100%;
+    justify-content: flex-end;
   }
 
   .fsp-bug-id {
@@ -3610,6 +3611,7 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     width: 100%;
   }
 
@@ -4855,6 +4857,44 @@ body[data-ds-dark-theme] :where(.fsp-root, .fsp-scope) .crumb-home:hover,
 .fsp-scope .fsp-skill-actions .fsp-skill-action-btn svg {
   width: 12px;
   height: 12px;
+}
+
+/* Connector rows: 32px compact glass controls with the kit's own spacing. The secondary
+   action is tinted because a flat white panel gives clear glass nothing to bend. */
+.fsp-connector-actions {
+  flex: none;
+  gap: 8px;
+}
+
+.fsp-root .fsp-connector-test-btn,
+.fsp-scope .fsp-connector-test-btn {
+  border: 1px solid var(--fsp-glass-btn-border);
+  background: var(--fsp-glass-panel-strong);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The host button reset inherits the footer's 11.5px caption size; keep the kit's 13px sm label. */
+.fsp-root .fsp-connector-actions .fsp-gbtn,
+.fsp-scope .fsp-connector-actions .fsp-gbtn {
+  font-size: 13px;
+}
+
+/* Button groups sit on the trailing edge of their section. */
+.fsp-root :is(.row, .side-actions, .toast-actions, .rc-foot).fsp-action-row,
+.fsp-scope :is(.row, .side-actions, .toast-actions, .rc-foot).fsp-action-row {
+  justify-content: flex-end;
+}
+
+/* Keep a divider's inline action at the trailing edge, after the rule. */
+.fsp-root .divider-title > .fsp-divider-action,
+.fsp-scope .divider-title > .fsp-divider-action {
+  order: 3;
+}
+
+@media (max-width: 700px) {
+  .fsp-root .fsp-cred-section-head .fsp-cred-import-btn {
+    align-self: flex-end;
+  }
 }
 
 /* Agent status card inside the connectors grid. */

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bell, Info, KeyRound, Layers, Pencil, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { Bell, Info, KeyRound, Layers, Pencil, PlugZap, Settings2, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { ActionButton } from '../components/ActionButton';
 import { Chip } from '../components/Chip';
 import { Crumb, PageHeader } from '../components/PageHeader';
@@ -101,23 +101,27 @@ function ConnectorsSection() {
                       ? ` · Git push ${connector.gitPushOk ? '✓' : connector.gitPushOk === false ? '✗' : '未验证'}`
                       : ''}
                   </span>
-                  <span className="right row">
-                    <button
-                      type="button"
-                      className="quiet-link fsp-plain-btn"
+                  <span className="right row fsp-connector-actions">
+                    <GlassButton
+                      size="sm"
+                      material="tinted"
+                      className="fsp-gbtn fsp-connector-test-btn"
+                      icon={<PlugZap aria-hidden />}
+                      iconPosition="start"
                       onClick={() => void actions.verifyConnector(connector.kind)}
                       data-testid={`verify-connector-${connector.kind}`}
                     >
                       测试
-                    </button>
-                    <button
-                      type="button"
-                      className="quiet-link fsp-plain-btn"
+                    </GlassButton>
+                    <ActionButton
+                      tone="primary"
+                      size="sm"
+                      icon={<Settings2 aria-hidden />}
                       onClick={() => actions.openCredentialDialog(connector.kind)}
                       data-testid={`configure-connector-${connector.kind}`}
                     >
                       配置
-                    </button>
+                    </ActionButton>
                   </span>
                 </div>
               </div>
@@ -133,15 +137,16 @@ function ConnectorsSection() {
             </p>
             <div className="conn-foot">
               <span>Codex / Claude Code / DSH</span>
-              <span className="right row">
-                <button
-                  type="button"
-                  className="quiet-link is-primary fsp-plain-btn"
+              <span className="right row fsp-connector-actions">
+                <ActionButton
+                  tone="primary"
+                  size="sm"
+                  icon={<Settings2 aria-hidden />}
                   onClick={() => actions.openAgentConfigDialog()}
                   data-testid="configure-agent"
                 >
-                  配置指引 →
-                </button>
+                  配置指引
+                </ActionButton>
               </span>
             </div>
           </div>
@@ -319,18 +324,7 @@ function SelfCheckSection() {
             />
           </div>
           {!roundsValid ? <div className="caption error-text mt6">最大轮次必须是 1–10 的整数</div> : null}
-          <div className="side-actions">
-            <ActionButton
-              tone="primary"
-              size="sm"
-              loading={saving}
-              disabled={!roundsValid}
-              icon={<Sparkles size={13} aria-hidden />}
-              onClick={() => void save()}
-              data-testid="save-global-defaults"
-            >
-              保存全局自检配置
-            </ActionButton>
+          <div className="side-actions fsp-action-row">
             <button
               type="button"
               className="quiet-link fsp-plain-btn"
@@ -342,6 +336,17 @@ function SelfCheckSection() {
             >
               恢复内置默认
             </button>
+            <ActionButton
+              tone="primary"
+              size="sm"
+              loading={saving}
+              disabled={!roundsValid}
+              icon={<Sparkles size={13} aria-hidden />}
+              onClick={() => void save()}
+              data-testid="save-global-defaults"
+            >
+              保存全局自检配置
+            </ActionButton>
           </div>
           <div className="caption mt10">
             解析优先级：任务级 &gt; 项目级 &gt; 全局自定义 &gt; 内置模板；内置模板：
@@ -391,7 +396,7 @@ function RemindersSection() {
               onChange={(next) => void actions.toggleNotifications(next)}
             />
           </div>
-          <div className="row mt12">
+          <div className="row fsp-action-row mt12">
             <button type="button" className="quiet-link is-primary fsp-plain-btn" onClick={() => actions.goReminders()}>
               打开提醒中心 →
             </button>

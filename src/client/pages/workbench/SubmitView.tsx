@@ -152,7 +152,15 @@ export function SubmitView({ iteration }: { iteration: Iteration }) {
                   <span>Mock 回收状态、API 来源与验证证据。</span>
                 </div>
               </div>
-              <div className="side-actions">
+              <div className="side-actions fsp-action-row">
+                <button
+                  type="button"
+                  className="quiet-link fsp-plain-btn"
+                  onClick={() => void actions.openLog(iteration.id, '迭代日志', 'iteration.json')}
+                  data-testid="open-submit-log"
+                >
+                  打开本地日志
+                </button>
                 <ActionButton
                   tone="primary"
                   size="sm"
@@ -164,14 +172,6 @@ export function SubmitView({ iteration }: { iteration: Iteration }) {
                 >
                   {created ? '已创建' : platform === 'github' ? '创建 PR' : '创建 MR'} →
                 </ActionButton>
-                <button
-                  type="button"
-                  className="quiet-link fsp-plain-btn"
-                  onClick={() => void actions.openLog(iteration.id, '迭代日志', 'iteration.json')}
-                  data-testid="open-submit-log"
-                >
-                  打开本地日志
-                </button>
               </div>
             </div>
           </section>

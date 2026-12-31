@@ -96,7 +96,7 @@ export function RecoveryView({ iteration }: { iteration: Iteration }) {
             打开弹窗后，粘贴飞书云文档链接，或选择 Apifox / 云效 / 本地 Markdown 获取方式；保存后先重跑 API
             实现，再根据重跑结果对项目代码做一次完整修改，而不只改 API 文件。
           </p>
-          <div className="rc-foot">
+          <div className="rc-foot fsp-action-row">
             <button
               type="button"
               className="quiet-link fsp-plain-btn"

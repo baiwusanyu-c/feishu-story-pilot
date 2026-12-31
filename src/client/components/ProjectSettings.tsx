@@ -325,16 +325,7 @@ function ProjectSettingsBody({
                     data-testid="project-apifox-branch"
                   />
                 </FormField>
-                <div className="row">
-                  <ActionButton
-                    tone="primary"
-                    size="sm"
-                    loading={Boolean(state.busy[`project-apifox:${project.id}`])}
-                    onClick={() => void saveApifox()}
-                    data-testid="project-apifox-save"
-                  >
-                    保存并测试 Apifox
-                  </ActionButton>
+                <div className="row fsp-action-row">
                   <ActionButton
                     tone="clear"
                     size="sm"
@@ -343,6 +334,15 @@ function ProjectSettingsBody({
                     data-testid="project-apifox-test"
                   >
                     测试连接
+                  </ActionButton>
+                  <ActionButton
+                    tone="primary"
+                    size="sm"
+                    loading={Boolean(state.busy[`project-apifox:${project.id}`])}
+                    onClick={() => void saveApifox()}
+                    data-testid="project-apifox-save"
+                  >
+                    保存并测试 Apifox
                   </ActionButton>
                 </div>
               </div>
