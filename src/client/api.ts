@@ -4,6 +4,9 @@ import {
   type ApiDocsInput,
   type ConnectorKind,
   type CreateIterationInput,
+  type FeishuNodeListResult,
+  type FeishuSpaceListResult,
+  type FeishuStoryListResult,
   type Iteration,
   type NotificationRecord,
   type Project,
@@ -203,6 +206,7 @@ export function createHttpStoryPilotApi(options: HttpStoryPilotApiOptions = {}):
 
     probeProject: (path) => call<ProjectProbe>('probeProject', [path]),
     addProject: (path, title) => call<Project>('addProject', [path, title]),
+    refreshProject: (projectId) => call<Project>('refreshProject', [projectId]),
     removeProject: async (id) => {
       await call<void>('removeProject', [id]);
     },
@@ -217,9 +221,16 @@ export function createHttpStoryPilotApi(options: HttpStoryPilotApiOptions = {}):
       ),
     pickReferenceFiles: (projectId: string) =>
       call<{ ok: boolean; files: string[]; cancelled?: boolean }>('pickReferenceFiles', [projectId]),
+    pickMarkdownFile: (projectId: string) =>
+      call<{ ok: boolean; file: string | null; cancelled?: boolean }>('pickMarkdownFile', [projectId]),
     saveBinding: (projectId, input: ProjectBindingInput) => call<Project>('saveBinding', [projectId, input]),
     verifyBinding: (projectId) => call<VerifyResult>('verifyBinding', [projectId]),
     loadMyStories: (projectId) => call<RemoteStory[]>('loadMyStories', [projectId]),
+    listFeishuSpaces: (projectId) => call<FeishuSpaceListResult>('listFeishuSpaces', [projectId]),
+    listFeishuStories: (projectId, projectKey) =>
+      call<FeishuStoryListResult>('listFeishuStories', [projectId, projectKey]),
+    listFeishuWorkItemNodes: (projectId, projectKey, workItemId) =>
+      call<FeishuNodeListResult>('listFeishuWorkItemNodes', [projectId, projectKey, workItemId]),
 
     createIteration: (input: CreateIterationInput) => call<Iteration>('createIteration', [input]),
     cancelIteration: (id) => call<Iteration>('cancelIteration', [id]),

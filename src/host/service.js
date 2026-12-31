@@ -128,17 +128,20 @@ function normalizeReferenceFiles(value) {
   return [...new Set(value.map((item) => String(item ?? '').trim()).filter(Boolean))];
 }
 
-/** Open the OS file chooser for project reference files (Windows native dialog). */
-async function defaultPickFiles(execFileImpl = execFileAsync) {
+/** Open the OS file chooser for project files (Windows native dialog). */
+async function defaultPickFiles(execFileImpl = execFileAsync, options = {}) {
+  const { title = '选择参考文件', multi = true, markdownOnly = false } = options;
   if (process.platform !== 'win32') {
-    throw new StoryPilotError('picker_unavailable', '当前系统暂不支持原生文件选择器，请手动填写参考文件路径');
+    throw new StoryPilotError('picker_unavailable', '当前系统暂不支持原生文件选择器，请手动填写文件路径');
   }
+  const safeTitle = String(title).replace(/'/g, "''");
   const script = [
     '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8',
     'Add-Type -AssemblyName System.Windows.Forms',
     '$dialog = New-Object System.Windows.Forms.OpenFileDialog',
-    '$dialog.Multiselect = $true',
-    "$dialog.Title = '选择参考文件'",
+    `$dialog.Multiselect = ${multi ? '$true' : '$false'}`,
+    `$dialog.Title = '${safeTitle}'`,
+    ...(markdownOnly ? ["$dialog.Filter = 'Markdown 文档 (*.md;*.markdown)|*.md;*.markdown|所有文件 (*.*)|*.*'"] : []),
     'if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $dialog.FileNames -join [Environment]::NewLine }',
   ].join('; ');
   const { stdout } = await execFileImpl('powershell.exe', ['-NoProfile', '-STA', '-Command', script], {
@@ -615,6 +618,32 @@ export class StoryPilotService {
     return this._projectView(created, this.registry.state);
   }
 
+  /** Re-probe the local repository and refresh its branch list / dirty state in the registry. */
+  async refreshProject(projectId) {
+    const project = this._requireProject(this.registry.state, projectId);
+    const probe = await this.probeProject(project.path);
+    let updated;
+    await this.registry.mutate((draft) => {
+      const target = this._requireProject(draft, projectId);
+      target.platform = probe.platform;
+      target.remoteUrl = probe.remoteUrl;
+      target.remoteHost = probe.remoteHost;
+      target.org = probe.org ?? target.org ?? null;
+      target.repo = probe.repo ?? target.repo ?? null;
+      target.trellisOk = probe.trellisOk;
+      target.trellisVersion = probe.trellisVersion ?? null;
+      target.trellisWarnings = probe.trellisWarnings ?? [];
+      target.defaultBranch = probe.defaultBranch ?? target.defaultBranch ?? 'main';
+      target.currentBranch = probe.currentBranch ?? null;
+      target.branches = probe.branches ?? [];
+      target.dirty = Boolean(probe.dirty);
+      target.dirtySummary = probe.dirtySummary ?? null;
+      target.updatedAt = this._nowIso();
+      updated = target;
+    });
+    return this._projectView(updated, this.registry.state);
+  }
+
   async removeProject(id) {
     await this.registry.mutate((draft) => {
       const project = this._requireProject(draft, id);
@@ -841,15 +870,20 @@ export class StoryPilotService {
     }
   }
 
-  /** Open the native file chooser and return project-relative (or absolute) reference paths. */
-  async pickReferenceFiles(projectId) {
+  _normalizePickedPath(project, raw) {
+    const abs = path.resolve(String(raw));
+    const rel = path.relative(project.path, abs);
+    return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : abs;
+  }
+
+  async _pickLocalFiles(projectId, options = {}) {
     const project = this._requireProject(this.registry.state, projectId);
     let picked;
     try {
       picked =
         typeof this.overrides.pickFiles === 'function'
-          ? await this.overrides.pickFiles({ project, config: this.config })
-          : await defaultPickFiles();
+          ? await this.overrides.pickFiles({ project, config: this.config, ...options })
+          : await defaultPickFiles(this.execFileImpl ?? execFileAsync, options);
     } catch (error) {
       if (error instanceof StoryPilotError) throw error;
       const stderr = String(error?.stderr ?? '').trim();
@@ -857,21 +891,42 @@ export class StoryPilotService {
       const reason = stderr.split(/\r?\n/).find(Boolean) || (error?.killed ? '等待选择超时' : fallback);
       throw new StoryPilotError('picker_unavailable', `无法打开系统文件选择器：${sanitizeMessage(reason)}`);
     }
+    const list = Array.isArray(picked) ? picked : picked ? [picked] : [];
+    return { project, picked: list };
+  }
+
+  /** Open the native file chooser and return project-relative (or absolute) reference paths. */
+  async pickReferenceFiles(projectId) {
+    const { project, picked } = await this._pickLocalFiles(projectId);
     const files = [];
-    for (const raw of Array.isArray(picked) ? picked : []) {
-      const abs = path.resolve(String(raw));
-      const rel = path.relative(project.path, abs);
-      const normalized = rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : abs;
+    for (const raw of picked) {
+      const normalized = this._normalizePickedPath(project, raw);
       if (normalized && !files.includes(normalized)) files.push(normalized);
     }
     return { ok: true, files, cancelled: files.length === 0 };
   }
 
+  /** Open a single-file Markdown picker and return the selected path for a local-md API source. */
+  async pickMarkdownFile(projectId) {
+    const { project, picked } = await this._pickLocalFiles(projectId, {
+      purpose: 'api-doc',
+      title: '选择本地 Markdown 文档',
+      multi: false,
+      markdownOnly: true,
+    });
+    const file = picked.length ? this._normalizePickedPath(project, picked[0]) : null;
+    return { ok: true, file, cancelled: !file };
+  }
+
   async saveBinding(projectId, input = {}) {
     const state = this.registry.state;
-    const project = this._requireProject(state, projectId);
-    if (!input || !input.connectorId || !input.projectKey || !input.devNodeId) {
-      throw new StoryPilotError('invalid_binding', '飞书项目连接器、空间与开发联调节点都必须填写');
+    this._requireProject(state, projectId);
+    const connectorId = String(input?.connectorId ?? '').trim();
+    const projectKey = String(input?.projectKey ?? '').trim();
+    const devNodeId = String(input?.devNodeId ?? '').trim();
+    const sampleWorkItemId = input?.sampleWorkItemId ? String(input.sampleWorkItemId).trim() : null;
+    if (!connectorId || !projectKey || !devNodeId) {
+      throw new StoryPilotError('invalid_binding', '飞书项目连接器、空间与开发联调节点都必须选择');
     }
     if (!(await this._connectorConfigured('feishuProject'))) {
       throw new StoryPilotError('connector_unconfigured', NOT_CONFIGURED_MESSAGES.feishuProject);
@@ -888,31 +943,62 @@ export class StoryPilotService {
       );
     }
     if (!verify?.ok) throw new StoryPilotError('binding_verify_failed', '飞书项目连接验证失败，请检查凭证与空间权限');
-    let devNodeName = input.devNodeName ?? null;
+    const spaces = Array.isArray(verify.spaces) ? verify.spaces : [];
+    const space = spaces.length
+      ? spaces.find((item) => item.id === projectKey || item.simpleName === projectKey || item.name === projectKey)
+      : null;
+    if (spaces.length && !space) {
+      throw new StoryPilotError('binding_space_forbidden', '所选飞书空间不在当前凭证的有权限列表中，请重新选择');
+    }
+    let projectName = input.projectName ? String(input.projectName) : null;
+    let projectSimpleName = input.projectSimpleName ? String(input.projectSimpleName) : null;
+    if (space) {
+      projectName = space.name ?? projectName;
+      projectSimpleName = space.simpleName ?? projectSimpleName;
+    }
+    let devNodeName = input.devNodeName ? String(input.devNodeName) : null;
     if (typeof client.getDevNode === 'function') {
+      let node = null;
       try {
-        const node = await client.getDevNode({ projectKey: input.projectKey, devNodeId: input.devNodeId });
-        if (node?.name) devNodeName = node.name;
-      } catch {
-        /* node lookup is best effort; a readable space is enough to save */
+        node = await client.getDevNode({
+          projectKey,
+          devNodeId,
+          ...(sampleWorkItemId ? { workItemId: sampleWorkItemId } : {}),
+        });
+      } catch (error) {
+        if (sampleWorkItemId) {
+          throw new StoryPilotError(
+            'binding_node_not_found',
+            `无法读取所选迭代的开发联调节点：${sanitizeMessage(error?.message ?? error)}`,
+          );
+        }
+        /* Legacy best effort: without a selected iteration a readable space is enough to save. */
+      }
+      if (node?.name) devNodeName = node.name;
+      if (sampleWorkItemId && node && node.ok === false) {
+        throw new StoryPilotError('binding_node_not_found', node.message ?? '所选迭代中找不到开发联调节点，请重新选择');
+      }
+      if (sampleWorkItemId && !node) {
+        throw new StoryPilotError('binding_node_not_found', '所选迭代中找不到开发联调节点，请重新选择');
       }
     }
     let updated;
     await this.registry.mutate((draft) => {
       const target = this._requireProject(draft, projectId);
       target.binding = {
-        connectorId: String(input.connectorId),
+        connectorId,
         accountLabel: input.accountLabel ? String(input.accountLabel) : 'chenzhihui',
-        projectKey: String(input.projectKey),
-        projectName: input.projectName ? String(input.projectName) : null,
-        devNodeId: String(input.devNodeId),
+        projectKey,
+        projectName,
+        projectSimpleName,
+        devNodeId,
         devNodeName,
+        sampleWorkItemId,
         verifiedAt: this._nowIso(),
       };
       target.updatedAt = this._nowIso();
       updated = target;
     });
-    void project;
     return clone(updated);
   }
 
@@ -941,6 +1027,7 @@ export class StoryPilotService {
           node = await client.getDevNode({
             projectKey: project.binding.projectKey,
             devNodeId: project.binding.devNodeId,
+            ...(project.binding.sampleWorkItemId ? { workItemId: project.binding.sampleWorkItemId } : {}),
           });
         } catch {
           node = null;
@@ -996,6 +1083,86 @@ export class StoryPilotService {
         activeIterationId: iteration?.status === 'active' ? iteration.id : null,
       };
     });
+  }
+
+  /** List Feishu spaces visible to the configured connector credential. */
+  async listFeishuSpaces(projectId) {
+    this._requireProject(this.registry.state, projectId);
+    if (!(await this._connectorConfigured('feishuProject'))) {
+      return { ok: false, message: NOT_CONFIGURED_MESSAGES.feishuProject, spaces: [] };
+    }
+    const client = await this.getFeishuProjectClient(projectId);
+    if (!client || typeof client.listSpaces !== 'function') {
+      return { ok: false, message: NOT_CONFIGURED_MESSAGES.feishuProject, spaces: [] };
+    }
+    try {
+      const spaces = await client.listSpaces();
+      const normalized = (Array.isArray(spaces) ? spaces : [])
+        .map((space) => ({
+          id: String(space?.id ?? ''),
+          name: space?.name ?? null,
+          simpleName: space?.simpleName ?? space?.simple_name ?? null,
+        }))
+        .filter((space) => space.id);
+      return { ok: true, message: `读取到 ${normalized.length} 个有权限的空间`, spaces: normalized };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `读取飞书空间失败：${sanitizeMessage(error?.message ?? error)}`,
+        spaces: [],
+      };
+    }
+  }
+
+  /** List the stories/iterations the current account participates in within one space. */
+  async listFeishuStories(projectId, projectKey) {
+    this._requireProject(this.registry.state, projectId);
+    const key = String(projectKey ?? '').trim();
+    if (!key) return { ok: false, message: '请先选择飞书空间', stories: [] };
+    if (!(await this._connectorConfigured('feishuProject'))) {
+      return { ok: false, message: NOT_CONFIGURED_MESSAGES.feishuProject, stories: [] };
+    }
+    const client = await this.getFeishuProjectClient(projectId);
+    if (!client || typeof client.loadMyStories !== 'function') {
+      return { ok: false, message: NOT_CONFIGURED_MESSAGES.feishuProject, stories: [] };
+    }
+    try {
+      const stories = await client.loadMyStories(key);
+      const list = Array.isArray(stories) ? stories : [];
+      return { ok: true, message: `读取到 ${list.length} 条我参与的迭代 / 需求`, stories: list };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `读取参与迭代失败：${sanitizeMessage(error?.message ?? error)}`,
+        stories: [],
+      };
+    }
+  }
+
+  /** List the workflow nodes of one work item so the binding can pick the dev-integration node. */
+  async listFeishuWorkItemNodes(projectId, projectKey, workItemId) {
+    this._requireProject(this.registry.state, projectId);
+    const key = String(projectKey ?? '').trim();
+    const workItem = String(workItemId ?? '').trim();
+    if (!key || !workItem) return { ok: false, message: '请先选择飞书空间与迭代 / 需求', nodes: [] };
+    if (!(await this._connectorConfigured('feishuProject'))) {
+      return { ok: false, message: NOT_CONFIGURED_MESSAGES.feishuProject, nodes: [] };
+    }
+    const client = await this.getFeishuProjectClient(projectId);
+    if (!client || typeof client.listWorkItemNodes !== 'function') {
+      return { ok: false, message: '当前飞书项目 MCP 未提供节点查询能力', nodes: [] };
+    }
+    try {
+      const nodes = await client.listWorkItemNodes({ projectKey: key, workItemId: workItem });
+      const list = Array.isArray(nodes) ? nodes : [];
+      return { ok: true, message: `读取到 ${list.length} 个工作流节点`, nodes: list };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `读取开发联调节点失败：${sanitizeMessage(error?.message ?? error)}`,
+        nodes: [],
+      };
+    }
   }
 
   /* -------------------------------------------------------------- connector clients */
@@ -1253,7 +1420,7 @@ export class StoryPilotService {
         title,
         url: input.url
           ? String(input.url)
-          : `https://project.feishu.cn/${target.binding?.projectKey ?? 'project'}/story/detail/${workItemId}`,
+          : `https://project.feishu.cn/${target.binding?.projectSimpleName ?? target.binding?.projectKey ?? 'project'}/story/detail/${workItemId}`,
         prd,
         agent,
         status: 'active',
@@ -2368,6 +2535,11 @@ export class StoryPilotService {
     return {
       ok: true,
       rev: state.rev,
+      capabilities: {
+        bindingOptions: typeof this.listFeishuSpaces === 'function',
+        branchRefresh: typeof this.refreshProject === 'function',
+        localMarkdownPicker: typeof this.pickMarkdownFile === 'function',
+      },
       iterations: iterations.map((iteration) => {
         const waiting = Object.values(iteration.stages ?? {}).some((stage) => stage?.status === 'waiting');
         return {
@@ -2414,11 +2586,15 @@ export class StoryPilotService {
 const INVOKABLE = new Set([
   'probeProject',
   'addProject',
+  'refreshProject',
   'removeProject',
   'updateProjectConfig',
   'saveBinding',
   'verifyBinding',
   'loadMyStories',
+  'listFeishuSpaces',
+  'listFeishuStories',
+  'listFeishuWorkItemNodes',
   'createIteration',
   'cancelIteration',
   'getIteration',
@@ -2454,6 +2630,7 @@ const INVOKABLE = new Set([
   'verifyProjectApifox',
   'listProjectApifoxProjects',
   'pickReferenceFiles',
+  'pickMarkdownFile',
   'importGlobalFeishu',
   'sendTestNotification',
   'previewSkillUpload',

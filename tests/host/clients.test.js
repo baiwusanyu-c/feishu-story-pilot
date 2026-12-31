@@ -720,6 +720,68 @@ describe('FeishuProjectClient — dev node lookup', () => {
   });
 });
 
+describe('FeishuProjectClient — workflow node listing', () => {
+  it('lists every workflow node from the real get_node_detail payload', async () => {
+    const server = toolServer({
+      get_node_detail: () =>
+        toolPayload({
+          workflow_template: { template_id: 2219778 },
+          list: [
+            {
+              basic: {
+                node_uuid: 'node_state_16_712374811',
+                node_key: 'state_16',
+                name: '技术设计评审',
+                status: 'doing',
+              },
+            },
+            {
+              basic: {
+                node_uuid: 'node_state_6_712374811',
+                node_key: 'state_6',
+                name: '开发联调',
+                status: 'not_started',
+              },
+            },
+          ],
+        }),
+    });
+    const client = new FeishuProjectClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
+    expect(await client.listWorkItemNodes({ projectKey: 'p1', workItemId: '712374811' })).toEqual([
+      { id: 'node_state_16_712374811', key: 'state_16', name: '技术设计评审', status: 'doing' },
+      { id: 'node_state_6_712374811', key: 'state_6', name: '开发联调', status: 'not_started' },
+    ]);
+    const call = server.requests.find((request) => request.body?.params?.name === 'get_node_detail');
+    expect(call.body.params.arguments).toEqual({
+      project_key: 'p1',
+      work_item_id: '712374811',
+      node_id_list: ['_all'],
+    });
+  });
+
+  it('normalizes alternate node payloads, skips nameless entries and returns empty for missing args', async () => {
+    const server = toolServer({
+      get_node_detail: () =>
+        toolPayload({
+          node_info: {
+            nodes: [
+              { node_id: 'dev-node-1', node_name: '开发联调', state: 'doing' },
+              { node_id: 'missing-name' },
+              { state_key: 'state_8', state_name: '提测' },
+            ],
+          },
+        }),
+    });
+    const client = new FeishuProjectClient({ token: 't', fetchImpl: server.fetchImpl, retryDelayMs: 0 });
+    expect(await client.listWorkItemNodes({ projectKey: 'p1', workItemId: '712374811' })).toEqual([
+      { id: 'dev-node-1', key: 'dev-node-1', name: '开发联调', status: 'doing' },
+      { id: 'state_8', key: 'state_8', name: '提测', status: null },
+    ]);
+    expect(await client.listWorkItemNodes({})).toEqual([]);
+    expect(await client.listWorkItemNodes({ projectKey: 'p1' })).toEqual([]);
+  });
+});
+
 describe('FeishuProjectClient — findExistingDevTask / createDevTask', () => {
   const STORY_ID = '712374812';
   const STORY_URL = 'https://project.feishu.cn/chapanda_project/story/detail/712374812';

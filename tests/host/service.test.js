@@ -145,10 +145,115 @@ describe('StoryPilotService — projects & defaults', () => {
     expect((await service.verifyBinding(project.id)).ok).toBe(false);
   });
 
+  it('refreshes project branches from git and updates the snapshot', async () => {
+    const { service, project, git } = await createTestHost();
+    git.branches.push('dev-v2.8-next');
+    const refreshed = await service.refreshProject(project.id);
+    expect(refreshed.branches).toContain('dev-v2.8-next');
+    const snapshotProject = service.getSnapshot().projects.find((item) => item.id === project.id);
+    expect(snapshotProject.branches).toContain('dev-v2.8-next');
+    await expect(service.refreshProject('missing')).rejects.toMatchObject({ code: 'project_not_found' });
+    git.failProbe = new Error('git probe exploded');
+    await expect(service.refreshProject(project.id)).rejects.toMatchObject({ code: 'not_git_repo' });
+  });
+
   it('verifyBinding reports missing binding and unconfigured connector', async () => {
     const { service, project } = await createTestHost({ seedBinding: false });
     expect(await service.verifyBinding(project.id)).toMatchObject({ ok: false, status: 'unconfigured' });
     await expect(service.loadMyStories(project.id)).rejects.toMatchObject({ code: 'binding_missing' });
+  });
+
+  it('lists authorized spaces, participating iterations and workflow nodes, then saves the node key', async () => {
+    const { service, project, feishu } = await createTestHost({ seedBinding: false });
+    await service.saveCredential('feishuProject', { value: 'token-abcdef', storageMode: 'dsh' });
+    const spaces = await service.listFeishuSpaces(project.id);
+    expect(spaces).toMatchObject({ ok: true });
+    expect(spaces.spaces).toEqual([{ id: 'chapanda_project', name: 'Chapanda 前端', simpleName: 'chapanda_project' }]);
+    const stories = await service.listFeishuStories(project.id, 'chapanda_project');
+    expect(stories.ok).toBe(true);
+    expect(stories.stories.map((story) => story.workItemId)).toEqual(['712374811', '712374812']);
+    const nodes = await service.listFeishuWorkItemNodes(project.id, 'chapanda_project', '712374811');
+    expect(nodes).toMatchObject({ ok: true });
+    expect(nodes.nodes.find((node) => node.name === '开发联调')).toEqual({
+      id: 'node_state_6_712374811',
+      key: 'state_6',
+      name: '开发联调',
+      status: 'not_started',
+    });
+    const bound = await service.saveBinding(project.id, {
+      connectorId: 'feishuProject',
+      projectKey: 'chapanda_project',
+      devNodeId: 'state_6',
+      devNodeName: '手填会被覆盖',
+      sampleWorkItemId: '712374811',
+    });
+    expect(bound.binding).toMatchObject({
+      projectKey: 'chapanda_project',
+      projectName: 'Chapanda 前端',
+      projectSimpleName: 'chapanda_project',
+      devNodeId: 'state_6',
+      devNodeName: '开发联调',
+      sampleWorkItemId: '712374811',
+    });
+    expect(feishu.calls).toContainEqual(['getDevNode', 'chapanda_project', 'state_6', '712374811']);
+    const verify = await service.verifyBinding(project.id);
+    expect(verify).toMatchObject({ ok: true, status: 'connected' });
+    expect(verify.detail).toContain('Chapanda 前端 · 开发联调');
+
+    await expect(
+      service.saveBinding(project.id, {
+        connectorId: 'feishuProject',
+        projectKey: 'unknown_space',
+        devNodeId: 'state_6',
+        sampleWorkItemId: '712374811',
+      }),
+    ).rejects.toMatchObject({ code: 'binding_space_forbidden' });
+
+    await expect(service.listFeishuSpaces('missing')).rejects.toMatchObject({ code: 'project_not_found' });
+    expect(await service.listFeishuStories(project.id, '')).toMatchObject({ ok: false, stories: [] });
+    expect(await service.listFeishuWorkItemNodes(project.id, 'chapanda_project', '')).toMatchObject({
+      ok: false,
+      nodes: [],
+    });
+  });
+
+  it('rejects a binding when the chosen node cannot be resolved in the selected iteration', async () => {
+    const { service, project } = await createTestHost();
+    service.overrides.clients.feishuProject = {
+      verify: async () => ({
+        ok: true,
+        spaces: [{ id: 'chapanda_project', name: 'Chapanda 前端', simpleName: 'chapanda_project' }],
+      }),
+      getDevNode: async () => ({ ok: false, message: '节点不存在' }),
+    };
+    await expect(
+      service.saveBinding(project.id, {
+        connectorId: 'feishuProject',
+        projectKey: 'chapanda_project',
+        devNodeId: 'missing_node',
+        sampleWorkItemId: '712374811',
+      }),
+    ).rejects.toMatchObject({ code: 'binding_node_not_found' });
+  });
+
+  it('returns readable errors when binding option lookups fail', async () => {
+    const { service, project } = await createTestHost({ seedBinding: false });
+    expect(await service.listFeishuSpaces(project.id)).toMatchObject({ ok: false, spaces: [] });
+    await service.saveCredential('feishuProject', { value: 'token-abcdef', storageMode: 'dsh' });
+    service.overrides.clients.feishuProject = {
+      listSpaces: async () => {
+        throw new Error('spaces exploded');
+      },
+      loadMyStories: async () => {
+        throw new Error('stories exploded');
+      },
+    };
+    expect(await service.listFeishuSpaces(project.id)).toMatchObject({ ok: false, spaces: [] });
+    expect(await service.listFeishuStories(project.id, 'chapanda_project')).toMatchObject({ ok: false, stories: [] });
+    expect(await service.listFeishuWorkItemNodes(project.id, 'chapanda_project', '712374811')).toMatchObject({
+      ok: false,
+      nodes: [],
+    });
   });
 });
 

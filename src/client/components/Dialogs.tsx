@@ -7,7 +7,16 @@ import { FormField, Input, Select, Textarea } from './Form';
 import { useApp } from '../state/AppContext';
 import { toast } from '@/toast';
 import { API_SOURCE_HINTS, API_SOURCE_LABELS, apiSourceLabel } from '../lib/format';
-import type { ApiSourceKind, ConnectorKind, LogResult, ProjectProbe, SkillContent } from '../types';
+import type {
+  ApiSourceKind,
+  ConnectorKind,
+  FeishuSpace,
+  FeishuWorkflowNode,
+  LogResult,
+  ProjectProbe,
+  RemoteStory,
+  SkillContent,
+} from '../types';
 import type { PickDirectory } from '../directory-picker';
 
 function DialogCancel({ onClick, label = '取消', testId }: { onClick: () => void; label?: string; testId: string }) {
@@ -263,22 +272,201 @@ function BindingDialog({ projectId }: { projectId: string }) {
   const { state, actions } = useApp();
   const project = state.snapshot?.projects.find((item) => item.id === projectId);
   const binding = project?.binding;
-  const [connectorId, setConnectorId] = useState(binding?.connectorId ?? 'feishuProject');
-  const [projectKey, setProjectKey] = useState(binding?.projectKey ?? '');
-  const [devNodeId, setDevNodeId] = useState(binding?.devNodeId ?? '');
-  const [devNodeName, setDevNodeName] = useState(binding?.devNodeName ?? '');
-  const [accountLabel, setAccountLabel] = useState(binding?.accountLabel ?? '');
-  const busy = Boolean(state.busy[`binding:${projectId}`]);
   const feishu = state.snapshot?.settings.connectors.find((item) => item.kind === 'feishuProject');
-  const canSubmit = Boolean(projectKey.trim() && devNodeId.trim());
+  const [connectorId] = useState(binding?.connectorId ?? 'feishuProject');
+  const [spaces, setSpaces] = useState<FeishuSpace[]>([]);
+  const [spacesLoaded, setSpacesLoaded] = useState(false);
+  const [spacesError, setSpacesError] = useState<string | null>(null);
+  const [projectKey, setProjectKey] = useState(binding?.projectKey ?? '');
+  const [projectName, setProjectName] = useState(binding?.projectName ?? '');
+  const [projectSimpleName, setProjectSimpleName] = useState<string | null>(binding?.projectSimpleName ?? null);
+  const [storiesState, setStoriesState] = useState<{
+    key: string;
+    stories: RemoteStory[];
+    error: string | null;
+  }>({ key: '', stories: [], error: null });
+  const [workItemId, setWorkItemId] = useState(binding?.sampleWorkItemId ?? '');
+  const [nodesState, setNodesState] = useState<{
+    key: string;
+    nodes: FeishuWorkflowNode[];
+    error: string | null;
+  }>({ key: '', nodes: [], error: null });
+  const [selectedNode, setSelectedNode] = useState<FeishuWorkflowNode | null>(
+    binding?.devNodeId
+      ? { id: binding.devNodeId, key: binding.devNodeId, name: binding.devNodeName ?? '', status: null }
+      : null,
+  );
+  const busy = Boolean(state.busy[`binding:${projectId}`]);
+  const spacesLoading = Boolean(feishu?.configured) && !spacesLoaded;
+  const storiesView = storiesState.key === projectKey ? storiesState : null;
+  const stories = storiesView?.stories ?? [];
+  const storiesError = storiesView?.error ?? null;
+  const storiesLoading = Boolean(feishu?.configured && projectKey) && !storiesView;
+  const nodesKey = projectKey && workItemId ? `${projectKey}:${workItemId}` : '';
+  const nodesView = nodesState.key === nodesKey ? nodesState : null;
+  const nodes = nodesView?.nodes ?? [];
+  const nodesError = nodesView?.error ?? null;
+  const nodesLoading = Boolean(feishu?.configured && nodesKey) && !nodesView;
+  const loading = spacesLoading || storiesLoading || nodesLoading;
+  const canSubmit = Boolean(
+    feishu?.configured &&
+    !loading &&
+    !spacesError &&
+    !storiesError &&
+    !nodesError &&
+    projectKey &&
+    workItemId &&
+    selectedNode,
+  );
+
+  // Load authorized spaces from the configured connector.
+  useEffect(() => {
+    if (!feishu?.configured) return undefined;
+    let alive = true;
+    void actions
+      .listFeishuSpaces(projectId)
+      .then((result) => {
+        if (!alive) return;
+        if (!result?.ok) {
+          setSpaces([]);
+          setSpacesError(result?.message ?? '读取飞书空间失败，请检查连接器凭证');
+          return;
+        }
+        const list = result.spaces ?? [];
+        setSpaces(list);
+        const seedKey = binding?.projectKey ?? '';
+        const matched = seedKey
+          ? list.find((space) => [space.id, space.simpleName, space.name].includes(seedKey))
+          : null;
+        if (matched) {
+          setProjectKey(matched.id);
+          setProjectName(matched.name ?? '');
+          setProjectSimpleName(matched.simpleName ?? null);
+        } else if (!seedKey && list.length === 1) {
+          setProjectKey(list[0].id);
+          setProjectName(list[0].name ?? '');
+          setProjectSimpleName(list[0].simpleName ?? null);
+        }
+      })
+      .finally(() => {
+        if (alive) setSpacesLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
+    // Spaces are loaded once per dialog mount; changing snapshots must not reset user selections.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, feishu?.configured]);
+
+  // Load the current account's participating stories/iterations for the selected space.
+  useEffect(() => {
+    if (!feishu?.configured || !projectKey) return undefined;
+    let alive = true;
+    void actions.listFeishuStories(projectId, projectKey).then((result) => {
+      if (!alive) return;
+      if (!result?.ok) {
+        setStoriesState({
+          key: projectKey,
+          stories: [],
+          error: result?.message ?? '读取我参与的迭代 / 需求失败',
+        });
+        setWorkItemId('');
+        return;
+      }
+      const list = result.stories ?? [];
+      setStoriesState({ key: projectKey, stories: list, error: null });
+      setWorkItemId((current) => {
+        if (current && list.some((story) => story.workItemId === current)) return current;
+        const preferred = binding?.sampleWorkItemId
+          ? list.find((story) => story.workItemId === binding.sampleWorkItemId)
+          : null;
+        return preferred?.workItemId ?? list[0]?.workItemId ?? '';
+      });
+    });
+    return () => {
+      alive = false;
+    };
+    // Story loading is keyed by the selected space.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, projectKey, feishu?.configured]);
+
+  // Load workflow nodes for the selected story and preselect the dev-integration node.
+  useEffect(() => {
+    if (!feishu?.configured || !nodesKey) return undefined;
+    if (!stories.some((story) => story.workItemId === workItemId)) return undefined;
+    let alive = true;
+    void actions.listFeishuWorkItemNodes(projectId, projectKey, workItemId).then((result) => {
+      if (!alive) return;
+      if (!result?.ok) {
+        setNodesState({
+          key: nodesKey,
+          nodes: [],
+          error: result?.message ?? '读取该迭代的工作流节点失败',
+        });
+        return;
+      }
+      const list = result.nodes ?? [];
+      setNodesState({ key: nodesKey, nodes: list, error: null });
+      setSelectedNode((current) => {
+        const currentId = current?.key || current?.id || '';
+        const matched =
+          list.find((node) => node.key === currentId || node.id === currentId) ??
+          list.find((node) => current?.name && node.name === current.name) ??
+          list.find((node) => /开发.*联调/.test(node.name)) ??
+          (list.length === 1 ? list[0] : null) ??
+          null;
+        return matched;
+      });
+    });
+    return () => {
+      alive = false;
+    };
+    // Node loading is keyed by the selected space + story; the story list only gates the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, projectKey, workItemId, nodesKey, stories, feishu?.configured]);
+
+  const spaceOptions = [...spaces];
+  if (projectKey && !spaceOptions.some((space) => space.id === projectKey)) {
+    const current = binding && projectKey === binding.projectKey ? binding : null;
+    spaceOptions.unshift({
+      id: projectKey,
+      name: current?.projectName ?? (projectName || projectKey),
+      simpleName: current?.projectSimpleName ?? projectSimpleName,
+    });
+  }
+  const nodeOptions = [...nodes];
+  if (selectedNode && !nodeOptions.some((node) => node.key === selectedNode.key)) {
+    nodeOptions.unshift(selectedNode);
+  }
+
+  const selectSpace = (value: string) => {
+    const matched = spaces.find((space) => space.id === value);
+    setProjectKey(value);
+    setProjectName(matched?.name ?? '');
+    setProjectSimpleName(matched?.simpleName ?? null);
+    setWorkItemId('');
+    setSelectedNode(null);
+  };
+
+  const selectStory = (value: string) => {
+    setWorkItemId(value);
+  };
+
+  const selectNode = (value: string) => {
+    setSelectedNode(nodeOptions.find((node) => node.key === value) ?? null);
+  };
 
   const save = async () => {
+    if (!selectedNode || !projectKey || !workItemId) return;
     const ok = await actions.saveBinding(projectId, {
       connectorId,
-      projectKey: projectKey.trim(),
-      devNodeId: devNodeId.trim(),
-      devNodeName: devNodeName.trim() || null,
-      accountLabel: accountLabel.trim() || null,
+      projectKey,
+      projectName: projectName.trim() || null,
+      projectSimpleName: projectSimpleName?.trim() || null,
+      devNodeId: selectedNode.key || selectedNode.id,
+      devNodeName: selectedNode.name || null,
+      sampleWorkItemId: workItemId || null,
+      accountLabel: binding?.accountLabel ?? feishu?.accountLabel ?? null,
     });
     if (ok) actions.closeDialog();
   };
@@ -286,13 +474,13 @@ function BindingDialog({ projectId }: { projectId: string }) {
   return (
     <Modal
       title="配置飞书绑定"
-      description="一个本地项目绑定一个飞书空间与账号，以及该空间里的「开发联调节点」。保存前会实际调用接口验证可读需求与节点可访问。"
+      description="空间、参与迭代与工作流节点都从当前飞书项目凭证读取；选择空间与账户参与的迭代后，带出该迭代的「开发联调节点」。"
       onClose={() => actions.closeDialog()}
       testId="binding-dialog"
       width={620}
       footer={
         <>
-          <span className="caption">外部标题只用于展示，绝不做关联键。</span>
+          <span className="caption">保存前会校验空间与节点可访问；外部标题只用于展示。</span>
           <div className="row">
             <DialogCancel onClick={() => actions.closeDialog()} testId="binding-cancel" />
             <ActionButton
@@ -312,62 +500,114 @@ function BindingDialog({ projectId }: { projectId: string }) {
       {feishu && !feishu.configured ? (
         <div className="banner warn" role="alert">
           <div>
-            <b>飞书项目连接器尚未配置。</b> 请先到「设置 → 连接器与凭证」添加并测试连接。
+            <b>飞书项目连接器尚未配置。</b> 请先到「设置 → 连接器与凭证」配置并测试连接。
+            <button
+              type="button"
+              className="quiet-link is-primary fsp-plain-btn mt6"
+              onClick={() => {
+                actions.closeDialog();
+                actions.goSettings('connectors');
+              }}
+              data-testid="binding-go-settings"
+            >
+              去配置飞书项目连接器 →
+            </button>
           </div>
         </div>
       ) : null}
-      <div className="form-grid" style={{ marginTop: 0 }}>
-        <FormField label="飞书项目连接器">
+      <div className="stack gap12" style={{ marginTop: 0 }}>
+        <FormField
+          label="飞书空间"
+          hint={
+            spacesLoading
+              ? '正在读取有权限的空间…'
+              : spacesError
+                ? spacesError
+                : spaces.length
+                  ? '来自当前飞书项目凭证；列表会随凭证权限变化。'
+                  : '当前凭证下没有可选择的飞书空间。'
+          }
+        >
           <Select
-            aria-label="飞书项目连接器"
-            value={connectorId}
-            onChange={(event) => setConnectorId(event.target.value)}
+            aria-label="飞书空间"
+            className="fsp-binding-select"
+            value={projectKey}
+            disabled={!feishu?.configured || spacesLoading || !spaceOptions.length}
+            onChange={(event) => selectSpace(event.target.value)}
+            data-testid="binding-space"
           >
-            <option value="feishuProject">飞书项目（默认连接器）</option>
+            <option value="">请选择飞书空间</option>
+            {spaceOptions.map((space) => (
+              <option key={space.id} value={space.id}>
+                {space.name || space.simpleName || space.id}
+              </option>
+            ))}
           </Select>
         </FormField>
-        <FormField label="账号标签（脱敏展示）">
-          <Input
-            className="fsp-text-input"
-            aria-label="账号标签"
-            placeholder="chenzhihui"
-            value={accountLabel}
-            onChange={(event) => setAccountLabel(event.target.value)}
-          />
+        <FormField
+          label="我参与的迭代 / 需求"
+          hint={
+            storiesLoading
+              ? '正在读取账号参与的迭代 / 需求…'
+              : storiesError
+                ? storiesError
+                : !projectKey
+                  ? '先选择飞书空间。'
+                  : !storiesLoading && stories.length === 0
+                    ? '当前空间下没有账号参与的迭代 / 需求。'
+                    : '读取自当前空间里账号参与的需求，用于带出工作流节点。'
+          }
+        >
+          <Select
+            aria-label="我参与的迭代 / 需求"
+            className="fsp-binding-select"
+            value={workItemId}
+            disabled={!feishu?.configured || !projectKey || storiesLoading || stories.length === 0}
+            onChange={(event) => selectStory(event.target.value)}
+            data-testid="binding-story"
+          >
+            <option value="">请选择迭代 / 需求</option>
+            {stories.map((story) => (
+              <option key={story.workItemId} value={story.workItemId}>
+                #{story.workItemId} · {story.title}
+              </option>
+            ))}
+          </Select>
         </FormField>
-        <FormField label="飞书空间 projectKey">
-          <Input
-            className="fsp-text-input"
-            aria-label="飞书空间 projectKey"
-            placeholder="chapanda_project"
-            value={projectKey}
-            onChange={(event) => setProjectKey(event.target.value)}
-            data-testid="binding-project-key"
-          />
-        </FormField>
-        <FormField label="开发联调节点 ID">
-          <Input
-            className="fsp-text-input"
-            aria-label="开发联调节点 ID"
-            placeholder="dev-node-chapanda"
-            value={devNodeId}
-            onChange={(event) => setDevNodeId(event.target.value)}
-            data-testid="binding-node-id"
-          />
-        </FormField>
-        <FormField label="开发联调节点名称（可选）">
-          <Input
-            className="fsp-text-input"
-            aria-label="开发联调节点名称"
-            placeholder="开发联调"
-            value={devNodeName}
-            onChange={(event) => setDevNodeName(event.target.value)}
-          />
+        <FormField
+          label="开发联调节点"
+          hint={
+            nodesLoading
+              ? '正在读取该迭代的工作流节点…'
+              : nodesError
+                ? nodesError
+                : !workItemId
+                  ? '先选择迭代 / 需求。'
+                  : !nodesLoading && nodes.length === 0
+                    ? '该迭代没有可读取的工作流节点。'
+                    : '默认选中工作流里的「开发联调」节点；节点 key 会绑定到项目并由新迭代沿用。'
+          }
+        >
+          <Select
+            aria-label="开发联调节点"
+            className="fsp-binding-select"
+            value={selectedNode?.key ?? ''}
+            disabled={!feishu?.configured || !workItemId || nodesLoading || nodeOptions.length === 0}
+            onChange={(event) => selectNode(event.target.value)}
+            data-testid="binding-node"
+          >
+            <option value="">请选择开发联调节点</option>
+            {nodeOptions.map((node) => (
+              <option key={node.key} value={node.key}>
+                {node.name}
+              </option>
+            ))}
+          </Select>
         </FormField>
       </div>
       <div className="subtle-note mt12">
         <KeyRound size={13} aria-hidden /> 原始凭证只存宿主凭据库或外部文件引用；这里只保存
-        connectorId、脱敏尾号与账号标签。
+        connectorId、空间标识、迭代标识与开发联调节点 key。
       </div>
     </Modal>
   );

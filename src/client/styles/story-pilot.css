@@ -143,11 +143,6 @@
   min-height: 76px;
   display: block;
 }
-.fsp-root .fsp-textarea.mono {
-  font-family: var(--fsp-mono);
-  font-size: 11px;
-  line-height: 1.65;
-}
 .fsp-root .fsp-select {
   appearance: none;
   padding-right: 28px;

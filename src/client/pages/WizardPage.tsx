@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Blocks, Check, CloudUpload, Folder, GitBranch, MessageSquare, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  Blocks,
+  Check,
+  CloudUpload,
+  Folder,
+  GitBranch,
+  MessageSquare,
+  RefreshCw,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
 import { ActionButton } from '../components/ActionButton';
 import { Chip } from '../components/Chip';
 import { Crumb, PageHeader } from '../components/PageHeader';
 import { EmptyState } from '../components/EmptyState';
 import { Input, RadioRow, Select } from '../components/Form';
+import { ProjectSettingsModal } from '../components/ProjectSettings';
+import { GlassButton } from '../components/liquid-glass/glass-button';
 import { useApp } from '../state/AppContext';
 import { API_MODE_LABELS, API_SOURCE_HINTS, API_SOURCE_LABELS, agentLabel, platformLabel } from '../lib/format';
 import type { ApiMode, ApiSourceKind } from '../types';
@@ -44,6 +56,9 @@ export function WizardPage() {
     (p) => p.id === (wizard?.projectId ?? (state.route.page === 'wizard' ? state.route.projectId : '')),
   );
   const [touched, setTouched] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pickingApiDoc, setPickingApiDoc] = useState(false);
+  const [refreshingBranches, setRefreshingBranches] = useState(false);
   const step = wizard?.step ?? 1;
   const busy = Boolean(state.busy['create-iteration']);
 
@@ -106,6 +121,29 @@ export function WizardPage() {
     setTouched(false);
     if (step <= 1) actions.cancelWizard();
     else actions.goWizardStep(step - 1);
+  };
+  const pickApiDoc = async () => {
+    setPickingApiDoc(true);
+    try {
+      const result = await actions.pickMarkdownFile(project.id);
+      if (result?.file) actions.patchWizard({ apiLocation: result.file });
+    } finally {
+      setPickingApiDoc(false);
+    }
+  };
+  const refreshBranches = async () => {
+    setRefreshingBranches(true);
+    try {
+      const updated = await actions.refreshProject(project.id);
+      if (!updated) return;
+      const branches = updated.branches ?? [];
+      if (!branches.includes(wizard.developmentBranch)) {
+        const fallback = branches.includes(updated.defaultBranch) ? updated.defaultBranch : branches[0];
+        if (fallback) actions.patchWizard({ developmentBranch: fallback });
+      }
+    } finally {
+      setRefreshingBranches(false);
+    }
   };
 
   return (
@@ -315,19 +353,35 @@ export function WizardPage() {
               <div className="form-grid">
                 <div className="form-field">
                   <label htmlFor="wizard-dev-branch">开发主分支</label>
-                  <Select
-                    id="wizard-dev-branch"
-                    aria-label="开发主分支"
-                    value={wizard.developmentBranch}
-                    onChange={(event) => actions.patchWizard({ developmentBranch: event.target.value })}
-                    data-testid="wizard-dev-branch"
-                  >
-                    {project.branches.map((branch) => (
-                      <option key={branch} value={branch}>
-                        {branch}
-                      </option>
-                    ))}
-                  </Select>
+                  <div className="row gap8" style={{ alignItems: 'center' }}>
+                    <Select
+                      id="wizard-dev-branch"
+                      aria-label="开发主分支"
+                      className="fsp-dev-branch-select"
+                      value={wizard.developmentBranch}
+                      onChange={(event) => actions.patchWizard({ developmentBranch: event.target.value })}
+                      data-testid="wizard-dev-branch"
+                    >
+                      {project.branches.map((branch) => (
+                        <option key={branch} value={branch}>
+                          {branch}
+                        </option>
+                      ))}
+                    </Select>
+                    <GlassButton
+                      size="sm"
+                      material="clear"
+                      className="fsp-branch-refresh"
+                      icon={
+                        <RefreshCw size={14} className={refreshingBranches ? 'animate-spin' : undefined} aria-hidden />
+                      }
+                      aria-label="刷新分支"
+                      title="刷新分支"
+                      disabled={refreshingBranches}
+                      onClick={() => void refreshBranches()}
+                      data-testid="wizard-refresh-branches"
+                    />
+                  </div>
                   <div className="caption mt6">阶段分支、任务 worktree、验证分支与最终 MR / PR 都从这条分支切出。</div>
                 </div>
                 <div className="form-field">
@@ -339,7 +393,8 @@ export function WizardPage() {
                     <button
                       type="button"
                       className="quiet-link fsp-plain-btn"
-                      onClick={() => actions.openProject(project.id)}
+                      onClick={() => setSettingsOpen(true)}
+                      data-testid="wizard-open-project-settings"
                     >
                       去项目设置
                     </button>
@@ -410,21 +465,36 @@ export function WizardPage() {
                             ? '无需额外资料'
                             : '文档链接'}
                       </label>
-                      <Input
-                        id="wizard-api-location"
-                        aria-label="API 来源位置"
-                        disabled={wizard.apiSource === 'infer'}
-                        placeholder={
-                          wizard.apiSource === 'local-md'
-                            ? 'docs/api/commodity.md'
-                            : wizard.apiSource === 'infer'
-                              ? '从 PRD 与项目代码推导'
-                              : 'https://…'
-                        }
-                        value={wizard.apiLocation}
-                        onChange={(event) => actions.patchWizard({ apiLocation: event.target.value })}
-                        data-testid="wizard-api-location"
-                      />
+                      <div className={wizard.apiSource === 'local-md' ? 'row gap8' : undefined}>
+                        <Input
+                          id="wizard-api-location"
+                          aria-label="API 来源位置"
+                          className={wizard.apiSource === 'local-md' ? 'fsp-text-input grow' : undefined}
+                          disabled={wizard.apiSource === 'infer'}
+                          placeholder={
+                            wizard.apiSource === 'local-md'
+                              ? 'docs/api/commodity.md'
+                              : wizard.apiSource === 'infer'
+                                ? '从 PRD 与项目代码推导'
+                                : 'https://…'
+                          }
+                          value={wizard.apiLocation}
+                          onChange={(event) => actions.patchWizard({ apiLocation: event.target.value })}
+                          data-testid="wizard-api-location"
+                        />
+                        {wizard.apiSource === 'local-md' ? (
+                          <ActionButton
+                            tone="clear"
+                            size="sm"
+                            icon={<Upload size={13} aria-hidden />}
+                            loading={pickingApiDoc}
+                            onClick={() => void pickApiDoc()}
+                            data-testid="wizard-api-doc-pick"
+                          >
+                            选择本地文件
+                          </ActionButton>
+                        ) : null}
+                      </div>
                     </>
                   )}
                 </div>
@@ -503,7 +573,8 @@ export function WizardPage() {
                     <button
                       type="button"
                       className="quiet-link fsp-plain-btn"
-                      onClick={() => actions.openProject(project.id)}
+                      onClick={() => setSettingsOpen(true)}
+                      data-testid="wizard-open-project-settings"
                     >
                       去项目设置修改 →
                     </button>
@@ -635,6 +706,7 @@ export function WizardPage() {
           </div>
         </section>
       </div>
+      {settingsOpen ? <ProjectSettingsModal project={project} onClose={() => setSettingsOpen(false)} /> : null}
     </>
   );
 }

@@ -178,6 +178,13 @@ describe('createHttpStoryPilotApi rpc calls', () => {
       ['saveBinding', () => api.saveBinding('p-1', binding), ['p-1', binding]],
       ['verifyBinding', () => api.verifyBinding('p-1'), ['p-1']],
       ['loadMyStories', () => api.loadMyStories('p-1'), ['p-1']],
+      ['listFeishuSpaces', () => api.listFeishuSpaces('p-1'), ['p-1']],
+      ['listFeishuStories', () => api.listFeishuStories('p-1', 'space'), ['p-1', 'space']],
+      [
+        'listFeishuWorkItemNodes',
+        () => api.listFeishuWorkItemNodes('p-1', 'space', 'story-1'),
+        ['p-1', 'space', 'story-1'],
+      ],
       ['createIteration', () => api.createIteration({ projectId: 'p-1' } as never), [{ projectId: 'p-1' }]],
       ['cancelIteration', () => api.cancelIteration('it-1'), ['it-1']],
       ['getIteration', () => api.getIteration('it-1'), ['it-1']],

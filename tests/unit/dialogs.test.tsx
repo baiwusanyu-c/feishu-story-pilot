@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,7 @@ import { createFixedDemoSnapshot } from '@/lib/fixtures';
 import { MockStoryPilotApi } from '@/lib/mockApi';
 import type { AppRoute } from '@/lib/route';
 import type { DialogState } from '@/state/appReducer';
-import type { Snapshot } from '@/types';
+import { StoryPilotApiError, type Snapshot } from '@/types';
 
 interface SetupOptions {
   scenario?:
@@ -255,7 +256,7 @@ describe('AddProjectDialog', () => {
 });
 
 describe('BindingDialog', () => {
-  it('prefills the existing binding and saves edited values', async () => {
+  it('loads spaces, participating iterations and workflow nodes, then saves the selected node', async () => {
     const { api, user } = setupApp({
       snapshot: createFixedDemoSnapshot('clarify'),
       route: { page: 'project', projectId: 'p-panda' },
@@ -263,40 +264,39 @@ describe('BindingDialog', () => {
     });
     expect(screen.getByTestId('binding-dialog')).toBeInTheDocument();
     expect(screen.queryByText('飞书项目连接器尚未配置。')).toBeNull();
-    expect(screen.getByLabelText('飞书项目连接器')).toHaveValue('feishuProject');
-    expect(screen.getByTestId('binding-project-key')).toHaveValue('chapanda_project');
-    expect(screen.getByTestId('binding-node-id')).toHaveValue('dev-node-chapanda');
-    expect(screen.getByLabelText('开发联调节点名称')).toHaveValue('开发联调');
-    expect(screen.getByLabelText('账号标签')).toHaveValue('chenzhihui');
-    fireEvent.change(screen.getByLabelText('飞书项目连接器'), { target: { value: 'feishuProject' } });
-    expect(screen.getByLabelText('飞书项目连接器')).toHaveValue('feishuProject');
-
-    await user.clear(screen.getByTestId('binding-project-key'));
-    await user.clear(screen.getByTestId('binding-node-id'));
-    expect(screen.getByTestId('binding-save')).toBeDisabled();
-
-    await user.type(screen.getByTestId('binding-project-key'), 'new_space');
-    await user.type(screen.getByTestId('binding-node-id'), 'dev-node-x');
-    await user.clear(screen.getByLabelText('开发联调节点名称'));
-    await user.type(screen.getByLabelText('开发联调节点名称'), '联调节点');
-    await user.clear(screen.getByLabelText('账号标签'));
-    await user.type(screen.getByLabelText('账号标签'), 'alice');
+    const space = screen.getByTestId('binding-space');
+    await waitFor(() => expect(space).toHaveValue('chapanda_project'));
+    await waitFor(() => expect(screen.getByTestId('binding-story')).toHaveValue('712374811'));
+    await waitFor(() => expect(screen.getByTestId('binding-node')).toHaveValue('state_6'));
+    expect(screen.getByTestId('binding-node')).toHaveTextContent('开发联调');
     expect(screen.getByTestId('binding-save')).not.toBeDisabled();
+
+    // Switching space reloads the iterations the account participates in for that space.
+    await user.selectOptions(space, 'saas-customized');
+    await waitFor(() => expect(screen.getByTestId('binding-story')).toHaveValue('712374901'));
+    await waitFor(() => expect(screen.getByTestId('binding-node')).toHaveValue('state_6'));
+    await user.selectOptions(space, 'chapanda_project');
+    await waitFor(() => expect(screen.getByTestId('binding-story')).toHaveValue('712374811'));
+    await user.selectOptions(screen.getByTestId('binding-story'), '712374812');
+    await waitFor(() => expect(screen.getByTestId('binding-node')).toHaveValue('state_6'));
+    await user.selectOptions(screen.getByTestId('binding-node'), 'state_8');
     await user.click(screen.getByTestId('binding-save'));
 
     await waitFor(() => expect(screen.queryByTestId('binding-dialog')).toBeNull());
     const binding = api.getSnapshot().projects.find((project) => project.id === 'p-panda')!.binding!;
     expect(binding).toMatchObject({
       connectorId: 'feishuProject',
-      projectKey: 'new_space',
-      devNodeId: 'dev-node-x',
-      devNodeName: '联调节点',
-      accountLabel: 'alice',
+      projectKey: 'chapanda_project',
+      projectName: 'Chapanda 前端',
+      projectSimpleName: 'chapanda_project',
+      devNodeId: 'state_8',
+      devNodeName: '提测',
+      sampleWorkItemId: '712374812',
     });
-    expect(screen.getByTestId('project-settings-card')).toHaveTextContent('new_space · 联调节点');
+    expect(screen.getByTestId('project-settings-card')).toHaveTextContent('Chapanda 前端 · 提测');
   });
 
-  it('accepts an empty optional account/node name and a project without an existing binding', async () => {
+  it('saves the first participating iteration and its auto-detected dev node for a project without a binding', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     snapshot.projects.find((project) => project.id === 'p-panda')!.binding = null;
     const { api, user } = setupApp({
@@ -304,18 +304,28 @@ describe('BindingDialog', () => {
       route: { page: 'project', projectId: 'p-panda' },
       dialog: { kind: 'binding', projectId: 'p-panda' },
     });
-    expect(screen.getByTestId('binding-project-key')).toHaveValue('');
-    expect(screen.getByLabelText('账号标签')).toHaveValue('');
-    await user.type(screen.getByTestId('binding-project-key'), 'space_2');
-    await user.type(screen.getByTestId('binding-node-id'), 'node_2');
+    const space = screen.getByTestId('binding-space');
+    await waitFor(() => expect(space).not.toBeDisabled());
+    expect(space).toHaveValue('');
+    expect(screen.getByTestId('binding-save')).toBeDisabled();
+    await user.selectOptions(space, 'chapanda_project');
+    await waitFor(() => expect(screen.getByTestId('binding-story')).toHaveValue('712374811'));
+    await waitFor(() => expect(screen.getByTestId('binding-node')).toHaveValue('state_6'));
     await user.click(screen.getByTestId('binding-save'));
     await waitFor(() => expect(screen.queryByTestId('binding-dialog')).toBeNull());
     const binding = api.getSnapshot().projects.find((project) => project.id === 'p-panda')!.binding!;
-    expect(binding.accountLabel).toBe('chenzhihui');
-    expect(binding.devNodeName).toBeNull();
+    expect(binding).toMatchObject({
+      accountLabel: 'chenzhihui',
+      projectKey: 'chapanda_project',
+      projectName: 'Chapanda 前端',
+      projectSimpleName: 'chapanda_project',
+      devNodeId: 'state_6',
+      devNodeName: '开发联调',
+      sampleWorkItemId: '712374811',
+    });
   });
 
-  it('warns when the feishu connector is unconfigured and keeps the dialog open on save failure', async () => {
+  it('disables saving and links to connector settings when the feishu connector is unconfigured', async () => {
     const snapshot = createFixedDemoSnapshot('clarify');
     snapshot.settings.connectors.find((connector) => connector.kind === 'feishuProject')!.configured = false;
     const { user } = setupApp({
@@ -324,9 +334,90 @@ describe('BindingDialog', () => {
       dialog: { kind: 'binding', projectId: 'p-panda' },
     });
     expect(screen.getByText(/飞书项目连接器尚未配置/)).toBeInTheDocument();
+    expect(screen.getByTestId('binding-save')).toBeDisabled();
+    await user.click(screen.getByTestId('binding-go-settings'));
+    await waitFor(() => expect(screen.queryByTestId('binding-dialog')).toBeNull());
+    expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'settings');
+  });
+
+  it('keeps the dialog open when saving the binding fails', async () => {
+    const { api, user } = setupApp({
+      snapshot: createFixedDemoSnapshot('clarify'),
+      route: { page: 'project', projectId: 'p-panda' },
+      dialog: { kind: 'binding', projectId: 'p-panda' },
+    });
+    await waitFor(() => expect(screen.getByTestId('binding-node')).toHaveValue('state_6'));
+    api.saveBinding = async () => {
+      throw new Error('保存失败');
+    };
     await user.click(screen.getByTestId('binding-save'));
     await waitFor(() => expect(screen.getByTestId('app-busy-count')).toHaveTextContent('0'));
     expect(screen.getByTestId('binding-dialog')).toBeInTheDocument();
+  });
+
+  it('shows the space list error and disables saving when the option lookup fails', async () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    const api = new MockStoryPilotApi(snapshot);
+    api.listFeishuSpaces = async () => ({ ok: false, message: '无法读取飞书空间', spaces: [] });
+    render(
+      <StoryPilotApp
+        api={api}
+        initialSnapshot={snapshot}
+        initialRoute={{ page: 'project', projectId: 'p-panda' }}
+        initialDialog={{ kind: 'binding', projectId: 'p-panda' }}
+        syncHash={false}
+      />,
+    );
+    expect(await screen.findByText('无法读取飞书空间')).toBeInTheDocument();
+    expect(screen.getByTestId('binding-save')).toBeDisabled();
+  });
+
+  it('explains a stale host when the new RPC is missing instead of blaming credentials', async () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    const api = new MockStoryPilotApi(snapshot);
+    api.listFeishuSpaces = async () => {
+      throw new StoryPilotApiError('unknown_method', '未知的 RPC 方法：listFeishuSpaces');
+    };
+    render(
+      <StoryPilotApp
+        api={api}
+        initialSnapshot={snapshot}
+        initialRoute={{ page: 'project', projectId: 'p-panda' }}
+        initialDialog={{ kind: 'binding', projectId: 'p-panda' }}
+        syncHash={false}
+      />,
+    );
+    const dialog = screen.getByTestId('binding-dialog');
+    expect(
+      await within(dialog).findByText('当前后台插件版本较旧，请重新加载「需求领航员」插件或重启 DSH 后重试'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText('读取飞书空间失败，请检查连接器凭证')).toBeNull();
+    expect(screen.getByTestId('binding-save')).toBeDisabled();
+  });
+
+  it('loads binding options under React StrictMode double effects', async () => {
+    const snapshot = createFixedDemoSnapshot('clarify');
+    const api = new MockStoryPilotApi(snapshot);
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <StoryPilotApp
+          api={api}
+          initialSnapshot={snapshot}
+          initialRoute={{ page: 'project', projectId: 'p-panda' }}
+          initialDialog={{ kind: 'binding', projectId: 'p-panda' }}
+          syncHash={false}
+        />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(screen.getByTestId('binding-node')).toHaveValue('state_6'));
+    expect(screen.getByTestId('binding-story')).toHaveValue('712374811');
+    await user.click(screen.getByTestId('binding-save'));
+    await waitFor(() => expect(screen.queryByTestId('binding-dialog')).toBeNull());
+    expect(api.getSnapshot().projects.find((project) => project.id === 'p-panda')!.binding).toMatchObject({
+      devNodeId: 'state_6',
+      sampleWorkItemId: '712374811',
+    });
   });
 
   it('configures Feishu Cloud Docs with App ID / App Secret, official links and no Feishu Project token hint', async () => {
@@ -583,7 +674,7 @@ describe('CredentialDialog', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('credential-dialog')).toBeNull();
 
-    await user.click(screen.getByTestId('add-connector'));
+    await user.click(screen.getByTestId('configure-connector-github'));
     expect(await screen.findByTestId('credential-dialog')).toBeInTheDocument();
     await user.click(screen.getByTestId('credential-cancel'));
     expect(screen.queryByTestId('credential-dialog')).toBeNull();

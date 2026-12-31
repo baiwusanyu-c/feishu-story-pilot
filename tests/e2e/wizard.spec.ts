@@ -54,7 +54,15 @@ test.describe('新建迭代向导（3 步）', () => {
       'feature/712374801-report-export',
       'verify/2026-12-28_id_712374788',
     ]);
+    await page.getByTestId('wizard-refresh-branches').click();
+    await expect(page.getByTestId('wizard-dev-branch').locator('option[value="dev-v2.8-next"]')).toHaveCount(1);
+    await page.getByTestId('wizard-dev-branch').selectOption('dev-v2.8-next');
+    await expect(page.getByTestId('wizard-dev-branch')).toHaveValue('dev-v2.8-next');
     await page.getByTestId('wizard-dev-branch').selectOption('main');
+    await page.getByTestId('wizard-source-local-md').click();
+    await expect(page.getByTestId('wizard-api-doc-pick')).toBeVisible();
+    await page.getByTestId('wizard-api-doc-pick').click();
+    await expect(page.getByTestId('wizard-api-location')).toHaveValue('docs/api/commodity.md');
     await page.getByTestId('wizard-source-feishu-doc').click();
     await expect(page.getByTestId('wizard-source-feishu-doc')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('wizard-mode-mock')).toHaveAttribute('aria-checked', 'true');
@@ -130,6 +138,33 @@ test.describe('新建迭代向导（3 步）', () => {
     await expect(page).toHaveURL(/#\/projects\/p-panda$/);
     await expect(page.getByTestId('project-iterations')).toContainText('共 4 个');
     await expect(page.locator('[data-testid^="iteration-row-"]')).toHaveCount(4);
+  });
+
+  test('向导内以弹窗修改项目设置：保存后停留在当前步骤并保留已填内容', async ({ page }) => {
+    await openWizardFromProject(page, 'clarify');
+    await page.getByTestId('wizard-story-712374812').click();
+    await page.getByTestId('wizard-prd-input').fill(PRD_URL);
+    await page.getByTestId('wizard-next').click();
+    await expect(page.getByTestId('wizard-step-2')).toBeVisible();
+    await page.getByTestId('wizard-open-project-settings').click();
+    const dialog = page.getByTestId('wizard-project-settings-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/#\/projects\/p-panda\/wizard\?step=2$/);
+    await expect(dialog).toContainText('默认 Code Agent');
+    await expect(dialog).toContainText('默认参考文件');
+    await expect(dialog).not.toContainText('飞书绑定');
+    await expect(dialog).not.toContainText('Apifox MCP');
+    await expect(dialog).not.toContainText('项目级自检提示词');
+
+    await dialog.getByLabel('提测目标分支').fill('staging');
+    await dialog.getByTestId('save-project-settings').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId('wizard-step-2')).toBeVisible();
+    await expect(page.getByTestId('wizard-project-inherited')).toContainText('目标 staging');
+
+    await page.getByTestId('wizard-back').click();
+    await expect(page.getByTestId('wizard-step-1')).toBeVisible();
+    await expect(page.getByTestId('wizard-prd-input')).toHaveValue(PRD_URL);
   });
 
   test('深链 #/projects/p-panda/wizard?step=2 直接进入第 2 步，可返回第 1 步加载需求', async ({ page }) => {

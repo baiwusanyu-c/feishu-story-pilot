@@ -327,6 +327,43 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
     0 0 0 4px var(--fsp-focus-halo) !important;
 }
 
+/* Clear action lives inside Form.Input (not as a separate droplet outside the field). */
+.fsp-input > span:has(> .fsp-input-clear) {
+  opacity: 1;
+}
+
+.fsp-input .fsp-input-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-caption);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.fsp-input .fsp-input-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fsp-input .fsp-input-clear:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsp-input .fsp-input-clear:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .fsp-root textarea:hover:not(:disabled),
 .fsp-scope textarea:hover:not(:disabled),
 .fsp-root select:hover:not(:disabled),
@@ -2015,29 +2052,6 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
   margin-bottom: 5px;
   font-size: 11px;
   color: var(--dsw-alias-label-caption);
-}
-
-.fsp-feedback-box textarea {
-  width: 100%;
-  min-height: 72px;
-  padding: 9px 11px;
-  border: 1px solid var(--fsp-glass-btn-border);
-  border-radius: 12px;
-  background: var(--fsp-glass-input);
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-  line-height: 1.6;
-  resize: vertical;
-  box-shadow: none;
-}
-
-.fsp-feedback-box textarea::placeholder {
-  color: var(--dsw-alias-label-caption);
-  opacity: 0.82;
-}
-
-.fsp-feedback-box textarea:focus-visible {
-  border-color: var(--dsw-alias-brand-primary);
 }
 
 .fsp-accept-submit-row {
@@ -4660,6 +4674,31 @@ body[data-ds-dark-theme] :where(.fsp-root, .fsp-scope) .crumb-home:hover,
 .fsp-select-wrap [data-slot='select-trigger'] {
   height: 40px;
   min-height: 40px;
+}
+
+.fsp-select-wrap.fsp-dev-branch-select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.fsp-root .fsp-branch-refresh,
+.fsp-scope .fsp-branch-refresh {
+  flex: none;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+/* Binding dialog: long story / node labels stay on one line inside the kit trigger. */
+.fsp-binding-select [data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Textarea keeps its native element for multiline editing; the glass is the kit's GlassLayer (see Form.tsx). */

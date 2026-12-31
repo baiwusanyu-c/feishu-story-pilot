@@ -71,7 +71,7 @@ test.describe('交互反馈 · cursor pointer 自检', () => {
     for (const overlay of overlays) expect(overlay).toEqual({ cursor: 'pointer', pointerEvents: 'none' });
 
     // Inputs are the official GlassInput (kit GlassLayer canvas) and the textarea uses the same
-    // kit GlassLayer; the clear droplet keeps its native glass size and is never a default grey button.
+    // kit GlassLayer; every clear action sits inside its input field, not as an external droplet.
     const surfaces = await page.evaluate(() => {
       const drawer = document.querySelector('[data-testid="project-settings-drawer"]');
       if (!drawer) return null;
@@ -79,16 +79,20 @@ test.describe('交互反馈 · cursor pointer 自检', () => {
       const textarea = drawer.querySelector<HTMLElement>('.fsp-glass-textarea[data-glass-host]');
       const clears = inputs.flatMap((host) => {
         const hostBox = host.getBoundingClientRect();
-        return Array.from(host.querySelectorAll<HTMLElement>('[data-glass-drop]')).map((button) => {
+        return Array.from(host.querySelectorAll<HTMLElement>('.fsp-input-clear')).map((button) => {
           const style = getComputedStyle(button);
           const box = button.getBoundingClientRect();
           return {
-            ariaHidden: button.getAttribute('aria-hidden'),
             background: style.backgroundColor,
             cursor: style.cursor,
             width: Math.round(box.width),
             height: Math.round(box.height),
-            rightGap: Math.round(hostBox.right - box.right),
+            inside:
+              box.left >= hostBox.left &&
+              box.right <= hostBox.right &&
+              box.top >= hostBox.top &&
+              box.bottom <= hostBox.bottom,
+            rightInset: Math.round(hostBox.right - box.right),
           };
         });
       });
@@ -97,6 +101,7 @@ test.describe('交互反馈 · cursor pointer 自检', () => {
         inputCanvases: inputs.filter((host) => host.querySelector(':scope > canvas')?.getClientRects().length).length,
         inputSlots: inputs.map((host) => host.getAttribute('data-slot')).filter(Boolean),
         textareaCanvas: Boolean(textarea?.querySelector(':scope > canvas')?.getClientRects().length),
+        externalDroplets: drawer.querySelectorAll('[data-glass-drop]').length,
         clears,
       };
     });
@@ -106,12 +111,13 @@ test.describe('交互反馈 · cursor pointer 自检', () => {
     expect(surfaces!.inputCanvases).toBe(surfaces!.inputCount);
     expect(surfaces!.inputSlots).toEqual(Array(surfaces!.inputCount).fill('input-group'));
     expect(surfaces!.textareaCanvas).toBe(true);
+    expect(surfaces!.externalDroplets).toBe(0);
     expect(surfaces!.clears.length).toBeGreaterThanOrEqual(4);
     for (const button of surfaces!.clears) {
-      expect(button).toMatchObject({ cursor: 'pointer', width: 40, height: 40, background: 'rgba(0, 0, 0, 0)' });
-      expect(button.rightGap).toBeGreaterThanOrEqual(0);
-      expect(button.rightGap).toBeLessThanOrEqual(2);
-      if (button.ariaHidden === 'true') expect(button.background).toBe('rgba(0, 0, 0, 0)');
+      expect(button).toMatchObject({ cursor: 'pointer', background: 'rgba(0, 0, 0, 0)', inside: true });
+      expect(button.width).toBeLessThanOrEqual(28);
+      expect(button.height).toBeLessThanOrEqual(28);
+      expect(button.rightInset).toBeGreaterThanOrEqual(4);
     }
 
     await page.keyboard.press('Escape');

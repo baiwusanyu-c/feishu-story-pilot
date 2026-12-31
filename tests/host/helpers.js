@@ -283,6 +283,12 @@ export class FakeFeishuProject {
     this.failVerify = false;
     this.failCreate = false;
     this.devNode = { ok: true, id: 'dev-node-1', name: '开发联调' };
+    this.spaces = [{ id: 'chapanda_project', name: 'Chapanda 前端', simpleName: 'chapanda_project' }];
+    this.nodes = [
+      { id: 'node_state_16_712374811', key: 'state_16', name: '技术设计评审', status: 'doing' },
+      { id: 'node_state_6_712374811', key: 'state_6', name: '开发联调', status: 'not_started' },
+      { id: 'node_state_8_712374811', key: 'state_8', name: '提测', status: 'not_started' },
+    ];
     this.createdTasks = [];
     this.existingTasks = new Map();
   }
@@ -292,9 +298,14 @@ export class FakeFeishuProject {
     if (this.failVerify) throw new StoryPilotError('feishu_token_invalid', '飞书项目 MCP Token 无效或已过期');
     return {
       ok: true,
-      spaces: [{ id: 'chapanda_project', name: 'Chapanda 前端', simpleName: 'chapanda_project' }],
+      spaces: this.spaces.map((space) => ({ ...space })),
       statuses: [],
     };
+  }
+
+  async listSpaces() {
+    this.calls.push(['listSpaces']);
+    return this.spaces.map((space) => ({ ...space }));
   }
 
   async loadMyStories() {
@@ -302,8 +313,13 @@ export class FakeFeishuProject {
     return this.stories.map((story) => ({ ...story }));
   }
 
-  async getDevNode({ projectKey, devNodeId }) {
-    this.calls.push(['getDevNode', projectKey, devNodeId]);
+  async listWorkItemNodes({ projectKey, workItemId }) {
+    this.calls.push(['listWorkItemNodes', projectKey, workItemId]);
+    return this.nodes.map((node) => ({ ...node }));
+  }
+
+  async getDevNode({ projectKey, devNodeId, workItemId = null }) {
+    this.calls.push(['getDevNode', projectKey, devNodeId, workItemId]);
     return { ...this.devNode };
   }
 

@@ -1140,6 +1140,11 @@ describe('service branches — credentials, notifications, skills & rpc dispatch
     const iteration = await createIterationViaRpc(service, project);
     const all = await service.storyPilotStatus({});
     expect(all.ok).toBe(true);
+    expect(all.capabilities).toEqual({
+      bindingOptions: true,
+      branchRefresh: true,
+      localMarkdownPicker: true,
+    });
     expect(all.iterations).toHaveLength(1);
     expect(all.iterations[0]).toMatchObject({
       iterationId: iteration.id,

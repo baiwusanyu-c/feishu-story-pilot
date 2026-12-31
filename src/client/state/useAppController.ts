@@ -5,9 +5,13 @@ import {
   type ApiDocsInput,
   type ConnectorKind,
   type CreateIterationInput,
+  type FeishuNodeListResult,
+  type FeishuSpaceListResult,
+  type FeishuStoryListResult,
   type FlowNodeKey,
   type Iteration,
   type NotificationRecord,
+  type Project,
   type ProjectApifoxSaveInput,
   type ProjectApifoxVerifyResult,
   type ProjectBindingInput,
@@ -71,6 +75,7 @@ export interface AppActions {
 
   openAddProject(prefill?: string): void;
   addProject(path: string, title?: string): Promise<boolean>;
+  refreshProject(projectId: string): Promise<Project | null>;
   requestRemoveProject(projectId: string): void;
   updateProjectDefaults(projectId: string, patch: ProjectConfigPatch): Promise<boolean>;
   saveProjectApifox(projectId: string, input: ProjectApifoxSaveInput): Promise<ProjectApifoxVerifyResult | null>;
@@ -79,12 +84,20 @@ export interface AppActions {
     projectId: string,
   ): Promise<{ ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> } | null>;
   pickReferenceFiles(projectId: string): Promise<{ ok: boolean; files: string[]; cancelled?: boolean } | null>;
+  pickMarkdownFile(projectId: string): Promise<{ ok: boolean; file: string | null; cancelled?: boolean } | null>;
   saveProjectSelfCheck(projectId: string, prompt: string | null): Promise<boolean>;
   openBinding(projectId: string): void;
   saveBinding(projectId: string, input: ProjectBindingInput): Promise<boolean>;
   removeBinding(projectId: string): Promise<boolean>;
   verifyBinding(projectId: string): Promise<boolean>;
   loadMyStories(projectId: string): Promise<void>;
+  listFeishuSpaces(projectId: string): Promise<FeishuSpaceListResult | null>;
+  listFeishuStories(projectId: string, projectKey: string): Promise<FeishuStoryListResult | null>;
+  listFeishuWorkItemNodes(
+    projectId: string,
+    projectKey: string,
+    workItemId: string,
+  ): Promise<FeishuNodeListResult | null>;
 
   startWizard(projectId: string): void;
   patchWizard(patch: Partial<WizardState>): void;
@@ -155,6 +168,13 @@ export interface AppActions {
 
 function errorHint(error: unknown): string {
   return messageOf(error);
+}
+
+function bindingLookupFailure(error: unknown, label: string): string {
+  if (error instanceof StoryPilotApiError && error.code === 'unknown_method') {
+    return '当前后台插件版本较旧，请重新加载「需求领航员」插件或重启 DSH 后重试';
+  }
+  return `${label}：${errorHint(error)}`;
 }
 
 export function useAppController(api: StoryPilotApi, options: UseAppControllerOptions = {}) {
@@ -367,6 +387,18 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
         );
         return ok;
       },
+      refreshProject: async (projectId) => {
+        let result: Project | null = null;
+        await run(
+          `project-refresh:${projectId}`,
+          async () => {
+            result = await apiRef.current.refreshProject(projectId);
+            toast.success('项目分支已刷新', { description: `当前共 ${result.branches.length} 个分支` });
+          },
+          '刷新项目分支失败',
+        );
+        return result;
+      },
       requestRemoveProject: (projectId) => {
         const project = stateRef.current.snapshot?.projects.find((p) => p.id === projectId);
         dispatch({
@@ -449,6 +481,17 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
         );
         return result;
       },
+      pickMarkdownFile: async (projectId) => {
+        let result: { ok: boolean; file: string | null; cancelled?: boolean } | null = null;
+        await run(
+          `project-md-pick:${projectId}`,
+          async () => {
+            result = await apiRef.current.pickMarkdownFile(projectId);
+          },
+          '打开系统文件选择器失败',
+        );
+        return result;
+      },
       saveProjectSelfCheck: (projectId, prompt) =>
         run(
           `project-self-check:${projectId}`,
@@ -506,6 +549,33 @@ export function useAppController(api: StoryPilotApi, options: UseAppControllerOp
           dispatch({ type: 'wizard-patch', patch: { stories, storiesLoading: false, storiesError: null } });
         } catch (error) {
           dispatch({ type: 'wizard-patch', patch: { storiesLoading: false, storiesError: messageOf(error) } });
+        }
+      },
+      listFeishuSpaces: async (projectId) => {
+        try {
+          return await apiRef.current.listFeishuSpaces(projectId);
+        } catch (error) {
+          const message = bindingLookupFailure(error, '读取飞书空间失败');
+          toast.error('读取飞书空间失败', { description: message });
+          return { ok: false, message, spaces: [] };
+        }
+      },
+      listFeishuStories: async (projectId, projectKey) => {
+        try {
+          return await apiRef.current.listFeishuStories(projectId, projectKey);
+        } catch (error) {
+          const message = bindingLookupFailure(error, '读取参与迭代失败');
+          toast.error('读取参与迭代失败', { description: message });
+          return { ok: false, message, stories: [] };
+        }
+      },
+      listFeishuWorkItemNodes: async (projectId, projectKey, workItemId) => {
+        try {
+          return await apiRef.current.listFeishuWorkItemNodes(projectId, projectKey, workItemId);
+        } catch (error) {
+          const message = bindingLookupFailure(error, '读取开发联调节点失败');
+          toast.error('读取开发联调节点失败', { description: message });
+          return { ok: false, message, nodes: [] };
         }
       },
 

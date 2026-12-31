@@ -80,4 +80,47 @@ test.describe('外观 · Liquid Glass v4 dark mode 桥接', () => {
     expect(light.htmlAppearance).toBe('light');
     expect(light.rootScheme).toBe('light');
   });
+
+  test('项目设置参考文件文本域与飞书绑定下拉在 dark 下使用 v4 玻璃组件', async ({ page }) => {
+    await goto(page, 'clarify', '#/projects/p-panda', { theme: 'dark' });
+    await page.getByTestId('open-project-settings').click();
+    const drawer = page.getByTestId('project-settings-drawer');
+    const textarea = drawer.getByTestId('project-ref-input');
+    await expect(textarea).toBeVisible();
+    const textareaDiag = await textarea.evaluate((el) => {
+      const host = el.closest('.fsp-glass-textarea');
+      const root = document.querySelector<HTMLElement>('.fsp-root');
+      return {
+        textColor: getComputedStyle(el).color,
+        rootScheme: root ? getComputedStyle(root).colorScheme : null,
+        hostHasCanvas: Boolean(host?.querySelector(':scope > canvas')),
+      };
+    });
+    expect(textareaDiag.hostHasCanvas).toBe(true);
+    expect(textareaDiag.rootScheme).toBe('dark');
+    expect(rgbLuminance(textareaDiag.textColor)).toBeGreaterThan(100);
+
+    await drawer.getByTestId('project-settings-binding').click();
+    const dialog = page.getByTestId('binding-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId('binding-node')).toHaveValue('state_6');
+    const bindingDiag = await dialog.evaluate((el) => {
+      const triggers = Array.from(el.querySelectorAll('[data-slot="select-trigger"]'));
+      return {
+        scheme: getComputedStyle(el).colorScheme,
+        hasGlassCanvas: Boolean(el.querySelector(':scope > canvas')),
+        triggers: triggers.map((trigger) => ({
+          hasCanvas: Boolean(trigger.querySelector('canvas')),
+          scheme: getComputedStyle(trigger).colorScheme,
+        })),
+      };
+    });
+    expect(bindingDiag.scheme).toBe('dark');
+    expect(bindingDiag.hasGlassCanvas).toBe(true);
+    expect(bindingDiag.triggers).toHaveLength(3);
+    for (const trigger of bindingDiag.triggers) {
+      expect(trigger.hasCanvas).toBe(true);
+      expect(trigger.scheme).toBe('dark');
+    }
+  });
 });

@@ -114,27 +114,60 @@ export function Input({
   value,
   defaultValue,
   disabled,
+  readOnly,
   size: _size,
   ...rest
 }: InputHTMLAttributes<HTMLInputElement>) {
   void _size;
+  const [inner, setInner] = useState(defaultValue !== undefined ? String(defaultValue) : '');
+  const controlled = value !== undefined;
+  const current = controlled ? String(value ?? '') : inner;
   const cleanedClassName = className?.replace(/\bfsp-text-input\b/g, '').trim();
   const handleValueChange = (next: string) => {
+    if (!controlled) setInner(next);
     onChange?.({
       target: { value: next },
       currentTarget: { value: next },
     } as ChangeEvent<HTMLInputElement>);
   };
+  const showClear = rest.type !== 'number' && !disabled && !readOnly && current !== '';
   return (
     <AppInput
       {...rest}
-      value={value === undefined ? undefined : String(value)}
-      defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
+      value={current}
       onValueChange={handleValueChange}
       onChange={onChange}
       disabled={disabled}
-      clearable={rest.type !== 'number'}
-      clearLabel="清空"
+      readOnly={readOnly}
+      clearable={false}
+      end={
+        showClear ? (
+          <button
+            type="button"
+            className="fsp-input-clear"
+            aria-label="清空"
+            title="清空"
+            data-testid="input-clear"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              handleValueChange('');
+              event.currentTarget.closest('[data-glass-host]')?.querySelector('input')?.focus();
+            }}
+          >
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.25}
+              strokeLinecap="round"
+            >
+              <path d="M7 7l10 10M17 7 7 17" />
+            </svg>
+          </button>
+        ) : null
+      }
       className={cn('w-full', cleanedClassName)}
       inputClassName={cleanedClassName || undefined}
     />

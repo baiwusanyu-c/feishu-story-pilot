@@ -380,6 +380,19 @@ export class MockStoryPilotApi implements StoryPilotApi {
     return clone(created);
   }
 
+  async refreshProject(projectId: string): Promise<Project> {
+    let updated!: Project;
+    this.mutate((draft) => {
+      const project = this.getProject(draft, projectId);
+      if (!project.branches.includes('dev-v2.8-next')) {
+        project.branches = [...project.branches, 'dev-v2.8-next'];
+      }
+      project.updatedAt = NOW();
+      updated = project;
+    });
+    return clone(updated);
+  }
+
   async removeProject(id: string): Promise<void> {
     this.mutate((draft) => {
       if (!draft.projects.some((p) => p.id === id)) fail('project_not_found', `项目不存在：${id}`);
@@ -432,6 +445,11 @@ export class MockStoryPilotApi implements StoryPilotApi {
   async pickReferenceFiles(projectId: string): Promise<{ ok: boolean; files: string[]; cancelled?: boolean }> {
     this.getProject(this.snapshot, projectId);
     return { ok: true, files: ['packages/panel/src/pages/sku/SkuDialog.tsx'], cancelled: false };
+  }
+
+  async pickMarkdownFile(projectId: string): Promise<{ ok: boolean; file: string | null; cancelled?: boolean }> {
+    this.getProject(this.snapshot, projectId);
+    return { ok: true, file: 'docs/api/commodity.md', cancelled: false };
   }
 
   async saveProjectApifox(
@@ -574,8 +592,10 @@ export class MockStoryPilotApi implements StoryPilotApi {
         accountLabel: input.accountLabel ?? 'chenzhihui',
         projectKey: input.projectKey,
         projectName: input.projectName ?? null,
+        projectSimpleName: input.projectSimpleName ?? null,
         devNodeId: input.devNodeId,
         devNodeName: input.devNodeName ?? null,
+        sampleWorkItemId: input.sampleWorkItemId ?? null,
         verifiedAt: NOW(),
       };
       project.updatedAt = NOW();
@@ -634,6 +654,85 @@ export class MockStoryPilotApi implements StoryPilotApi {
         activeIterationId: iteration?.status === 'active' ? iteration.id : null,
       };
     });
+  }
+
+  async listFeishuSpaces(projectId: string): Promise<import('../types').FeishuSpaceListResult> {
+    this.getProject(this.snapshot, projectId);
+    if (!this.snapshot.settings.connectors.find((c) => c.kind === 'feishuProject')?.configured) {
+      return { ok: false, message: '请先在设置 → 连接器与凭证中配置飞书项目连接器', spaces: [] };
+    }
+    return {
+      ok: true,
+      message: '读取到 2 个有权限的空间',
+      spaces: [
+        { id: 'chapanda_project', name: 'Chapanda 前端', simpleName: 'chapanda_project' },
+        { id: 'saas-customized', name: '国内共享云空间', simpleName: 'saas-customized' },
+      ],
+    };
+  }
+
+  async listFeishuStories(projectId: string, projectKey: string): Promise<import('../types').FeishuStoryListResult> {
+    this.getProject(this.snapshot, projectId);
+    if (!this.snapshot.settings.connectors.find((c) => c.kind === 'feishuProject')?.configured) {
+      return { ok: false, message: '请先在设置 → 连接器与凭证中配置飞书项目连接器', stories: [] };
+    }
+    const stories: RemoteStory[] = [
+      {
+        workItemId: '712374811',
+        projectKey: 'chapanda_project',
+        title: '商品筛选与 SKU 弹窗',
+        url: 'https://project.feishu.cn/chapanda_project/story/detail/712374811',
+        status: '进行中',
+      },
+      {
+        workItemId: '712374812',
+        projectKey: 'chapanda_project',
+        title: '商品详情页推荐位',
+        url: 'https://project.feishu.cn/chapanda_project/story/detail/712374812',
+        status: '待开发',
+      },
+      {
+        workItemId: '712374788',
+        projectKey: 'chapanda_project',
+        title: '订单列表状态重构',
+        url: 'https://project.feishu.cn/chapanda_project/story/detail/712374788',
+        status: '进行中',
+      },
+      {
+        workItemId: '712374901',
+        projectKey: 'saas-customized',
+        title: '共享云空间示例需求',
+        url: 'https://project.feishu.cn/saas-customized/story/detail/712374901',
+        status: '待开发',
+      },
+    ];
+    const matched = stories.filter((story) => story.projectKey === projectKey);
+    return {
+      ok: true,
+      message: `读取到 ${matched.length} 条我参与的迭代 / 需求`,
+      stories: matched,
+    };
+  }
+
+  async listFeishuWorkItemNodes(
+    projectId: string,
+    _projectKey: string,
+    workItemId: string,
+  ): Promise<import('../types').FeishuNodeListResult> {
+    this.getProject(this.snapshot, projectId);
+    if (!this.snapshot.settings.connectors.find((c) => c.kind === 'feishuProject')?.configured) {
+      return { ok: false, message: '请先在设置 → 连接器与凭证中配置飞书项目连接器', nodes: [] };
+    }
+    const suffix = workItemId || 'template';
+    return {
+      ok: true,
+      message: '读取到 3 个工作流节点',
+      nodes: [
+        { id: `node_state_16_${suffix}`, key: 'state_16', name: '技术设计评审', status: 'doing' },
+        { id: `node_state_6_${suffix}`, key: 'state_6', name: '开发联调', status: 'not_started' },
+        { id: `node_state_8_${suffix}`, key: 'state_8', name: '提测', status: 'not_started' },
+      ],
+    };
   }
 
   /* -------------------------------------------------------------- iterations */

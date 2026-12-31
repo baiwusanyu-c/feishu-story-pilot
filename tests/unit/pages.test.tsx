@@ -202,9 +202,13 @@ describe('ProjectDetailPage', () => {
     const realPrefix = screen.getByLabelText('真实前缀');
     await user.clear(realPrefix);
     await user.type(realPrefix, '/real2/');
+    const refInput = screen.getByLabelText('默认参考文件');
+    expect(refInput).toHaveValue('packages/panel/src/api/commodity.ts\npackages/panel/src/api/types/commodity.d.ts');
     await user.click(screen.getByTestId('project-ref-pick'));
     await waitFor(() =>
-      expect(screen.getByTestId('project-ref-list')).toHaveTextContent('packages/panel/src/pages/sku/SkuDialog.tsx'),
+      expect(screen.getByTestId('project-ref-input')).toHaveValue(
+        'packages/panel/src/api/commodity.ts\npackages/panel/src/api/types/commodity.d.ts\npackages/panel/src/pages/sku/SkuDialog.tsx',
+      ),
     );
     await user.type(screen.getByLabelText('项目级自检提示词'), '项目自检规则');
 
@@ -232,6 +236,28 @@ describe('ProjectDetailPage', () => {
     expect(card).toHaveTextContent('3 个');
     expect(card).toHaveTextContent('项目覆盖');
     expect(card).toHaveTextContent('.story-pilot/self-check.md');
+  });
+
+  it('accepts handwritten multiline reference paths, trims blank lines and merges local picks without duplicates', async () => {
+    const { api, user } = setupApp({ route: { page: 'project', projectId: 'p-panda' } });
+    await user.click(screen.getByTestId('open-project-settings'));
+    const refInput = screen.getByTestId('project-ref-input');
+    fireEvent.change(refInput, {
+      target: { value: '  src/api/custom.ts  \n\nsrc/api/custom.ts\nsrc/api/other.ts\n' },
+    });
+    await user.click(screen.getByTestId('project-ref-pick'));
+    await waitFor(() =>
+      expect(screen.getByTestId('project-ref-input')).toHaveValue(
+        'src/api/custom.ts\nsrc/api/other.ts\npackages/panel/src/pages/sku/SkuDialog.tsx',
+      ),
+    );
+    await user.click(screen.getByTestId('save-project-settings'));
+    await waitFor(() => expect(screen.queryByTestId('project-settings-drawer')).toBeNull());
+    expect(api.getSnapshot().projects.find((item) => item.id === 'p-panda')!.defaults.referenceFiles).toEqual([
+      'src/api/custom.ts',
+      'src/api/other.ts',
+      'packages/panel/src/pages/sku/SkuDialog.tsx',
+    ]);
   });
 
   it('refuses to save prefixes without a leading slash and falls back to qa for an empty target branch', async () => {
@@ -534,7 +560,9 @@ describe('WizardPage', () => {
     expect(screen.getByTestId('wizard-api-location')).toBeDisabled();
     expect(screen.getByTestId('wizard-api-location')).toHaveValue('');
     await user.click(screen.getByTestId('wizard-source-local-md'));
-    await user.type(screen.getByTestId('wizard-api-location'), 'docs/api/commodity.md');
+    expect(screen.getByTestId('wizard-api-doc-pick')).toBeInTheDocument();
+    await user.click(screen.getByTestId('wizard-api-doc-pick'));
+    await waitFor(() => expect(screen.getByTestId('wizard-api-location')).toHaveValue('docs/api/commodity.md'));
     await user.click(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('wizard-step-3')).toBeInTheDocument();
 
@@ -553,6 +581,52 @@ describe('WizardPage', () => {
     expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-api-location')).toHaveValue('docs/api/commodity.md');
     expect(api.getSnapshot().iterations.filter((item) => item.projectId === 'p-panda')).toHaveLength(4);
+  });
+
+  it('opens project settings as a modal from the wizard without losing the current step', async () => {
+    const wizard = makeWizard({
+      step: 2,
+      workItemId: '712374812',
+      storyTitle: '商品详情页推荐位',
+      prdUrl: STORY_URL,
+    });
+    const { api, user } = setupApp({
+      route: { page: 'wizard', projectId: 'p-panda', step: 2 },
+      initialWizard: wizard,
+    });
+    expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
+    await user.click(screen.getByTestId('wizard-open-project-settings'));
+    const dialog = await screen.findByTestId('wizard-project-settings-dialog');
+    expect(screen.getByTestId('wizard-step-2')).toBeInTheDocument();
+    expect(screen.getByTestId('story-pilot-app')).toHaveAttribute('data-route-page', 'wizard');
+    expect(within(dialog).queryByTestId('project-settings-binding')).toBeNull();
+    expect(within(dialog).queryByTestId('project-apifox-section')).toBeNull();
+    expect(within(dialog).queryByLabelText('项目级自检提示词')).toBeNull();
+
+    const target = within(dialog).getByLabelText('提测目标分支');
+    await user.clear(target);
+    await user.type(target, 'release');
+    await user.click(within(dialog).getByTestId('save-project-settings'));
+    await waitFor(() => expect(screen.queryByTestId('wizard-project-settings-dialog')).toBeNull());
+    expect(screen.getByTestId('wizard-step-2')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-project-inherited')).toHaveTextContent('目标 release');
+    expect(api.getSnapshot().projects.find((item) => item.id === 'p-panda')!.defaults.targetBranch).toBe('release');
+
+    await user.click(screen.getByTestId('wizard-back'));
+    expect(await screen.findByTestId('wizard-step-1')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-prd-input')).toHaveValue(STORY_URL);
+  });
+
+  it('refreshes project branches from the wizard and selects a newly created branch', async () => {
+    const { api, user } = setupApp({ route: { page: 'wizard', projectId: 'p-panda', step: 2 } });
+    expect(await screen.findByTestId('wizard-step-2')).toBeInTheDocument();
+    const branch = screen.getByTestId('wizard-dev-branch');
+    expect(branch).not.toHaveTextContent('dev-v2.8-next');
+    await user.click(screen.getByTestId('wizard-refresh-branches'));
+    await waitFor(() => expect(branch).toHaveTextContent('dev-v2.8-next'));
+    await user.selectOptions(branch, 'dev-v2.8-next');
+    expect(branch).toHaveValue('dev-v2.8-next');
+    expect(api.getSnapshot().projects.find((item) => item.id === 'p-panda')!.branches).toContain('dev-v2.8-next');
   });
 
   it('renders a complete step 3 draft and lets review cards jump between steps', async () => {
@@ -727,6 +801,8 @@ describe('SettingsPage', () => {
     expect(screen.getByText('5 / 5 已连接')).toBeInTheDocument();
     const section = screen.getByTestId('connectors-section');
     expect(section).toHaveTextContent('外部连接器');
+    expect(screen.queryByTestId('add-connector')).toBeNull();
+    expect(section).not.toHaveTextContent('添加连接器');
     expect(screen.getByTestId('connector-feishuProject')).toHaveTextContent('已连接');
     expect(screen.getByTestId('connector-feishuProject')).toHaveTextContent('尾号 ab12 · 全局 MCP 导入');
     expect(screen.getByTestId('connector-yunxiao')).toHaveTextContent('Git push ✓');
@@ -751,7 +827,7 @@ describe('SettingsPage', () => {
     await user.click(screen.getByTestId('credential-cancel'));
     expect(screen.queryByTestId('credential-dialog')).toBeNull();
 
-    await user.click(screen.getByTestId('add-connector'));
+    await user.click(screen.getByTestId('configure-connector-feishuProject'));
     expect(await screen.findByTestId('credential-dialog')).toBeInTheDocument();
     expect(screen.getByText('飞书项目 · 连接配置')).toBeInTheDocument();
     await user.click(screen.getByTestId('credential-import-global'));
@@ -775,7 +851,7 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(screen.getByTestId('app-busy-count')).toHaveTextContent('0'));
     expect(api.getSnapshot().settings.connectors.find((item) => item.kind === 'feishuDoc')!.configured).toBe(false);
 
-    await user.click(screen.getByTestId('add-connector'));
+    await user.click(screen.getByTestId('configure-connector-feishuProject'));
     const dialog = await screen.findByTestId('credential-dialog');
     expect(dialog).toHaveTextContent('飞书项目 · 连接配置');
     expect(dialog).toHaveTextContent('尚未配置');

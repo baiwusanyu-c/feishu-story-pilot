@@ -61,8 +61,12 @@ export interface ProjectBinding {
   accountLabel: string;
   projectKey: string;
   projectName?: string | null;
+  /** Human-friendly space key used in Feishu URLs (e.g. `chapanda_project`). */
+  projectSimpleName?: string | null;
   devNodeId: string;
   devNodeName?: string | null;
+  /** Story used to discover the template-stable workflow node key. */
+  sampleWorkItemId?: string | null;
   verifiedAt?: string | null;
 }
 
@@ -135,6 +139,39 @@ export interface RemoteStory {
   status: string;
   alreadyLinked?: boolean;
   activeIterationId?: string | null;
+}
+
+export interface FeishuSpace {
+  id: string;
+  name?: string | null;
+  simpleName?: string | null;
+}
+
+export interface FeishuWorkflowNode {
+  /** Workflow node id for one work item (node_uuid). */
+  id: string;
+  /** Template-stable node key (e.g. `state_6`); stored as binding.devNodeId. */
+  key: string;
+  name: string;
+  status?: string | null;
+}
+
+export interface FeishuSpaceListResult {
+  ok: boolean;
+  message: string;
+  spaces: FeishuSpace[];
+}
+
+export interface FeishuStoryListResult {
+  ok: boolean;
+  message: string;
+  stories: RemoteStory[];
+}
+
+export interface FeishuNodeListResult {
+  ok: boolean;
+  message: string;
+  nodes: FeishuWorkflowNode[];
 }
 
 /* ------------------------------------------------------------------ settings */
@@ -464,10 +501,12 @@ export interface ProjectConfigPatch {
 export interface ProjectBindingInput {
   connectorId: string;
   projectKey: string;
+  projectSimpleName?: string | null;
   devNodeId: string;
   accountLabel?: string | null;
   projectName?: string | null;
   devNodeName?: string | null;
+  sampleWorkItemId?: string | null;
 }
 
 export interface AnswerInput {
@@ -487,7 +526,7 @@ export interface VerifyResult {
   detail?: string | null;
   status?: ConnectorState['status'];
   at?: string;
-  spaces?: Array<{ id: string; name?: string }>;
+  spaces?: FeishuSpace[];
   apiOk?: boolean | null;
   gitPushOk?: boolean | null;
 }
@@ -605,6 +644,7 @@ export interface StoryPilotApi {
 
   probeProject(path: string): Promise<ProjectProbe>;
   addProject(path: string, title?: string): Promise<Project>;
+  refreshProject(projectId: string): Promise<Project>;
   removeProject(id: string): Promise<void>;
   updateProjectConfig(id: string, patch: ProjectConfigPatch): Promise<Project>;
   saveProjectApifox(projectId: string, input: ProjectApifoxSaveInput): Promise<ProjectApifoxVerifyResult>;
@@ -613,9 +653,13 @@ export interface StoryPilotApi {
     projectId: string,
   ): Promise<{ ok: boolean; message: string; projects: Array<{ id: string | number; name: string }> }>;
   pickReferenceFiles(projectId: string): Promise<{ ok: boolean; files: string[]; cancelled?: boolean }>;
+  pickMarkdownFile(projectId: string): Promise<{ ok: boolean; file: string | null; cancelled?: boolean }>;
   saveBinding(projectId: string, input: ProjectBindingInput): Promise<Project>;
   verifyBinding(projectId: string): Promise<VerifyResult>;
   loadMyStories(projectId: string): Promise<RemoteStory[]>;
+  listFeishuSpaces(projectId: string): Promise<FeishuSpaceListResult>;
+  listFeishuStories(projectId: string, projectKey: string): Promise<FeishuStoryListResult>;
+  listFeishuWorkItemNodes(projectId: string, projectKey: string, workItemId: string): Promise<FeishuNodeListResult>;
 
   createIteration(input: CreateIterationInput): Promise<Iteration>;
   cancelIteration(id: string): Promise<Iteration>;

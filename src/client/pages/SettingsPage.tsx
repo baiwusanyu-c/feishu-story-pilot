@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bell, Info, KeyRound, Layers, Pencil, Plus, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { Bell, Info, KeyRound, Layers, Pencil, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { ActionButton } from '../components/ActionButton';
 import { Chip } from '../components/Chip';
 import { Crumb, PageHeader } from '../components/PageHeader';
@@ -8,7 +8,6 @@ import { Switch } from '../components/liquid-glass/controls/Switch';
 import { Input, Textarea } from '../components/Form';
 import { useApp } from '../state/AppContext';
 import { CONNECTOR_DESCRIPTIONS, CONNECTOR_LABELS, CONNECTOR_STATUS_CHIP, relativeTime } from '../lib/format';
-import type { ConnectorKind } from '../types';
 import type { SettingsSection } from '../lib/route';
 
 const NAV_ITEMS: Array<{ section: SettingsSection; label: string }> = [
@@ -55,7 +54,6 @@ function ConnectorsSection() {
   const settings = state.snapshot?.settings;
   if (!settings) return null;
   const connectors = settings.connectors;
-  const unconfigured = connectors.find((item) => !item.configured);
 
   return (
     <>
@@ -78,15 +76,6 @@ function ConnectorsSection() {
             </h3>
             <p>Registry 只保存 connectorId、脱敏尾号、账号标签与健康状态。</p>
           </div>
-          <ActionButton
-            tone="clear"
-            size="sm"
-            icon={<Plus size={13} aria-hidden />}
-            onClick={() => actions.openCredentialDialog((unconfigured?.kind ?? 'feishuProject') as ConnectorKind)}
-            data-testid="add-connector"
-          >
-            添加连接器
-          </ActionButton>
         </div>
         <div className="connector-grid">
           {connectors.map((connector) => {

@@ -437,7 +437,6 @@ function TaskEditBody({ iteration, task }: { iteration: Iteration; task: Task })
           <FormField label="基础提示词">
             <Textarea
               aria-label="基础提示词"
-              className="mono"
               rows={4}
               value={draft.basePrompt ?? ''}
               onChange={(event) => setDraft({ ...draft, basePrompt: event.target.value })}

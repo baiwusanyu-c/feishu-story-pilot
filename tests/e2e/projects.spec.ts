@@ -204,8 +204,17 @@ test.describe('项目列表与项目详情', () => {
     await drawer.getByLabel('Mock 前缀').fill('/mock-v2/');
     await drawer.getByLabel('真实前缀').fill('/gateway/');
     await drawer.getByLabel('默认 Code Agent').selectOption('claude');
+    const refInput = drawer.getByTestId('project-ref-input');
+    await expect(refInput).toHaveValue(
+      'packages/panel/src/api/commodity.ts\npackages/panel/src/api/types/commodity.d.ts',
+    );
+    await refInput.fill(
+      'packages/panel/src/api/commodity.ts\npackages/panel/src/api/types/commodity.d.ts\nsrc/custom/api.ts',
+    );
     await drawer.getByTestId('project-ref-pick').click();
-    await expect(drawer.getByTestId('project-ref-list')).toContainText('packages/panel/src/pages/sku/SkuDialog.tsx');
+    await expect(refInput).toHaveValue(
+      'packages/panel/src/api/commodity.ts\npackages/panel/src/api/types/commodity.d.ts\nsrc/custom/api.ts\npackages/panel/src/pages/sku/SkuDialog.tsx',
+    );
     await drawer.getByLabel('项目级自检提示词').fill('项目级自检：核对路由与权限边界。');
     await page.getByTestId('save-project-settings').click();
 
@@ -215,7 +224,7 @@ test.describe('项目列表与项目详情', () => {
     await expect(card).toContainText('staging');
     await expect(card).toContainText('/mock-v2/');
     await expect(card).toContainText('/gateway/');
-    await expect(card).toContainText('3 个');
+    await expect(card).toContainText('4 个');
     await expect(card).toContainText('项目覆盖');
     await expect(card).toContainText('.story-pilot/self-check.md');
     await expect(card.getByRole('button', { name: '编辑设置 →' })).toHaveCount(0);

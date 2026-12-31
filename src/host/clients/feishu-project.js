@@ -245,6 +245,58 @@ function findNodeInPayload(payload, devNodeId) {
   return null;
 }
 
+/**
+ * Normalize workflow nodes from a `get_node_detail` response.
+ *
+ * The real MCP returns `{ list: [{ basic: { node_uuid, node_key, name, status } }] }`;
+ * older/simplified payloads use `{ nodes: [{ node_id, node_name }] }` or a nested
+ * `{ node_info: { nodes: [...] } }`. Only entries carrying both an id and a name are kept.
+ */
+function collectWorkflowNodes(payload) {
+  const out = [];
+  const seen = new Set();
+  const seenIds = new Set();
+  const push = (id, key, name, status) => {
+    const nodeId = String(id ?? '').trim();
+    const nodeName = String(name ?? '').trim();
+    if (!nodeId || !nodeName || seenIds.has(nodeId)) return;
+    seenIds.add(nodeId);
+    const nodeKey = String(key ?? '').trim() || nodeId;
+    const normalizedStatus = status === undefined || status === null || status === '' ? null : String(status);
+    out.push({ id: nodeId, key: nodeKey, name: nodeName, status: normalizedStatus });
+  };
+  const visit = (node) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    const basic = node.basic && typeof node.basic === 'object' && !Array.isArray(node.basic) ? node.basic : null;
+    if (basic) {
+      const id = basic.node_uuid ?? basic.node_id ?? basic.state_key ?? basic.id;
+      const key = basic.node_key ?? basic.nodeKey ?? basic.state_key ?? basic.id ?? basic.node_uuid;
+      const name = basic.name ?? basic.node_name ?? basic.state_name ?? basic.stateName ?? basic.title;
+      if (id !== undefined && name !== undefined) {
+        push(id, key, name, basic.status ?? basic.state ?? null);
+        return;
+      }
+    }
+    const id = node.node_uuid ?? node.node_id ?? node.state_key ?? node.nodeId;
+    const name = node.node_name ?? node.name ?? node.state_name ?? node.stateName ?? node.title;
+    if (id !== undefined && name !== undefined) {
+      const key = node.node_key ?? node.nodeKey ?? node.state_key ?? node.nodeId ?? id;
+      push(id, key, name, node.status ?? node.state ?? null);
+      return;
+    }
+    for (const value of Object.values(node)) {
+      if (value && typeof value === 'object') visit(value);
+    }
+  };
+  visit(payload);
+  return out;
+}
+
 /** Collect likely subtask objects from a `get_node_detail` response that asked for sub tasks. */
 function collectSubtaskCandidates(payload) {
   const out = [];
@@ -742,6 +794,25 @@ export class FeishuProjectClient {
   }
 
   /* ----------------------------------------------------------- domain: dev node */
+
+  /**
+   * Read the workflow nodes of a work item so the binding UI can offer a real node list.
+   * The node key (`state_6` etc.) is template-stable across work items in the same workflow,
+   * while `id` (node_uuid) is unique per work item.
+   *
+   * @returns {Promise<Array<{id:string,key:string,name:string,status:string|null}>>}
+   */
+  async listWorkItemNodes({ projectKey, workItemId } = {}) {
+    const pk = String(projectKey ?? '').trim();
+    const workItem = String(workItemId ?? '').trim();
+    if (!pk || !workItem) return [];
+    const detail = await this.callTool('get_node_detail', {
+      project_key: pk,
+      work_item_id: workItem,
+      node_id_list: ['_all'],
+    });
+    return collectWorkflowNodes(detail);
+  }
 
   /**
    * Best-effort lookup of the 「开发联调节点」 name. The real MCP has no dedicated

@@ -205,6 +205,34 @@ describe('pickReferenceFiles', () => {
       code: 'project_not_found',
     });
   });
+
+  it('picks one local Markdown file and returns a project-relative path', async () => {
+    const host = await createTestHost({ seedProject: false });
+    const project = await host.service.addProject(host.repoDir, 'picker-demo');
+    const relativePick = path.join(host.repoDir, 'docs/api/commodity.md');
+    const outsidePick = path.join(host.base, 'shared', 'api-spec.md');
+    let seen = null;
+    host.service.overrides.pickFiles = async (options) => {
+      seen = options;
+      return [relativePick, outsidePick];
+    };
+    expect(await host.service.pickMarkdownFile(project.id)).toEqual({
+      ok: true,
+      file: 'docs/api/commodity.md',
+      cancelled: false,
+    });
+    expect(seen).toMatchObject({ purpose: 'api-doc', multi: false, markdownOnly: true });
+
+    host.service.overrides.pickFiles = async () => [];
+    expect(await host.service.pickMarkdownFile(project.id)).toEqual({ ok: true, file: null, cancelled: true });
+    host.service.overrides.pickFiles = async () => {
+      throw new Error('dialog crashed');
+    };
+    await expect(host.service.pickMarkdownFile(project.id)).rejects.toMatchObject({ code: 'picker_unavailable' });
+    await expect(host.service.pickMarkdownFile('missing-project')).rejects.toMatchObject({
+      code: 'project_not_found',
+    });
+  });
 });
 
 describe('editSkill', () => {

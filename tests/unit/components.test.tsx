@@ -436,6 +436,22 @@ describe('Chip, ActionButton, TextButton, AppInput', () => {
     expect(onValueChange).toHaveBeenCalled();
     expect(onValueChange.mock.calls.map((call) => call[0])).toContain('a');
   });
+
+  it('renders the Form Input clear action inside the field and clears controlled text', async () => {
+    const user = userEvent.setup();
+    function ClearableInput() {
+      const [text, setText] = useState('abc');
+      return <Input aria-label="可清空输入" value={text} onChange={(event) => setText(event.target.value)} />;
+    }
+    render(<ClearableInput />);
+    const input = screen.getByLabelText('可清空输入');
+    const clear = screen.getByRole('button', { name: '清空' });
+    expect(input.closest('.fsp-input')).toContainElement(clear);
+    expect(clear).toHaveAttribute('data-testid', 'input-clear');
+    await user.click(clear);
+    expect(input).toHaveValue('');
+    expect(screen.queryByRole('button', { name: '清空' })).toBeNull();
+  });
 });
 
 function DrawerHarness({ onClose }: { onClose?: () => void }) {

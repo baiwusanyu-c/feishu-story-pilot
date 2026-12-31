@@ -445,6 +445,53 @@ describe('bindings and remote stories', () => {
     const afterCancel = await api.loadMyStories('p-panda');
     expect(afterCancel[0]).toMatchObject({ alreadyLinked: true, activeIterationId: null });
   });
+
+  it('picks a local Markdown document path for the wizard', async () => {
+    const api = makeApi('clarify');
+    await expectApiError(api.pickMarkdownFile('missing'), 'project_not_found');
+    expect(await api.pickMarkdownFile('p-panda')).toEqual({
+      ok: true,
+      file: 'docs/api/commodity.md',
+      cancelled: false,
+    });
+  });
+
+  it('refreshes project branches for the wizard', async () => {
+    const api = makeApi('clarify');
+    expect(api.getSnapshot().projects.find((item) => item.id === 'p-panda')!.branches).not.toContain('dev-v2.8-next');
+    const updated = await api.refreshProject('p-panda');
+    expect(updated.branches).toContain('dev-v2.8-next');
+    expect(api.getSnapshot().projects.find((item) => item.id === 'p-panda')!.branches).toContain('dev-v2.8-next');
+    await expectApiError(api.refreshProject('missing'), 'project_not_found');
+  });
+
+  it('lists spaces, participating iterations and workflow nodes for the binding dialog', async () => {
+    const api = makeApi('clarify');
+    const spaces = await api.listFeishuSpaces('p-panda');
+    expect(spaces).toMatchObject({ ok: true });
+    expect(spaces.spaces.map((space) => space.id)).toEqual(['chapanda_project', 'saas-customized']);
+    const stories = await api.listFeishuStories('p-panda', 'chapanda_project');
+    expect(stories.stories.map((story) => story.workItemId)).toEqual(['712374811', '712374812', '712374788']);
+    const shared = await api.listFeishuStories('p-panda', 'saas-customized');
+    expect(shared.stories.map((story) => story.workItemId)).toEqual(['712374901']);
+    expect(await api.listFeishuStories('p-panda', 'unknown_space')).toMatchObject({ ok: true, stories: [] });
+    const nodes = await api.listFeishuWorkItemNodes('p-panda', 'chapanda_project', '712374811');
+    expect(nodes.nodes).toContainEqual({
+      id: 'node_state_6_712374811',
+      key: 'state_6',
+      name: '开发联调',
+      status: 'not_started',
+    });
+    await expectApiError(api.listFeishuSpaces('missing'), 'project_not_found');
+
+    await api.clearCredential('feishuProject');
+    expect(await api.listFeishuSpaces('p-panda')).toMatchObject({ ok: false, spaces: [] });
+    expect(await api.listFeishuStories('p-panda', 'chapanda_project')).toMatchObject({ ok: false, stories: [] });
+    expect(await api.listFeishuWorkItemNodes('p-panda', 'chapanda_project', '712374811')).toMatchObject({
+      ok: false,
+      nodes: [],
+    });
+  });
 });
 
 /* ------------------------------------------------------------------ createIteration */
