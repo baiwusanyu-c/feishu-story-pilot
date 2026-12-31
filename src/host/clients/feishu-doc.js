@@ -3,9 +3,11 @@
  *
  *   GET {baseUrl}/authen/v1/user_info                       -> verify a user access token
  *   GET {baseUrl}/docx/v1/documents/{token}/raw_content     -> plain text content
+ *   GET {baseUrl}/wiki/v2/spaces/get_node?token={node}      -> resolve a wiki node to its docx token
  *
- * Only the docx raw-content endpoint is used; the document token comes from a
- * `https://<tenant>.feishu.cn/docx/<token>` / `/docs/<token>` link or a raw token string.
+ * Only the docx raw-content endpoint is used for content; the document token comes from a
+ * `https://<tenant>.feishu.cn/docx/<token>` / `/docs/<token>` link, a raw token string, or a
+ * `/wiki/<node_token>` link resolved through the wiki node API.
  * Errors never echo the access token or the full document token.
  */
 import { createHash } from 'node:crypto';
@@ -22,14 +24,15 @@ const URL_TOKEN_RE = /^[A-Za-z0-9_-]{6,}$/;
 const AUTH_CODES = new Set([99991661, 99991663, 99991664, 99991665, 99991668, 99991672]);
 
 /**
- * Extract the document token from a Feishu document URL or a raw token.
- * Supports `https://<tenant>.feishu.cn/docx/<token>`, `.../docs/<token>`, and `larksuite.com` /
- * `larkoffice.com` tenants. Returns null when the input is not a recognizable document reference.
+ * Parse a Feishu document reference into its kind and token.
+ * Supports `https://<tenant>.feishu.cn/docx/<token>`, `.../docs/<token>`, `.../wiki/<node_token>`,
+ * and `larksuite.com` / `larkoffice.com` tenants, plus raw document token strings. Returns null
+ * when the input is not a recognizable reference.
  */
-export function parseFeishuDocToken(input) {
+export function parseFeishuDocRef(input) {
   const raw = String(input ?? '').trim();
   if (!raw) return null;
-  if (!/^https?:\/\//i.test(raw)) return RAW_TOKEN_RE.test(raw) ? raw : null;
+  if (!/^https?:\/\//i.test(raw)) return RAW_TOKEN_RE.test(raw) ? { kind: 'raw', token: raw } : null;
   let url;
   try {
     url = new URL(raw);
@@ -37,15 +40,25 @@ export function parseFeishuDocToken(input) {
     return null;
   }
   if (!/(^|\.)(feishu\.cn|larksuite\.com|larkoffice\.com)$/i.test(url.hostname)) return null;
-  const match = /^\/(?:docx|docs)\/([^/?#]+)/.exec(url.pathname);
+  const match = /^\/(docx|docs|wiki)\/([^/?#]+)/.exec(url.pathname);
   if (!match) return null;
   let token;
   try {
-    token = decodeURIComponent(match[1]);
+    token = decodeURIComponent(match[2]);
   } catch {
     return null;
   }
-  return URL_TOKEN_RE.test(token) ? token : null;
+  if (!URL_TOKEN_RE.test(token)) return null;
+  return { kind: match[1] === 'wiki' ? 'wiki' : 'docx', token };
+}
+
+/**
+ * Extract a docx/docs/raw document token. Wiki links are not document tokens and return null;
+ * use `parseFeishuDocRef` when the reference kind matters.
+ */
+export function parseFeishuDocToken(input) {
+  const ref = parseFeishuDocRef(input);
+  return ref && ref.kind !== 'wiki' ? ref.token : null;
 }
 
 /**
@@ -141,8 +154,11 @@ export class FeishuDocClient {
     return date.getTime();
   }
 
-  _safe(message) {
-    return sanitizeMessage(message, [this.token, this.appSecret, this._cachedTenantToken].filter(Boolean));
+  _safe(message, extraSecrets = []) {
+    return sanitizeMessage(
+      message,
+      [this.token, this.appSecret, this._cachedTenantToken, ...extraSecrets].filter(Boolean),
+    );
   }
 
   _request(endpoint, { attempts = 2, accessToken = null } = {}) {
@@ -269,6 +285,100 @@ export class FeishuDocClient {
   }
 
   /**
+   * Resolve a knowledge-base node token to the underlying docx document token.
+   * Permission, auth and network failures follow the same error contract as fetchDocument.
+   *
+   * @param {string} wikiToken
+   * @returns {Promise<string>}
+   */
+  async _resolveWikiDocToken(wikiToken) {
+    const endpoint = `/wiki/v2/spaces/get_node?token=${encodeURIComponent(wikiToken)}`;
+    const tail = maskToken(wikiToken);
+    const subject = this.authMode === 'app' ? '应用' : '用户';
+    const permissionMessage =
+      `当前${subject}没有该知识库节点或文档的阅读权限：请确认知识空间权限，` +
+      `或在云文档右上角「...」→「更多」→「添加文档应用」为${subject}授权（尾号 ${tail}）。`;
+    let response;
+    try {
+      let accessToken;
+      try {
+        accessToken = await this._getAccessToken();
+      } catch (error) {
+        if (isAppAuthError(error)) {
+          throw new StoryPilotError(
+            'prd_unreachable',
+            `飞书应用凭证无效或已过期，无法解析知识库链接（尾号 ${tail}）。`,
+            { cause: error },
+          );
+        }
+        throw error;
+      }
+      try {
+        response = await this._request(endpoint, { accessToken });
+      } catch (error) {
+        // tenant_access_token 可能刚好过期：应用模式下刷新一次再重试。
+        if (this.authMode === 'app' && isAuthHttpError(error)) {
+          accessToken = await this._getAccessToken(true);
+          response = await this._request(endpoint, { accessToken });
+        } else {
+          throw error;
+        }
+      }
+    } catch (error) {
+      if (error instanceof StoryPilotError) throw error;
+      if (error instanceof HttpError && (error.status === 403 || /1770032|forbidden/i.test(`${error.body}`))) {
+        throw new StoryPilotError('prd_unreachable', permissionMessage, { cause: error });
+      }
+      if (isAuthHttpError(error)) {
+        throw new StoryPilotError(
+          'prd_unreachable',
+          `飞书云文档凭证无效或已过期，无法解析知识库链接（尾号 ${tail}）。`,
+          { cause: error },
+        );
+      }
+      throw new StoryPilotError(
+        'prd_unreachable',
+        `解析飞书知识库链接失败：${this._safe(errorMessage(error), [wikiToken])}（尾号 ${tail}）`,
+        { cause: error },
+      );
+    }
+    const body = response?.data ?? {};
+    const code = body.code;
+    if (code !== undefined && code !== null && Number(code) !== 0) {
+      const msg = String(body.msg ?? body.message ?? '未知错误');
+      if (Number(code) === 1770032) {
+        throw new StoryPilotError('prd_unreachable', permissionMessage);
+      }
+      if (isAuthCode(code) || /token|auth|permission/i.test(msg)) {
+        throw new StoryPilotError(
+          'prd_unreachable',
+          `飞书云文档凭证无效或已过期，无法解析知识库链接（code ${code}，尾号 ${tail}）。`,
+        );
+      }
+      throw new StoryPilotError(
+        'prd_unreachable',
+        `解析飞书知识库链接失败：${this._safe(msg, [wikiToken])}（code ${code}，尾号 ${tail}）`,
+      );
+    }
+    const payload = body.data && typeof body.data === 'object' ? body.data : body;
+    const node = payload.node && typeof payload.node === 'object' ? payload.node : payload;
+    const objToken = String(node.obj_token ?? node.objToken ?? '').trim();
+    const objType = String(node.obj_type ?? node.objType ?? '')
+      .trim()
+      .toLowerCase();
+    if (!objToken) {
+      throw new StoryPilotError('prd_invalid', `知识库节点缺少可读取的文档 Token（尾号 ${tail}）。`);
+    }
+    if (objType && objType !== 'docx') {
+      throw new StoryPilotError(
+        'prd_invalid',
+        `知识库节点指向的不是飞书云文档（类型：${objType}），暂不支持读取（尾号 ${tail}）。`,
+      );
+    }
+    return objToken;
+  }
+
+  /**
    * Fetch one document as a plain-text snapshot.
    *
    * @param {{url:string}} params
@@ -277,13 +387,14 @@ export class FeishuDocClient {
    *                            `prd_unreachable` when the read fails.
    */
   async fetchDocument({ url } = {}) {
-    const token = parseFeishuDocToken(url);
-    if (!token) {
+    const ref = parseFeishuDocRef(url);
+    if (!ref) {
       throw new StoryPilotError(
         'prd_invalid',
-        '无法解析飞书云文档链接或 Token；请提供 https://<tenant>.feishu.cn/docx/<token> 形式的链接。',
+        '无法解析飞书云文档链接或 Token；请提供 https://<tenant>.feishu.cn/docx/<token> 或 https://<tenant>.feishu.cn/wiki/<token> 形式的链接。',
       );
     }
+    const token = ref.kind === 'wiki' ? await this._resolveWikiDocToken(ref.token) : ref.token;
     const endpoint = `/docx/v1/documents/${encodeURIComponent(token)}/raw_content?lang=0`;
     let response;
     try {

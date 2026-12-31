@@ -9,9 +9,10 @@ import { Crumb } from '../components/PageHeader';
 import { useApp } from '../state/AppContext';
 import { pendingTodoOf } from '../lib/flow';
 import { agentLabel, formatDateTime, platformLabel } from '../lib/format';
+import { assignProjectTones, type ProjectTone } from '../lib/projectTone';
 import type { Project } from '../types';
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project, tone }: { project: Project; tone: ProjectTone }) {
   const { state, actions } = useApp();
   const iterations = state.snapshot?.iterations ?? [];
   const ownActive = iterations.filter(
@@ -28,7 +29,7 @@ function ProjectCard({ project }: { project: Project }) {
     >
       <div className="pc-glow" aria-hidden />
       <div className="project-head">
-        <div className="project-icon">
+        <div className="project-icon" data-tone={tone} data-testid={`project-icon-${project.id}`}>
           <Folder size={19} aria-hidden />
         </div>
         <div className="grow">
@@ -104,6 +105,7 @@ function ProjectCard({ project }: { project: Project }) {
 export function ProjectsPage() {
   const { state, actions } = useApp();
   const snapshot = state.snapshot;
+  const projectTones = useMemo(() => assignProjectTones(snapshot?.projects ?? []), [snapshot?.projects]);
   const todos = useMemo(() => {
     if (!snapshot) return [];
     const out: Array<{
@@ -255,7 +257,7 @@ export function ProjectsPage() {
           </div>
           <div className="project-grid" data-testid="project-grid" aria-labelledby="fsp-projects-heading">
             {snapshot.projects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <ProjectCard key={project.id} project={project} tone={projectTones.get(project.id) ?? 'jade'} />
             ))}
           </div>
         </>

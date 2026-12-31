@@ -325,13 +325,14 @@ export function WizardPage() {
                 <Input
                   id="wizard-prd-url"
                   aria-label="PRD 链接"
-                  placeholder="https://chapanda.feishu.cn/docx/…"
+                  placeholder="https://chapanda.feishu.cn/docx/… 或 /wiki/…"
                   value={wizard.prdUrl}
                   onChange={(event) => actions.patchWizard({ prdUrl: event.target.value })}
                   data-testid="wizard-prd-input"
                 />
                 <div className="caption mt6">
-                  首版只要求一个主 PRD；链接解析、正文抽取与内容快照由飞书云文档适配器完成，Agent 不直接处理登录态。
+                  首版只要求一个主 PRD；支持 /docx/ 或 /wiki/
+                  链接，链接解析、正文抽取与内容快照由飞书云文档适配器完成，Agent 不直接处理登录态。
                 </div>
               </div>
             </>

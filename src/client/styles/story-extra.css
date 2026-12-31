@@ -126,6 +126,20 @@
 :where(.fsp-root, .fsp-scope) .project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } :where(.fsp-root, .fsp-scope) .project-card { padding: 17px; position: relative; overflow: hidden; } :where(.fsp-root, .fsp-scope) .project-card.is-primary { border-color: var(--fsp-accent-border); }
 :where(.fsp-root, .fsp-scope) .project-card .pc-glow { position: absolute; right: -45px; top: -65px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--fsp-accent) 30%, transparent), transparent 68%); pointer-events: none; }
 :where(.fsp-root, .fsp-scope) .project-head { display: flex; align-items: flex-start; gap: 11px; position: relative; } :where(.fsp-root, .fsp-scope) .project-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--fsp-accent-soft); color: var(--dsw-alias-brand-primary); border: 1px solid var(--fsp-accent-border); flex: none; }
+/* Project cards stay inside the green family; each tone is deterministic per project so cards are
+   distinguishable at a glance. Mixing with the host surface/label tokens keeps light/dark legible. */
+:where(.fsp-root, .fsp-scope) .project-icon {
+  --fsp-project-tone: #2fae80;
+  background: color-mix(in srgb, var(--fsp-project-tone) 18%, var(--dsw-alias-bg-layer-1));
+  color: color-mix(in srgb, var(--fsp-project-tone) 60%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--fsp-project-tone) 48%, var(--dsw-alias-bg-layer-1));
+}
+:where(.fsp-root, .fsp-scope) .project-icon[data-tone='jade'] { --fsp-project-tone: #2fae80; }
+:where(.fsp-root, .fsp-scope) .project-icon[data-tone='teal'] { --fsp-project-tone: #18a39a; }
+:where(.fsp-root, .fsp-scope) .project-icon[data-tone='aqua'] { --fsp-project-tone: #2d9ec4; }
+:where(.fsp-root, .fsp-scope) .project-icon[data-tone='lime'] { --fsp-project-tone: #7fa52b; }
+:where(.fsp-root, .fsp-scope) .project-icon[data-tone='olive'] { --fsp-project-tone: #b39a2f; }
+:where(.fsp-root, .fsp-scope) .project-icon[data-tone='sage'] { --fsp-project-tone: #62936a; }
 :where(.fsp-root, .fsp-scope) .project-title { font-size: 15px; font-weight: 650; } :where(.fsp-root, .fsp-scope) .project-path { margin-top: 3px; font-family: var(--fsp-mono); font-size: 10.5px; color: var(--dsw-alias-label-caption); }
 :where(.fsp-root, .fsp-scope) .project-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 14px; } :where(.fsp-root, .fsp-scope) .project-stat { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 54%, transparent); } :where(.fsp-root, .fsp-scope) .project-stat b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; } :where(.fsp-root, .fsp-scope) .project-stat span { font-size: 10px; color: var(--dsw-alias-label-caption); }
 :where(.fsp-root, .fsp-scope) .project-foot { margin-top: 13px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
