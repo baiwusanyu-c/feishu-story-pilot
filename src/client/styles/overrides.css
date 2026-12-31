@@ -66,6 +66,10 @@
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  /* Make the plugin root the containing block for fixed dialogs/drawer overlays. This keeps
+     them inside the host pane, and stops a tall scroll content from pushing a drawer footer
+     below the visible viewport. */
+  transform: translateZ(0);
   background:
     radial-gradient(780px 520px at 92% -14%, var(--fsp-ambient-1), transparent 70%),
     radial-gradient(540px 500px at 102% 68%, var(--fsp-ambient-2), transparent 72%),
@@ -1687,7 +1691,7 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
 /* ------------------------------------------------------------------- drawer */
 
 .fsp-drawer-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 30;
   display: flex;
@@ -1711,6 +1715,8 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
   width: min(620px, 100%);
   z-index: 1;
   border-radius: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .fsp-drawer-close {
@@ -3780,6 +3786,89 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
   width: 100%;
 }
 
+/* ---------------------------------------------------------- dialog shells */
+/* Header and footer stay fixed; only the body scrolls, and only vertically. Long labels and
+   action rows wrap instead of creating a horizontal scrollbar. */
+.drawer-head-top {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+.drawer-head-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.drawer-head-meta > * {
+  flex: none;
+}
+
+.modal-head > div,
+.drawer-head-top > .row {
+  min-width: 0;
+}
+
+.modal-head h2,
+.modal-head p,
+.drawer-title,
+.drawer-head .caption {
+  overflow-wrap: anywhere;
+}
+
+.modal-body,
+.drawer-body {
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.drawer-body {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.drawer-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 26px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.modal-foot > .caption,
+.drawer-foot > .caption {
+  margin-right: auto;
+}
+
+.modal-foot .row,
+.drawer-foot .row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.modal-foot .side-actions,
+.drawer-foot .side-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 0;
+}
+
+.modal-foot .side-actions > .caption,
+.drawer-foot .side-actions > .caption {
+  margin-right: auto;
+}
+
+.modal-foot:empty,
+.drawer-foot:empty {
+  display: none;
+}
+
 /* --------------------------------------------------------------------------
    Dialogs now use the official Liquid Glass GlassDialog pane; these rules only
    keep our existing header / scrolling body / footer slots and widths.
@@ -3802,6 +3891,7 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
 .fsp-dialog > .modal-body {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -3810,6 +3900,8 @@ body[data-ds-dark-theme] .fsp-scope .fsp-gbtn-primary:hover:not(:disabled),
 .fsp-dialog > .modal-foot {
   flex: 0 0 auto;
   border-radius: 0 0 24px 24px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .fsp-dialog-close {

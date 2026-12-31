@@ -1,4 +1,14 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { GlassDialog, GlassDialogContent, GlassDialogDescription, GlassDialogTitle } from './liquid-glass/glass-dialog';
@@ -6,6 +16,18 @@ import { GlassButton } from './liquid-glass/glass-button';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const DialogFooterTarget = createContext<HTMLElement | null>(null);
+
+/**
+ * Places actions in the owning dialog's fixed footer. Body components can keep their own local
+ * state and handlers while the footer still sits outside the scrolling body.
+ */
+export function DialogFooter({ children }: { children: ReactNode }) {
+  const target = useContext(DialogFooterTarget);
+  if (!target) return null;
+  return createPortal(children, target);
+}
 
 export interface DrawerProps {
   title: string;
@@ -35,6 +57,7 @@ export function Drawer({
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   // Capture the opener during the first render, before the shell marks the background inert
   // (inert blurs the focused element during commit, before passive effects run).
@@ -91,18 +114,28 @@ export function Drawer({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="drawer-head">
-          <div className="row between">
-            <div className="row">{top}</div>
-            <button ref={closeRef} type="button" className="btn ghost btn-sm" onClick={onClose}>
-              <X size={13} aria-hidden /> {closeLabel}
-            </button>
+          <div className="row between drawer-head-top">
+            <div className="row wrap drawer-head-meta">{top}</div>
+            <GlassButton
+              ref={closeRef}
+              type="button"
+              size="sm"
+              material="clear"
+              className="fsp-dialog-close"
+              aria-label={closeLabel}
+              icon={<X size={16} aria-hidden />}
+              onClick={onClose}
+            />
           </div>
           <div className="drawer-title" id={titleId}>
             {title}
           </div>
           {caption ? <div className="caption mt6">{caption}</div> : null}
         </div>
-        <div className="drawer-body">{children}</div>
+        <DialogFooterTarget.Provider value={footerEl}>
+          <div className="drawer-body">{children}</div>
+          <footer className="drawer-foot" ref={setFooterEl} />
+        </DialogFooterTarget.Provider>
       </aside>
     </div>
   );
@@ -135,6 +168,7 @@ export function Modal({
   testId?: string;
   width?: number;
 }) {
+  const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
   return (
     <GlassDialog
       open
@@ -161,8 +195,12 @@ export function Modal({
             onClick={onClose}
           />
         </div>
-        <div className="modal-body">{children}</div>
-        {footer ? <div className="modal-foot">{footer}</div> : null}
+        <DialogFooterTarget.Provider value={footerEl}>
+          <div className="modal-body">{children}</div>
+          <footer className="modal-foot" ref={setFooterEl}>
+            {footer}
+          </footer>
+        </DialogFooterTarget.Provider>
       </GlassDialogContent>
     </GlassDialog>
   );

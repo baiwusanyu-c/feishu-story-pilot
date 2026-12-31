@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, CircleCheck, Play, RotateCcw } from 'lucide-react';
 import { ActionButton } from './ActionButton';
 import { Chip } from './Chip';
-import { Drawer } from './Drawer';
+import { DialogFooter, Drawer } from './Drawer';
 import { FormField, Input, RadioRow, Textarea, Toggle } from './Form';
 import { useApp } from '../state/AppContext';
 import { currentIteration, currentTask } from '../state/appReducer';
@@ -114,51 +114,53 @@ function TaskDetailBody({ iteration, task }: { iteration: Iteration; task: Task 
           <div className="code-block">{task.basePrompt}</div>
         </div>
       </section>
-      <div className="side-actions">
-        {!frozen && !approved ? (
-          <ActionButton
-            tone="clear"
-            size="sm"
-            onClick={() => actions.openDrawer(task.taskId, 'edit')}
-            data-testid="drawer-edit-task"
-          >
-            编辑任务
-          </ActionButton>
-        ) : null}
-        {!frozen && pending ? (
-          <ActionButton
-            tone="primary"
-            size="sm"
-            loading={busy}
-            icon={<CircleCheck size={13} aria-hidden />}
-            onClick={() => void actions.approveTask(iteration.id, task.taskId)}
-            data-testid="drawer-approve-task"
-          >
-            审批通过
-          </ActionButton>
-        ) : null}
-        {!frozen && pending ? (
-          <button
-            type="button"
-            className="quiet-link fsp-plain-btn"
-            onClick={() => actions.openDrawer(task.taskId, 'approve')}
-            data-testid="drawer-reject-task"
-          >
-            退回修改
-          </button>
-        ) : null}
-        {!frozen && approved ? (
-          <button
-            type="button"
-            className="quiet-link fsp-plain-btn"
-            onClick={() => void actions.unlockTask(iteration.id, task.taskId)}
-            data-testid="drawer-unlock-task"
-          >
-            解锁修改
-          </button>
-        ) : null}
-        {frozen ? <span className="caption">任务清单已冻结；修改请通过验收反馈或 Mock 回收提交。</span> : null}
-      </div>
+      <DialogFooter>
+        <div className="side-actions">
+          {!frozen && !approved ? (
+            <ActionButton
+              tone="clear"
+              size="sm"
+              onClick={() => actions.openDrawer(task.taskId, 'edit')}
+              data-testid="drawer-edit-task"
+            >
+              编辑任务
+            </ActionButton>
+          ) : null}
+          {!frozen && pending ? (
+            <ActionButton
+              tone="clear"
+              size="sm"
+              onClick={() => actions.openDrawer(task.taskId, 'approve')}
+              data-testid="drawer-reject-task"
+            >
+              退回修改
+            </ActionButton>
+          ) : null}
+          {!frozen && pending ? (
+            <ActionButton
+              tone="primary"
+              size="sm"
+              loading={busy}
+              icon={<CircleCheck size={13} aria-hidden />}
+              onClick={() => void actions.approveTask(iteration.id, task.taskId)}
+              data-testid="drawer-approve-task"
+            >
+              审批通过
+            </ActionButton>
+          ) : null}
+          {!frozen && approved ? (
+            <ActionButton
+              tone="clear"
+              size="sm"
+              onClick={() => void actions.unlockTask(iteration.id, task.taskId)}
+              data-testid="drawer-unlock-task"
+            >
+              解锁修改
+            </ActionButton>
+          ) : null}
+          {frozen ? <span className="caption">任务清单已冻结；修改请通过验收反馈或 Mock 回收提交。</span> : null}
+        </div>
+      </DialogFooter>
     </>
   );
 }
@@ -248,27 +250,25 @@ function TaskApproveBody({ iteration, task }: { iteration: Iteration; task: Task
               {error}
             </div>
           ) : null}
-          <div className="side-actions">
-            <ActionButton
-              tone="primary"
-              size="sm"
-              loading={busy}
-              icon={<CircleCheck size={13} aria-hidden />}
-              onClick={() => void submit()}
-              data-testid="submit-approval"
-            >
-              提交审批
-            </ActionButton>
-            <button
-              type="button"
-              className="quiet-link fsp-plain-btn"
-              onClick={() => actions.openDrawer(task.taskId, 'detail')}
-            >
-              查看任务详情
-            </button>
-          </div>
         </div>
       </section>
+      <DialogFooter>
+        <div className="side-actions">
+          <ActionButton tone="clear" size="sm" onClick={() => actions.openDrawer(task.taskId, 'detail')}>
+            查看任务详情
+          </ActionButton>
+          <ActionButton
+            tone="primary"
+            size="sm"
+            loading={busy}
+            icon={<CircleCheck size={13} aria-hidden />}
+            onClick={() => void submit()}
+            data-testid="submit-approval"
+          >
+            提交审批
+          </ActionButton>
+        </div>
+      </DialogFooter>
     </>
   );
 }
@@ -450,21 +450,23 @@ function TaskEditBody({ iteration, task }: { iteration: Iteration; task: Task })
           <div>{error}</div>
         </div>
       ) : null}
-      <div className="side-actions">
-        <ActionButton
-          tone="primary"
-          size="sm"
-          loading={busy}
-          icon={<CircleCheck size={13} aria-hidden />}
-          onClick={() => void save()}
-          data-testid="save-task-edit"
-        >
-          保存修改
-        </ActionButton>
-        <ActionButton tone="clear" size="sm" onClick={() => actions.closeDrawer()}>
-          取消
-        </ActionButton>
-      </div>
+      <DialogFooter>
+        <div className="side-actions">
+          <ActionButton tone="clear" size="sm" onClick={() => actions.closeDrawer()}>
+            取消
+          </ActionButton>
+          <ActionButton
+            tone="primary"
+            size="sm"
+            loading={busy}
+            icon={<CircleCheck size={13} aria-hidden />}
+            onClick={() => void save()}
+            data-testid="save-task-edit"
+          >
+            保存修改
+          </ActionButton>
+        </div>
+      </DialogFooter>
     </>
   );
 }
@@ -608,48 +610,50 @@ function TaskImplementBody({ iteration, task }: { iteration: Iteration; task: Ta
           ) : null}
         </div>
       </section>
-      <div className="side-actions">
-        <button
-          type="button"
-          className="quiet-link fsp-plain-btn"
-          onClick={() =>
-            actions.openDialog({
-              kind: 'info',
-              title: `${task.taskId} 会话`,
-              message: execution?.sessionId
-                ? `sessionId：${execution.sessionId}\nworktree：${execution.worktree ?? '—'}\n会话 ID 由 Code Agent 返回并原样保存；返工与自检优先恢复同一会话。`
-                : '该任务尚未创建会话。',
-            })
-          }
-        >
-          查看会话
-        </button>
-        <button
-          type="button"
-          className="quiet-link fsp-plain-btn"
-          onClick={() =>
-            void actions.openLog(
-              iteration.id,
-              `${task.taskId} 运行日志`,
-              `tasks/task-${String(task.index + 1).padStart(2, '0')}/round-01.json`,
-            )
-          }
-        >
-          查看日志
-        </button>
-        {retryable ? (
+      <DialogFooter>
+        <div className="side-actions">
           <ActionButton
-            tone="primary"
+            tone="clear"
             size="sm"
-            loading={busy}
-            icon={<RotateCcw size={13} aria-hidden />}
-            onClick={() => void actions.retryTask(iteration.id, task.taskId)}
-            data-testid="retry-task"
+            onClick={() =>
+              actions.openDialog({
+                kind: 'info',
+                title: `${task.taskId} 会话`,
+                message: execution?.sessionId
+                  ? `sessionId：${execution.sessionId}\nworktree：${execution.worktree ?? '—'}\n会话 ID 由 Code Agent 返回并原样保存；返工与自检优先恢复同一会话。`
+                  : '该任务尚未创建会话。',
+              })
+            }
           >
-            重试任务
+            查看会话
           </ActionButton>
-        ) : null}
-      </div>
+          <ActionButton
+            tone="clear"
+            size="sm"
+            onClick={() =>
+              void actions.openLog(
+                iteration.id,
+                `${task.taskId} 运行日志`,
+                `tasks/task-${String(task.index + 1).padStart(2, '0')}/round-01.json`,
+              )
+            }
+          >
+            查看日志
+          </ActionButton>
+          {retryable ? (
+            <ActionButton
+              tone="primary"
+              size="sm"
+              loading={busy}
+              icon={<RotateCcw size={13} aria-hidden />}
+              onClick={() => void actions.retryTask(iteration.id, task.taskId)}
+              data-testid="retry-task"
+            >
+              重试任务
+            </ActionButton>
+          ) : null}
+        </div>
+      </DialogFooter>
     </>
   );
 }
@@ -767,53 +771,55 @@ function TaskAcceptBody({ iteration, task }: { iteration: Iteration; task: Task 
           {acceptance?.status === 'passed' && !stagePassed ? (
             <div className="caption mt8">你已标记通过；在全部任务通过前仍可修改自己的判断。</div>
           ) : null}
-          <div className="side-actions">
-            <ActionButton
-              tone="primary"
-              size="sm"
-              loading={busy}
-              disabled={disabled}
-              icon={<CircleCheck size={13} aria-hidden />}
-              onClick={() => void submit()}
-              data-testid="submit-acceptance"
-            >
-              提交验收
-            </ActionButton>
-            <button
-              type="button"
-              className="quiet-link fsp-plain-btn"
-              onClick={() =>
-                actions.openDialog({
-                  kind: 'info',
-                  title: `${task.taskId} 会话`,
-                  message: task.execution?.sessionId
-                    ? `sessionId：${task.execution.sessionId}\n返工会在原 worktree（${task.execution.worktree ?? '—'}）与原会话中携带反馈继续。`
-                    : '该任务尚未创建会话。',
-                })
-              }
-            >
-              查看会话
-            </button>
-            <button
-              type="button"
-              className="quiet-link fsp-plain-btn"
-              onClick={() =>
-                void actions.openLog(
-                  iteration.id,
-                  `${task.taskId} 运行日志`,
-                  `tasks/task-${String(task.index + 1).padStart(2, '0')}/round-01.json`,
-                )
-              }
-            >
-              查看日志
-            </button>
-          </div>
         </div>
       </section>
       <div className="subtle-note">
         <Check size={13} aria-hidden /> 验证对象是本地 Git 分支（{iteration.validationBranch ?? '—'}），不是
         worktree；不通过会回到原 worktree 与会话返工。
       </div>
+      <DialogFooter>
+        <div className="side-actions">
+          <ActionButton
+            tone="clear"
+            size="sm"
+            onClick={() =>
+              actions.openDialog({
+                kind: 'info',
+                title: `${task.taskId} 会话`,
+                message: task.execution?.sessionId
+                  ? `sessionId：${task.execution.sessionId}\n返工会在原 worktree（${task.execution.worktree ?? '—'}）与原会话中携带反馈继续。`
+                  : '该任务尚未创建会话。',
+              })
+            }
+          >
+            查看会话
+          </ActionButton>
+          <ActionButton
+            tone="clear"
+            size="sm"
+            onClick={() =>
+              void actions.openLog(
+                iteration.id,
+                `${task.taskId} 运行日志`,
+                `tasks/task-${String(task.index + 1).padStart(2, '0')}/round-01.json`,
+              )
+            }
+          >
+            查看日志
+          </ActionButton>
+          <ActionButton
+            tone="primary"
+            size="sm"
+            loading={busy}
+            disabled={disabled}
+            icon={<CircleCheck size={13} aria-hidden />}
+            onClick={() => void submit()}
+            data-testid="submit-acceptance"
+          >
+            提交验收
+          </ActionButton>
+        </div>
+      </DialogFooter>
     </>
   );
 }
@@ -861,37 +867,39 @@ function SelfCheckSettingsBody({ iteration, task }: { iteration: Iteration; task
         解析优先级：任务级 &gt; 项目级（.story-pilot/self-check.md）&gt; 全局自定义 &gt;
         内置模板；任务开始自检时快照最终生效提示词及来源。
       </div>
-      <div className="side-actions">
-        <ActionButton
-          tone="primary"
-          size="sm"
-          loading={busy}
-          icon={<Play size={13} aria-hidden />}
-          onClick={async () => {
-            if (!text.trim() && hasOverride) {
-              // Clearing returns to inherit and still starts the check.
-            }
-            const ok = await actions.saveTaskSelfCheck(iteration.id, task.taskId, text.trim() ? text : null, true);
-            if (ok) actions.closeDrawer();
-          }}
-          data-testid="save-and-start-selfcheck"
-        >
-          保存并开始自检
-        </ActionButton>
-        <button
-          type="button"
-          className="quiet-link fsp-plain-btn"
-          disabled={busy}
-          onClick={async () => {
-            setError(null);
-            const ok = await actions.saveTaskSelfCheck(iteration.id, task.taskId, text.trim() ? text : null, false);
-            if (ok) actions.closeDrawer();
-          }}
-          data-testid="save-selfcheck-only"
-        >
-          仅保存
-        </button>
-      </div>
+      <DialogFooter>
+        <div className="side-actions">
+          <ActionButton
+            tone="clear"
+            size="sm"
+            disabled={busy}
+            onClick={async () => {
+              setError(null);
+              const ok = await actions.saveTaskSelfCheck(iteration.id, task.taskId, text.trim() ? text : null, false);
+              if (ok) actions.closeDrawer();
+            }}
+            data-testid="save-selfcheck-only"
+          >
+            仅保存
+          </ActionButton>
+          <ActionButton
+            tone="primary"
+            size="sm"
+            loading={busy}
+            icon={<Play size={13} aria-hidden />}
+            onClick={async () => {
+              if (!text.trim() && hasOverride) {
+                // Clearing returns to inherit and still starts the check.
+              }
+              const ok = await actions.saveTaskSelfCheck(iteration.id, task.taskId, text.trim() ? text : null, true);
+              if (ok) actions.closeDrawer();
+            }}
+            data-testid="save-and-start-selfcheck"
+          >
+            保存并开始自检
+          </ActionButton>
+        </div>
+      </DialogFooter>
     </>
   );
 }
@@ -975,39 +983,39 @@ function SelfCheckProgressBody({ iteration, task }: { iteration: Iteration; task
               </div>
             </div>
           ) : null}
-          <div className="side-actions">
-            <button
-              type="button"
-              className="quiet-link fsp-plain-btn"
-              onClick={() =>
-                void actions.openLog(
-                  iteration.id,
-                  `${task.taskId} 自检日志`,
-                  `tasks/task-${String(task.index + 1).padStart(2, '0')}/round-01.json`,
-                )
-              }
-            >
-              查看日志
-            </button>
-            <span className="caption">状态：{SELF_CHECK_CHIP[status].label}</span>
-          </div>
         </div>
       </section>
-      {status === 'failed' || status === 'interrupted' ? (
+      <DialogFooter>
         <div className="side-actions">
+          <span className="caption">状态：{SELF_CHECK_CHIP[status].label}</span>
           <ActionButton
-            tone="primary"
+            tone="clear"
             size="sm"
-            icon={<Play size={13} aria-hidden />}
-            onClick={() => {
-              void actions.startSelfCheck(iteration.id, task.taskId);
-              actions.closeDrawer();
-            }}
+            onClick={() =>
+              void actions.openLog(
+                iteration.id,
+                `${task.taskId} 自检日志`,
+                `tasks/task-${String(task.index + 1).padStart(2, '0')}/round-01.json`,
+              )
+            }
           >
-            重新开始自检
+            查看日志
           </ActionButton>
+          {status === 'failed' || status === 'interrupted' ? (
+            <ActionButton
+              tone="primary"
+              size="sm"
+              icon={<Play size={13} aria-hidden />}
+              onClick={() => {
+                void actions.startSelfCheck(iteration.id, task.taskId);
+                actions.closeDrawer();
+              }}
+            >
+              重新开始自检
+            </ActionButton>
+          ) : null}
         </div>
-      ) : null}
+      </DialogFooter>
     </>
   );
 }

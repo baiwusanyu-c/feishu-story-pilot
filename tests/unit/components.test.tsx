@@ -620,7 +620,7 @@ describe('Modal', () => {
         <input aria-label="输入" />
       </Modal>,
     );
-    expect(document.querySelector('.modal-foot')).toBeNull();
+    expect(document.querySelector('.modal-foot')).not.toBeNull();
     expect(document.querySelector('.modal-head p')).toBeNull();
     expect(document.querySelector('.fsp-dialog')).toBeInTheDocument();
 

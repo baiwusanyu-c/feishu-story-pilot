@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FolderOpen, KeyRound, RefreshCw } from 'lucide-react';
 import { ActionButton } from './ActionButton';
 import { Chip } from './Chip';
-import { Drawer, Modal } from './Drawer';
+import { DialogFooter, Drawer, Modal } from './Drawer';
 import { FormField, Input, Select, Textarea } from './Form';
 import { useApp } from '../state/AppContext';
 import { CONNECTOR_STATUS_CHIP, relativeTime } from '../lib/format';
@@ -375,20 +375,22 @@ function ProjectSettingsBody({
           </section>
         </>
       ) : null}
-      <div className="side-actions">
-        <ActionButton
-          tone="primary"
-          size="sm"
-          loading={busy}
-          onClick={() => void save()}
-          data-testid="save-project-settings"
-        >
-          {defaultsOnly ? '保存配置' : '保存项目设置'}
-        </ActionButton>
-        <button type="button" className="quiet-link fsp-plain-btn" onClick={onClose}>
-          取消
-        </button>
-      </div>
+      <DialogFooter>
+        <div className="side-actions">
+          <ActionButton tone="clear" size="sm" onClick={onClose}>
+            取消
+          </ActionButton>
+          <ActionButton
+            tone="primary"
+            size="sm"
+            loading={busy}
+            onClick={() => void save()}
+            data-testid="save-project-settings"
+          >
+            {defaultsOnly ? '保存配置' : '保存项目设置'}
+          </ActionButton>
+        </div>
+      </DialogFooter>
     </>
   );
 }

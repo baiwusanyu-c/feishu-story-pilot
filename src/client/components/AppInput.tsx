@@ -9,8 +9,17 @@ export const APP_INPUT_OPTICS: GlassOptics = {
   shadowFlush: true,
 };
 
-export function AppInput({ optics, className, ...rest }: GlassInputProps) {
-  return <GlassInput {...rest} optics={{ ...APP_INPUT_OPTICS, ...optics }} className={cn('fsp-input', className)} />;
+export function AppInput({ optics, className, surface = 'hybrid', ...rest }: GlassInputProps) {
+  // Keep text fields on the same `hybrid` material as GlassSelect and glass textareas. Passing
+  // custom optics would otherwise make GlassInput fall back to the `liquid` surface.
+  return (
+    <GlassInput
+      {...rest}
+      surface={surface}
+      optics={{ ...APP_INPUT_OPTICS, ...optics }}
+      className={cn('fsp-input', className)}
+    />
+  );
 }
 
 export default AppInput;
