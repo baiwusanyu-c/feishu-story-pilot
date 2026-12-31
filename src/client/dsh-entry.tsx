@@ -115,8 +115,38 @@ export function apply(ctx: ClientContext): void {
     const style = document.createElement('style');
     style.setAttribute('data-feishu-story-pilot-style', '');
     style.textContent = cssText;
+
+    // DSH plugins share one document. Other plugins can append unscoped global sheets
+    // (e.g. a later plugin styling .card/.btn with its own undefined tokens). Our rules are
+    // scoped with zero-specificity :where(.fsp-root, .fsp-scope), so a sheet injected after
+    // ours would win on equal specificity and override colors, borders and spacing.
+    // Keep our sheet last in <head> so the intended cascade wins regardless of plugin order.
+    const keepLast = (): void => {
+      // A detached sheet belongs to a cleaned-up apply(); never resurrect it.
+      if (!style.isConnected || document.head.lastElementChild === style) return;
+      document.head.appendChild(style);
+    };
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (node === style || !(node instanceof HTMLElement)) continue;
+          // Our own sheets (there can be more than one during plugin reloads or tests)
+          // must never chase each other to the end of <head>.
+          if (node.hasAttribute('data-feishu-story-pilot-style')) continue;
+          const isStylesheet =
+            node.tagName === 'STYLE' ||
+            (node.tagName === 'LINK' && (node as HTMLLinkElement).rel.toLowerCase() === 'stylesheet');
+          if (isStylesheet) {
+            keepLast();
+            return;
+          }
+        }
+      }
+    });
     document.head.appendChild(style);
+    observer.observe(document.head, { childList: true });
     return () => {
+      observer.disconnect();
       style.remove();
     };
   }, 'feishu-story-pilot: styles');

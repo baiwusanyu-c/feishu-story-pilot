@@ -189,6 +189,57 @@ describe('dsh-entry plugin registration', () => {
     expect(document.head.querySelector('style[data-feishu-story-pilot-style]')).toBeNull();
   });
 
+  it('keeps its stylesheet after a foreign plugin stylesheet appended later', async () => {
+    const harness = setup();
+    const ours = document.head.querySelector('style[data-feishu-story-pilot-style]');
+    expect(ours).not.toBeNull();
+    expect(document.head.lastElementChild).toBe(ours);
+
+    // Another DSH plugin (for example feishu-bug-doctor) appends a global, unscoped sheet
+    // after ours. Equal-specificity rules in that later sheet would otherwise win.
+    const foreign = document.createElement('style');
+    foreign.setAttribute('data-foreign-plugin-style', '');
+    foreign.textContent = '.card { border-color: var(--fbd-glass-border); }';
+    document.head.appendChild(foreign);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(document.head.lastElementChild).toBe(ours);
+    expect(foreign.isConnected).toBe(true);
+
+    (harness.cleanups[2] as () => void)();
+    expect(document.head.querySelector('style[data-feishu-story-pilot-style]')).toBeNull();
+    expect(foreign.isConnected).toBe(true);
+  });
+
+  it('does not let multiple copies of its own stylesheet chase each other', async () => {
+    const first = setup();
+    const second = setup();
+    expect(document.head.querySelectorAll('style[data-feishu-story-pilot-style]')).toHaveLength(2);
+
+    const foreign = document.createElement('style');
+    foreign.setAttribute('data-foreign-plugin-style', '');
+    document.head.appendChild(foreign);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // The foreign sheet stays last only until our sheets move after it; the two own copies
+    // must ignore each other, otherwise they would ping-pong forever.
+    const order = [...document.head.children];
+    const foreignIndex = order.indexOf(foreign);
+    const own = order.filter((element) => element.hasAttribute('data-feishu-story-pilot-style'));
+    expect(own).toHaveLength(2);
+    expect(foreignIndex).toBeGreaterThanOrEqual(0);
+    for (const element of own) expect(order.indexOf(element)).toBeGreaterThan(foreignIndex);
+    expect(order[order.length - 1].hasAttribute('data-feishu-story-pilot-style')).toBe(true);
+
+    (first.cleanups[2] as () => void)();
+    (second.cleanups[2] as () => void)();
+    expect(document.head.querySelectorAll('style[data-feishu-story-pilot-style]')).toHaveLength(0);
+  });
+
   it('removes the theme listener when the theme effect cleans up', () => {
     const harness = setup();
     expect(harness.themeListeners.size).toBe(1);
